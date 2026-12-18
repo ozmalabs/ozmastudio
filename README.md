@@ -20,8 +20,32 @@ participants is an SDK finding, even if the picture looks right.
    interaction rules and failure behaviour.
 2. [Worked session](session.md) — follow a pressure-sensitive mask stroke from
    first contact through uncertain commit, handoff, undo and export.
-3. [SDK qualification](qualification.md) — contract coverage, open questions,
-   independent composition tests and evidence required to close a finding.
+3. [SDK qualification](qualification.md) — seven paper traces, schema limits,
+   decision tests and an independent composition experiment.
+4. [Candidate contracts](candidates.md) — experimental input and still-image
+   semantics, second consumers and rejection vectors for SDK review.
+
+## Scope and decision gate
+
+Study one artist, one revision authority and one active draft writer. Start
+with a decoded, oriented photograph and an identified working profile. Support
+non-destructive crop, one masked exposure, a bounded blur, a provider-supplied
+denoise step, inspection, history, handoff and a single verified derivative.
+Exercise transparency at the provider boundary only. Large sources may require
+bounded, distributed work. The monitor and wall can be observers throughout.
+
+Defer RAW development, arbitrary layer editing, external project interchange,
+print production, concurrent merge, offline publication, marketplace and
+third-party executable loading. A new provider offers a contracted operation.
+No assumption of feature parity with a commercial editor enters acceptance.
+
+Accept the **paper scope** when each scenario has a reproducible starting
+state, expected decision and effect, a failing variation, an owner and a test
+that could overturn its disposition. Return it for revision if an artist must
+guess whether work is safe, a weaker host changes semantics, or a required
+pair mapping is left implicit. A demonstrated SDK limitation counts as a
+finding. Advance a proposal only after checking the second consumer and
+existing alternatives; require independent trials before claiming integration.
 
 ## What counts as progress
 

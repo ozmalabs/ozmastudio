@@ -45,7 +45,40 @@ coverage. The full brush algorithm is outside this exercise.
 | Export response lost | Check the destination receipt before retrying. Never overwrite on uncertainty |
 | Monitor calibration expires | Withdraw proof status, keep editing available if its own requirements still hold |
 
-**Design finding:** the SDK's interaction rules explain why the tablet must
-reconcile. The editor still needs an explicit owner contract for durable edit
-identity, retention and outcome lookup. An expired lookup must distinguish
-“cannot establish outcome” from “definitely never committed”.
+## Owner contract for this trial
+
+Studio design choices, independent of transport. Allocate a unique operation
+key under the authenticated principal and owner before submission. Journal
+that key and the immutable request reference durably before sending; refuse
+submission if recovery cannot be supported. Use fresh interaction request IDs
+for each call. Bind `K` to exact retained request bytes (including contract
+revision, base, target, writer generation, brush, transform and complete input).
+Reject changed bytes under that key. Check lookup and disclosure grants even
+for duplicates. Never let a client-supplied name assert a principal.
+
+Serialize head comparison, writer validation, publication, history and the
+terminal receipt at the document authority. A current writer can submit once;
+an identical duplicate cannot publish again. A lookup by key and request
+digest returns the following **Studio** alternatives:
+
+| Owner evidence | What the artist can do before leaving |
+|---|---|
+| `committed(head, entry, digest)` | Show Saved at that revision; refresh current head separately. Undo only against an eligible head. |
+| `rejected(reason)` with a durable fence against later acceptance | Show No change. Correct the cause and submit a new decision under a new key. |
+| `pending` | Keep Checking visible. Subscribe to completion or offer explicit status lookup. Block dependent edits. |
+| `unknown` including missing or expired evidence | Keep the pending reference, warn that the edit may exist and seek owner history. No automatic retry. Denied lookup reveals no history. |
+
+For the trial retain terminal lookup for at least 24 hours after resolution,
+show the actual expiry, keep pending records until settlement and permanently
+retire used keys within the owner namespace. With exhausted ledger capacity
+refuse new work before effects. On sign-out clear local caller state; resume
+only through authorized recovery storage. At hour 25 with a pruned receipt,
+a late original packet cannot create another entry. These are requirements
+on a future owner, including crash recovery, not properties of request IDs.
+
+For export use the destination owner's own key, conditional publish and
+recoverable receipt. Pin `D:20`, the rendering recipe and destination condition;
+verify the published version by reading its digest and decoded dimensions and
+profile against the prepared derivative. A transport acknowledgement alone
+leaves verification open. Refuse destinations lacking required publication or
+recovery semantics. The editor cannot transact across both owners by assumption.
