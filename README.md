@@ -37,6 +37,8 @@ participants is an SDK finding, even if the show looks and sounds right.
    and the first independent comparisons to run.
 9. [IR design review](interop.md) — proposed SDK extensions and rejection
    cases, including a [worked data example](examples/reveal.json).
+10. [Aperture as level of detail](aperture.md) — how one production supports
+    different decisions, resolutions and costs without widening authority (S20).
 
 ## Scope and decision gate
 

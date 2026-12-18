@@ -5,6 +5,7 @@ same review to nested intent, audio, video, lighting and combined production.
 [S13–S16](experience.md) test authored playback, interactive outcomes,
 recorded takes and independent fulfilment of effects in the audience's room.
 [S17–S19](modelling.md) cover modelling, animation and venue registration.
+[S20](aperture.md) tests aperture as a level of detail across all workspaces.
 See [framework research](frameworks.md) for prior art and [IR review](interop.md)
 for cross-domain proposals. All compatibility assessments remain provisional.
 
