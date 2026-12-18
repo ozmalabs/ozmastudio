@@ -1,6 +1,6 @@
 # Ozma Studio
 
-**Stretch goal · Design study · No implementation scheduled**
+**Stretch goal · Implementation plan proposed · No implementation scheduled**
 
 Ozma Studio exists primarily to **test the completeness and integration of the
 Ozma SDK and its intermediate representations (IRs)**. Studio is designed to
@@ -18,6 +18,11 @@ independently authored contracts. A required private agreement between two
 participants is an SDK finding, even if the show looks and sounds right.
 
 ## Start here
+
+**[Implementation plan](implementation-plan.md)** · Build one shared world
+through independent hosts, qualify five creative workspaces and compose their
+outputs. **Simulation IR is deferred for joint development with Bigville.**
+Games are one consumer of simulation alongside other experiences.
 
 1. [Production design](production.md) — four workspaces, nested intent and a
    worked production spanning audio, picture and live lighting (S8–S12).
@@ -80,10 +85,10 @@ existing alternatives; require independent trials before claiming integration.
   layouts, shortcuts and preferences are welcome. Required pair-specific code,
   mappings, configuration or generated prompts fail the exercise.
 
-The present deliverable is a reviewable specification. No rendering engine,
-plugin runtime, file format, product roadmap, SDK fork or dependency on Studio
-for other projects is implied. A future prototype requires a separate decision
-and should answer a specific question the paper design cannot settle.
+The present deliverable is a reviewable specification and a conditional
+implementation plan. A future prototype requires a separate decision and
+should answer a specific question the paper design cannot settle. Other
+projects acquire no dependency on Studio.
 
 Completeness is scoped to the published scenarios and SDK revision. A design
 review cannot establish latency, colour accuracy, usability or interoperability

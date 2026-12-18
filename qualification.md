@@ -6,6 +6,9 @@ same review to nested intent, audio, video, lighting and combined production.
 recorded takes and independent fulfilment of effects in the audience's room.
 [S17–S19](modelling.md) cover modelling, animation and venue registration.
 [S20](aperture.md) tests aperture as a level of detail across all workspaces.
+[S21](implementation-plan.md#s21--one-world-multiple-experiences) tests one
+room across independent experiences. The persistent village portion and
+Simulation IR are deferred for joint work with Bigville.
 See [framework research](frameworks.md) for prior art and [IR review](interop.md)
 for cross-domain proposals. All compatibility assessments remain provisional.
 
