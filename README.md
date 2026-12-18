@@ -7,8 +7,9 @@ Ozma SDK and its intermediate representations (IRs)**. Studio is designed to
 serve as a professional image editor, digital audio workstation (DAW),
 non-linear video editor (NLE) or lighting control board. Each must be useful
 independently. A single production can combine all four, with different
-operators working at the same time. The study can succeed without shipping
-an application.
+operators working at the same time. Studio Experience studies what happens
+when that work reaches an audience as a concert, a film or a playable game.
+The study can succeed without shipping an application.
 
 The central question: **Can an independently authored tool, control surface or
 host participate in a production while preserving the operator's intent,
@@ -28,6 +29,8 @@ participants is an SDK finding, even if the show looks and sounds right.
    decision tests and an independent composition experiment.
 5. [Candidate contracts](candidates.md) — experimental input and still-image
    semantics, second consumers and rejection vectors for SDK review.
+6. [Studio Experience](experience.md) — the same reveal as a movie and a game,
+   including player agency, replay and optional room effects (S13–S16).
 
 ## Scope and decision gate
 

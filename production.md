@@ -154,3 +154,5 @@ resource leases against this trace. Repeat with a tempo change, a stale clock
 and an independent fader provider. Distinguish schedule intent from measured
 synchronisation and actual effects. Clock mapping, takeover and trigger
 deduplication remain open review questions. No runtime qualification is claimed.
+
+Next: [Studio Experience](experience.md) follows the reveal beyond the venue.
