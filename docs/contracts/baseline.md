@@ -45,7 +45,7 @@ approved take. A and C have no technical patch disclosure.
 | 1 · ID, APP, ACT, UI | A's orbit and selection are local. A screen reader can report the selected target and revision. No head, writer or history change | Host cannot invoke an edit from a view change. If orbit is unavailable preserve inspect/select; do not claim spatial parity |
 | 2 · REF, TASK, CALL, ACT, RL | B proposes `editTitle` for plate-A at r17, d1:4, key k1, value Dawn. Owner verifies live grant, base and writer at publication. Atomically publish r18, history and receipt. A sees Dawn; C retains Dusk | Missing required confirmation or expired authority denies a new write. Never publish a provisional title as a confirmed head |
 | 3 · ACT, CALL | Drop the successful reply. B sees unknown, then asks the owner for k1 using a fresh request ID. Reconcile to r18. An identical retry returns the prior authorised receipt, even though the original base is now stale | Denied receipt read discloses no outcome. Missing or expired evidence remains unresolved without a second edit |
-| 4 · CALL, REF | B reuses k1 with altered content: conflict. New k2 at stale r17: stale base. Both leave r18 unchanged | Owner checks the principal-scoped key and fingerprint before considering a fresh write. Never reactivate an old grant |
+| 4 · CALL, REF | B reuses k1 with altered content: conflict. New k2 at stale r17: stale base. Both leave r18 unchanged | Bind k1 to the document owner and principal scope, and compare its canonical fingerprint (contract, target, normalised arguments, base and draft generation). A request to another owner using k1 cannot resolve the original receipt or mutate the original document. Never reactivate an old grant |
 | 5 · APP, UI, RL | Explicitly grant A editing rights and fence generation 4 before issuing a new generation. Reject late B writes. C cannot edit, inspect d1 or discover patch data through search | Session owner suspends writes if transfer is uncertain. Document owner rechecks at publish; UI visibility and resource leases cannot substitute for permission |
 | 6 · REF, TASK, CALL | A uses a new key, current generation, head r18 and exact history entry. Compensating edit yields r19 reading Dusk. r18 survives; t1 still references r17 | Document owner rejects stale undo. No recording, replay, undo or navigation dispatches a physical lamp effect |
 
@@ -59,7 +59,11 @@ Never reveal a hidden match to explain a denial.
 
 - Studio owns the edit fingerprint, durable outcome lookup, transaction boundary,
   writer handoff, ordered delta resync and take manifest. The above schemas alone
-  cannot prove atomicity or effect recovery. Preserve an inert synthetic lamp.
+  cannot prove atomicity or effect recovery. At C04 inject a crash before commit
+  (retain r17 without a successful receipt) and after commit before reply (recover
+  r18 exactly once). A torn or invalid journal tail must never invent success;
+  withhold the affected outcome until the durable boundary is established.
+  Preserve an inert synthetic lamp.
 - In the pinned SDK, `$defs.enforcement` occurs twice in the RL source. Strict
   duplicate-key readers must reject that source. RL identifies the intended
   lease boundary only. Record the conflict; do not silently adopt last-key-wins
