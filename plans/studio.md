@@ -10,7 +10,7 @@ independent acceptance tasks. No Simulation IR, S21b or live effects here.
 
 | ID | Needs | Status | Owner | Deliverable and acceptance |
 |---|---|---|---|---|
-| R00 | — | planned | contracts | In docs/contracts/baseline.md map architecture.md §3 to SDK ab90466 WW0/PW1, exact schemas, owners, mandatory losses and gaps. Verify each cited path and show a counterexample to inferring identity by label. Documentation only. |
+| R00 | — | done | contracts | In docs/contracts/baseline.md map architecture.md §3 to SDK ab90466 WW0/PW1, exact schemas, owners, mandatory losses and gaps. Verify each cited path and show a counterexample to inferring identity by label. Documentation only. |
 | R01 | R00 | planned | fixtures | Create fixtures/room/start.json and actions.jsonl for room-A actors A/B/C, scopes, generations and t1. Include all §3 transitions, forbidden patch lookup and duplicate IDs. Parse offline; no real assets. |
 | R02 | R00 | planned | assurance | Write docs/contracts/evidence.md with required receipt fields, privacy exclusions, independent reference method, host budgets and stale/missing failure rules. Reject a pass without observed outcome or clock basis. |
 | R03 | R01, R02 | planned | oracle | Author fixtures/room/expected.jsonl and tests/room_oracle.py independently of the reducer. Check per-actor projections, r17→r18→r19, one k1 and zero external effects. Mutate an expected head and ensure rejection. |
