@@ -1,5 +1,8 @@
 # S20 · Aperture as level of detail
 
+See [comparative research and proposed trials](foveation.md) for Ocelot's
+measured failure cases and how other systems choose detail upstream.
+
 The same production can be encountered as a single readiness decision, a cue
 graph, a signal path or a sequence of samples. Each aperture induces a level
 of detail (LOD): which distinctions survive for this participant, purpose and

@@ -39,6 +39,8 @@ participants is an SDK finding, even if the show looks and sounds right.
    cases, including a [worked data example](examples/reveal.json).
 10. [Aperture as level of detail](aperture.md) — how one production supports
     different decisions, resolutions and costs without widening authority (S20).
+11. [Foveation across a system](foveation.md) — Ocelot results, external
+    precedents and comparative trials for Studio, the SDK and Ozagia.
 
 ## Scope and decision gate
 
