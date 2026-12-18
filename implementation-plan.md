@@ -1,8 +1,11 @@
 # Ozma Studio implementation plan · proposal 1
 
 **Status:** planning only. Studio remains a stretch goal for SDK qualification.
-These are dependency gates, not a delivery schedule or permission to dispatch
-workers. Stop at any gate if the design question has been answered. Record a
+The [canonical Ozagia DAG](plans/studio.md) expands each stage into work
+packages. Use its task IDs, dependencies and states for execution; the stage
+table here is a roadmap only. See [architecture](architecture.md) and
+[execution rules](execution.md). No worker dispatch is authorised by a plan.
+Stop at any gate if the design question has been answered. Record a
 reproducible SDK limitation as a finding rather than hiding it in a host.
 
 **Target:** author one world and let different participants encounter it as a
@@ -23,7 +26,7 @@ denied edit. No real device, continuous world simulation or network service is
 needed. This establishes the difference between shared state, a live view and
 a recorded experience before adding specialist engines.
 
-**First work package if authorised:** freeze this trace and its negative cases
+**First milestone if authorised:** freeze this trace and its negative cases
 in `fixtures/room/`, record the SDK crosswalk in `docs/contracts/`, and write
 the expected outcomes before the first Rust code. Include two distinct actors,
 one shared object, two revisions, a stale edit, a lost reply, a writer transfer

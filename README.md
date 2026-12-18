@@ -24,6 +24,10 @@ through independent hosts, qualify five creative workspaces and compose their
 outputs. **Simulation IR is deferred for joint development with Bigville.**
 Games are one consumer of simulation alongside other experiences.
 
+**[Architecture](architecture.md) · [Ozagia delivery DAG](plans/studio.md) ·
+[Execution and review](execution.md)** — one revision-pinned plan with 62
+work packages. Start at `ozmastudio:delivery:R00`. Queue preview is read-only.
+
 1. [Production design](production.md) — four workspaces, nested intent and a
    worked production spanning audio, picture and live lighting (S8–S12).
 2. [Image workspace](design.md) — the artist's workflow, editing model, hosts,
