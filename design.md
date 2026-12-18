@@ -1,4 +1,4 @@
-# Studio design · draft 2
+# Studio image workspace · draft 2
 
 ## The artist's job
 

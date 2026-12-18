@@ -3,38 +3,45 @@
 **Stretch goal · Design study · No implementation scheduled**
 
 Ozma Studio exists primarily to **test the completeness and integration of the
-Ozma SDK and its intermediate representations (IRs)**. A professional image
-editor in the tradition of Photoshop, GIMP and Krita gives us demanding, familiar
-workflows against which to test our claims. The project can succeed without
-shipping an editor.
+Ozma SDK and its intermediate representations (IRs)**. Studio is designed to
+serve as a professional image editor, digital audio workstation (DAW),
+non-linear video editor (NLE) or lighting control board. Each must be useful
+independently. A single production can combine all four, with different
+operators working at the same time. The study can succeed without shipping
+an application.
 
-The central question: **Can an artist start a precise edit on one device,
-continue on another, use a tool neither device knew about at release, and
-trust the exported result?** Every boundary crossed should be explainable from
+The central question: **Can an independently authored tool, control surface or
+host participate in a production while preserving the operator's intent,
+timing and authority?** Every boundary crossed should be explainable from
 independently authored contracts. A required private agreement between two
-participants is an SDK finding, even if the picture looks right.
+participants is an SDK finding, even if the show looks and sounds right.
 
 ## Start here
 
-1. [Studio design](design.md) — the artist's workflow, editing model, hosts,
+1. [Production design](production.md) — four workspaces, nested intent and a
+   worked production spanning audio, picture and live lighting (S8–S12).
+2. [Image workspace](design.md) — the artist's workflow, editing model, hosts,
    interaction rules and failure behaviour.
-2. [Worked session](session.md) — follow a pressure-sensitive mask stroke from
+3. [Worked session](session.md) — follow a pressure-sensitive mask stroke from
    first contact through uncertain commit, handoff, undo and export.
-3. [SDK qualification](qualification.md) — seven paper traces, schema limits,
+4. [SDK qualification](qualification.md) — seven image-led traces, schema limits,
    decision tests and an independent composition experiment.
-4. [Candidate contracts](candidates.md) — experimental input and still-image
+5. [Candidate contracts](candidates.md) — experimental input and still-image
    semantics, second consumers and rejection vectors for SDK review.
 
 ## Scope and decision gate
 
-Study one artist, one revision authority and one active draft writer. Start
+For the first image study, use one artist, one revision authority and one
+active writer per draft. Start
 with a decoded, oriented photograph and an identified working profile. Support
 non-destructive crop, one masked exposure, a bounded blur, a provider-supplied
 denoise step, inspection, history, handoff and a single verified derivative.
 Exercise transparency at the provider boundary only. Large sources may require
 bounded, distributed work. The monitor and wall can be observers throughout.
 
-Defer RAW development, arbitrary layer editing, external project interchange,
+For the production study, exercise one short performance with independently
+owned assets, concurrent roles, revisioned timing and simulated outputs.
+Defer live deployment, hardware certification, RAW development, arbitrary layer editing, external project interchange,
 print production, concurrent merge, offline publication, marketplace and
 third-party executable loading. A new provider offers a contracted operation.
 No assumption of feature parity with a commercial editor enters acceptance.

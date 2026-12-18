@@ -1,5 +1,8 @@
 # SDK qualification · paper review
 
+S1–S7 below use the image workspace. [S8–S12](production.md) extend the
+same review to nested intent, audio, video, lighting and combined production.
+
 Baseline [ab90466](https://github.com/ozmalabs/ozma-sdk/tree/ab904667abf524cd904f78c51938d6ec0d480c9b).
 **No runtime scenario qualified.** Below, coverage means a published draft
 defines the obligation. A gap means the reviewed vocabulary cannot make a
