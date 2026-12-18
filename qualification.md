@@ -4,6 +4,9 @@ S1–S7 below use the image workspace. [S8–S12](production.md) extend the
 same review to nested intent, audio, video, lighting and combined production.
 [S13–S16](experience.md) test authored playback, interactive outcomes,
 recorded takes and independent fulfilment of effects in the audience's room.
+[S17–S19](modelling.md) cover modelling, animation and venue registration.
+See [framework research](frameworks.md) for prior art and [IR review](interop.md)
+for cross-domain proposals. All compatibility assessments remain provisional.
 
 Baseline [ab90466](https://github.com/ozmalabs/ozma-sdk/tree/ab904667abf524cd904f78c51938d6ec0d480c9b).
 **No runtime scenario qualified.** Below, coverage means a published draft

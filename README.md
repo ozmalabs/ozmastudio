@@ -4,9 +4,9 @@
 
 Ozma Studio exists primarily to **test the completeness and integration of the
 Ozma SDK and its intermediate representations (IRs)**. Studio is designed to
-serve as a professional image editor, digital audio workstation (DAW),
-non-linear video editor (NLE) or lighting control board. Each must be useful
-independently. A single production can combine all four, with different
+serve as a professional image editor, 3D modelling and animation environment,
+digital audio workstation (DAW), non-linear video editor (NLE) or lighting
+control board. Each must be useful independently. A single production can combine all five, with different
 operators working at the same time. Studio Experience studies what happens
 when that work reaches an audience as a concert, a film or a playable game.
 The study can succeed without shipping an application.
@@ -31,6 +31,12 @@ participants is an SDK finding, even if the show looks and sounds right.
    semantics, second consumers and rejection vectors for SDK review.
 6. [Studio Experience](experience.md) — the same reveal as a movie and a game,
    including player agency, replay and optional room effects (S13–S16).
+7. [3D modelling and animation](modelling.md) — edit a stage, animate it and
+   qualify different projections for film, games and a venue (S17–S19).
+8. [Framework research](frameworks.md) — positioning, interoperability limits
+   and the first independent comparisons to run.
+9. [IR design review](interop.md) — proposed SDK extensions and rejection
+   cases, including a [worked data example](examples/reveal.json).
 
 ## Scope and decision gate
 

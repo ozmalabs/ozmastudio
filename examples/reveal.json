@@ -1,0 +1,25 @@
+{
+  "study": "studio-local-paper-example-1",
+  "projection": {
+    "source": "arch:7",
+    "output": "arch-preview:3",
+    "profile": "glTF 2.0 core",
+    "converter": "hypothetical-exporter:1",
+    "features": {
+      "hinge_motion": {"state": "baked", "evidence": "expected samples at 8, 9, 10 seconds only"},
+      "editable_bevel": {"state": "lost", "evidence": "evaluated triangles only"},
+      "appearance": {"state": "unknown", "evidence": "no renderer comparison"}
+    },
+    "request": {"use": "edit", "requires": ["editable_bevel"]},
+    "expected": "withhold"
+  },
+  "occurrences": [
+    {"id": "cut:4/reveal:1", "epoch": "film:1", "clock": "frames", "ticks": 200, "rate": [25, 1]},
+    {"id": "take:2/reveal:1", "epoch": "game:2", "clock": "samples", "ticks": 480000, "rate": [48000, 1]},
+    {"id": "edit:5/reveal:1", "epoch": "edit:1", "clock": "frames", "ticks": 200, "rate": [25, 1], "derived_from": "take:2/reveal:1", "trim_seconds": 2}
+  ],
+  "contributions": [
+    {"id": "glow", "relative_to": "cut:4/reveal:1", "frame": "screen:1", "direction": "outward", "duration_ms": 2000, "curve": "linear", "on_seek": "recover_state", "allow_early": false, "alternatives": ["omit"]},
+    {"id": "accent", "relative_to": "cut:4/reveal:1", "kind": "tactile", "on_seek": "skip", "on_late": "skip", "allow_early": false, "alternatives": ["omit"]}
+  ]
+}

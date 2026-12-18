@@ -1,4 +1,4 @@
-# One production, four workspaces · design draft 1
+# One production, five workspaces · design draft 2
 
 An operator can open Studio to mix a band without creating a video timeline,
 or run a cue list without loading an audio engine. Workspaces select useful
@@ -8,6 +8,7 @@ nor changes who controls it.
 | Workspace | Principal work | Keep perceptible while working |
 |---|---|---|
 | Image editor | Paint, mask and composite a title plate | Target, brush footprint, draft versus committed content |
+| [3D modelling and animation](modelling.md) | Shape the stage, instance scenery, rig and animate the reveal | Selection mode, local versus world axes, instance scope, units, evaluated versus editable geometry |
 | Digital audio workstation | Record takes, route tracks to buses, mix, automate and bounce | Armed inputs, monitor path, meters, transport, automation read/write state |
 | Non-linear video editor | Select source ranges, assemble tracks, trim, composite and deliver | Source versus program, playhead, affected range, track locks and sync status |
 | Lighting control board | Patch fixtures, select groups, build looks, rehearse fades and run cues | Preview versus live, current and next cue, active overrides, output ownership and feedback freshness |
