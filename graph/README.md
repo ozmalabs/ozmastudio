@@ -1,5 +1,13 @@
 # Studio graph experiences
 
+## Mark rules, rendering and camera tracking
+
+In **Mark rules**, enter an exact kind, state or both, then choose a color and a radius multiplier (0.5–2). For the bundled example try `sensor` / `ready`. The first matching rule overrides the palette. Add specific rules before general ones. Remove a rule with its row button. Up to 32 rules travel with **Export preset** as an optional `materials` array, for example `[{"kind":"worker","state":"running","scale":1.5,"color":"#81efcf"}]`. Older strict readers may reject presets containing this field. Both file hosts and SVG export apply the same rules. Rule values are included in exported files; avoid sensitive names.
+
+**GPU marks** requests WebGL2 on the primary view for node fills. Edges, labels, selection rings, interaction and comparison remain on Canvas. The renderer indicator shows fallback if the context is unavailable or a visible color uses a format other than `#RRGGBB`. **Follow changes** eases toward a visible change in live or forward replay, prioritizing state, activity, appearance and new links. Manual primary camera input cancels following. Reduced-motion preferences suppress automatic motion. These controls are local and off by default.
+
+With Firefox and Playwright available, `STUDIO_TEST_GL=1 xvfb-run -a node tests/browser.mjs` additionally checks a rendered pixel and forced context loss. See the [graph systems review](../plans/graph-systems-research.md) for implementation alternatives and benchmark criteria.
+
 ## Local live view and comparison
 
 Use **Compare** to view one admitted observation in two layouts. Select a node in either canvas or the records list to highlight its identity in both views. The primary camera remains independent. The secondary view stays fitted; SVG export uses the primary layout. This works with the bundled example and local recordings as well as a live source.

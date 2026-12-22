@@ -21,4 +21,6 @@ G16 validates atomic deltas, G17 maps observed transitions to opt-in cues, G18 r
 
 G20 adds opt-in loopback subscriptions to a private owner projection. G21 composes two independent layouts with shared identity. Both depend on the G19 workspace and feed G4. The optional Firefox check exercises live update, paired views and removal of the publisher file.
 
+G22 adds optional WebGL2 node fills. G23 resolves ordered material rules. G24 joins both in the workspace and tests SVG interchange. G25 combines that work with G20 for opt-in camera tracking of observed changes. The [systems review](graph-systems-research.md) covers comparable applications, candidate libraries and performance evaluation.
+
 For a coordinated change: pass G4, commit Studio, import its distribution with `python3 scripts/studio_graphs.py --update --studio ../ozmastudio` from Ozagia, then run G6 and the browser checks before committing the consumer. The pin and bundled web assets roll back together.

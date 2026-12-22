@@ -8,7 +8,7 @@ const color = (value: unknown, fallback: string): string => typeof value === 'st
   ? value : fallback;
 
 /** Render a portable, self-contained dark SVG scene. */
-export function renderSvg(scene: Scene, experience: Experience): string {
+export function renderSvg(scene: Scene, experience: Experience, overrides?: ReadonlyMap<string,string>): string {
   const valid = (point: {x:number; y:number}) => Number.isFinite(point.x) && Number.isFinite(point.y);
   if (!scene.marks.every(valid) || !scene.links.every(l => valid(l.from) && valid(l.to))) throw new Error('Invalid scene coordinates');
   const width = Math.max(1, Number.isFinite(scene.width) ? scene.width : 1);
@@ -19,7 +19,7 @@ export function renderSvg(scene: Scene, experience: Experience): string {
   const title = `Studio graph — ${scene.marks.length} nodes, ${scene.links.length} links`;
   const links = experience.style === 'tiles' ? '' : scene.links.map((l, i) => `<path id="edge-${i}" d="M ${l.from.x} ${l.from.y} L ${l.to.x} ${l.to.y}" fill="none" stroke="#8ca3c6" stroke-opacity=".27" stroke-width="1.2"/>`).join('');
   const marks = scene.marks.map((m, i) => {
-    const state = m.node.state || 'default', fill = fills.get(state)!;
+    const state = m.node.state || 'default', fill = color(overrides?.get(m.node.id), fills.get(state)!);
     const r = Math.max(1, Number.isFinite(m.r) ? m.r : 1);
     const label = esc(m.node.label), detail = esc(m.node.kind);
     const shape = experience.style === 'tiles'

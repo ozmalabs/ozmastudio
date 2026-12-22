@@ -11,7 +11,8 @@ const {firefox}=createRequire(import.meta.url)('playwright');
 const app=await workspaceServer();
 await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
 const origin=`http://127.0.0.1:${app.address().port}`;
-const browser=await firefox.launch();
+const requireGL=process.env.STUDIO_TEST_GL==='1';
+const browser=await firefox.launch(requireGL?{headless:false,firefoxUserPrefs:{'webgl.force-enabled':true}}:{});
 try {
   const snapshot=JSON.parse(await readFile('examples/observatory.json','utf8'));
   const next=structuredClone(snapshot); next.revision++; next.graph.nodes[0].state='active';
@@ -35,6 +36,31 @@ try {
     assert.ok(requests.every(r=>r.startsWith(origin+'/')));
     requests.length=0;
     await page.selectOption('#layout','spatial');
+    await page.check('#gpuEnabled');
+    assert.match(await page.textContent('#renderer'),/WebGL2 marks|Canvas fallback/);
+    if(requireGL){
+      assert.equal(await page.textContent('#renderer'),'WebGL2 marks');
+      assert.ok(await page.evaluate(async()=>{
+        const element=document.querySelector('#gpu');
+        const gl=element.getContext('webgl2');
+        const {paintGpu,compose,readDocument}=await import('/dist/index.js');
+        const snapshot=readDocument(await (await fetch('/examples/observatory.json')).text())[0].snapshot;
+        const scene=compose(snapshot.graph,{schema:'ozma.experience/v1',layout:'orbit',style:'stars'},{width:500,height:500});
+        const [mark]=paintGpu(element,scene,{camera:{zoom:1,x:0,y:0},style:'stars',color:()=> '#ff0077'});
+        const pixel=new Uint8Array(4);
+        gl.readPixels(Math.floor(mark.x),element.height-1-Math.floor(mark.y),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+        gl.getExtension('WEBGL_lose_context').loseContext();
+        return pixel[0]>200 && pixel[1]<10 && pixel[3]>200;
+      }));
+      await page.getByText('Canvas fallback',{exact:true}).waitFor();
+      requests.length=0;
+    }
+    await page.click('summary');
+    await page.fill('#ruleKind','sensor');
+    await page.fill('#ruleScale','1.5');
+    await page.click('#addRule');
+    await page.locator('#rules button').waitFor();
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await page.fill('#name','Night watch');
     const save=async selector=>{
       const download=page.waitForEvent('download');await page.click(selector);
@@ -42,6 +68,7 @@ try {
     };
     const preset=await save('#exportPreset');
     assert.equal(parsePreset(preset).experience.layout,'spatial');
+    assert.equal(parsePreset(preset).materials[0].scale,1.5);
     await page.click('#reset');
     await page.setInputFiles('#importPreset',{name:'preset.json',mimeType:'application/json',buffer:Buffer.from(preset)});
     await page.getByText('Preset imported.').waitFor();
@@ -49,10 +76,16 @@ try {
     await page.setInputFiles('#open',{name:'graph.jsonl',mimeType:'application/json',buffer:Buffer.from(capture)});
     await page.getByText('1 / 2',{exact:true}).waitFor();
     await page.getByText('Sound off',{exact:true}).click();
+    await page.check('#follow');
     await page.click('#play');await page.getByText('2 / 2',{exact:true}).waitFor();
+    await page.waitForFunction(async()=>{
+      const {camera}=await import('/studio/studio.mjs');
+      return camera.zoom>=1.59;
+    });
+    await page.click('#fit');assert.equal(await page.isChecked('#follow'),false);
     await page.fill('#search','wind');await page.locator('#records button').first().click();
     assert.match(await page.textContent('#inspector'),/Wind.*active/);
-    assert.match(await save('#exportSvg'),/Wind/);
+    const svg=await save('#exportSvg');assert.match(svg,/Wind/);assert.match(svg,/#81efcf/);
     await page.click('#clear');
     assert.equal(await page.locator('#secondary').isVisible(),false);
     assert.equal(await page.locator('#records button').count(),0);

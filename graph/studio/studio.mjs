@@ -1,7 +1,10 @@
 import {admit, compareViews, compose, cues, newLinks, paint, parsePreset, readDocument, renderSvg, serializePreset, transitions} from '../dist/index.js';
+import {applyMaterials, parseMaterials, paintGpu, releaseGpu, focusEvent, targetCamera, easeCamera} from '../dist/index.js';
 
 const el = id => document.getElementById(id);
 const canvas = el('canvas');
+const gpu = el('gpu');
+let overrides=new Map();
 const secondary = el('secondary');
 const liveKey = /^#live=([a-f0-9]{64})$/.exec(location.hash)?.[1];
 if(liveKey) history.replaceState(null,'',location.pathname);
@@ -14,6 +17,7 @@ const defaults = {schema:'ozma.graph-preset/v1', name:'Observatory',experience:{
 let preset = structuredClone(defaults);
 let frames=[], index=0, timer, animation, scene, positions=[], selected='', matches, drag;
 let camera={zoom:1,x:0,y:0}, orientation={yaw:0,pitch:0};
+export {camera};
 let loadId=0, presetId=0, activeCues, audio;
 const sound=document.createElement('button');
 sound.type='button'; sound.textContent='Sound off'; sound.setAttribute('aria-pressed','false');
@@ -48,16 +52,24 @@ function playCues(before,after) {
   }
 }
 function stop() {
+  cancelAnimationFrame(animation);
   clearInterval(timer); timer=undefined; el('play').textContent='Play'; silence();
 }
 function fit() {camera={zoom:1,x:0,y:0};orientation={yaw:0,pitch:0};}
 function color(node) {
+  if(overrides.has(node.id))return overrides.get(node.id);
   const palette=preset.experience.palette;
   return palette && Object.hasOwn(palette,node.state) ? palette[node.state] : '#77d9ff';
 }
 function draw(extra={}) {
   if(!scene) return;
-  positions=paint(canvas,scene,{color,camera,selected,highlight:matches,style:preset.experience.style,...extra});
+  const options={color,camera,selected,highlight:matches,style:preset.experience.style,...extra};
+  gpu.hidden=!el('gpuEnabled').checked;
+  const accelerated=!gpu.hidden && paintGpu(gpu,scene,options)!==null;
+  gpu.hidden=!accelerated;
+  const engine=accelerated?'WebGL2 marks':el('gpuEnabled').checked?'Canvas fallback':'Canvas';
+  if(el('renderer').textContent!==engine)el('renderer').textContent=engine;
+  positions=paint(canvas,scene,{...options,overlayOnly:accelerated});
   if(comparison) secondPositions=paint(secondary,comparison.secondary,{color,camera:{zoom:1,x:0,y:0},selected,highlight:matches,style:secondStyle,...extra});
 }
 function inspect() {
@@ -85,6 +97,12 @@ function render() {
   secondStyle=other==='matrix'?'tiles':other==='layers'?'paths':'stars';
   comparison=snapshot && other ? compareViews(snapshot,preset.experience,{...preset.experience,layout:other,style:secondStyle},options,orientation):undefined;
   scene=comparison?.primary ?? (snapshot?compose(snapshot.graph,preset.experience,options,orientation):undefined);
+  overrides=new Map();
+  if(scene && preset.materials?.length){
+    const styled=applyMaterials(scene,preset.materials);
+    scene=styled.scene;overrides=styled.colors;
+    if(comparison)comparison.secondary=applyMaterials(comparison.secondary,preset.materials).scene;
+  }
   el('viewport').classList.toggle('comparing',!!comparison);
   el('primaryLabel').textContent=preset.experience.layout;
   el('secondaryLabel').textContent=other;
@@ -99,7 +117,10 @@ function render() {
   el('play').disabled=el('scrub').disabled=frames.length<2;
   el('exportSvg').disabled=!scene;
   inspect();
-  if(scene) draw(); else {positions=[];canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);}
+  if(scene) draw(); else {
+    gpu.hidden=true;releaseGpu(gpu);gpu.width=1;el('renderer').textContent='';
+    positions=[];canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  }
 }
 function setFrame(next) {
   const before=frames[index]?.snapshot, forward=next===index+1;
@@ -114,8 +135,12 @@ function animate(before,after) {
   const changed=new Set(transitions(before,after).map(e=>e.id));
   if(!changed.size) return;
   const links=newLinks(before,after), start=performance.now();
+  const id=el('follow').checked && !drag && focusEvent(before,after,scene);
+  const box=canvas.getBoundingClientRect(), origin={...camera};
+  const destination=id && targetCamera(scene,id,box.width,box.height,Math.max(1.6,camera.zoom));
   function tick(now) {
     const pulse=Math.max(0,1-(now-start)/800);
+    if(destination && el('follow').checked)camera=easeCamera(origin,destination,1-pulse);
     draw({changed,newLinks:links,pulse});
     if(pulse>0) animation=requestAnimationFrame(tick);
   }
@@ -132,10 +157,34 @@ function paletteControls() {
   }
   if(states.size>24) root.append('First 24 states shown.');
 }
+function ruleControls(){
+  const root=el('rules');root.replaceChildren();
+  for(const [index,rule] of (preset.materials??[]).entries()){
+    const remove=document.createElement('button');remove.type='button';
+    remove.textContent=`Remove · ${rule.kind??'any kind'} / ${rule.state??'any state'} · ${rule.scale}× · ${rule.color}`;
+    remove.onclick=()=>{
+      preset.materials.splice(index,1);
+      if(!preset.materials.length)delete preset.materials;
+      ruleControls();render();el('addRule').focus();status('Rule removed.');
+    };
+    root.append(remove);
+  }
+}
+el('addRule').onclick=()=>{
+  const kind=el('ruleKind').value.trim(), state=el('ruleState').value.trim();
+  const rule={...(kind && {kind}),...(state && {state}),color:el('ruleColor').value,scale:el('ruleScale').valueAsNumber};
+  try{preset.materials=parseMaterials([...(preset.materials??[]),rule]);}
+  catch{status('Enter a kind or state and a scale from 0.5 to 2. Maximum 32 rules.');return;}
+  ruleControls();render();status('Rule added. First matching rule wins.');
+};
+el('gpuEnabled').onchange=()=>{if(!el('gpuEnabled').checked)releaseGpu(gpu);draw();};
+gpu.addEventListener('webglcontextlost',event=>{event.preventDefault();draw();});
+gpu.addEventListener('webglcontextrestored',()=>draw());
+function interrupt(){cancelAnimationFrame(animation);el('follow').checked=false;}
 function setPreset(next) {
   preset=next; el('name').value=next.name;
   for(const key of controls) el(key).value=next.experience[key]??'group';
-  paletteControls();fit();render();
+  ruleControls();paletteControls();fit();render();
 }
 function dropData() {
   loadId++;stop();frames=[];index=0;selected='';drag=undefined;el('search').value='';fit();paletteControls();render();
@@ -209,7 +258,7 @@ el('exportPreset').onclick=()=>{
   try{download('experience.json','application/json',serializePreset(preset));}
   catch{status('Check the preset name and colors before saving.');}
 };
-el('exportSvg').onclick=()=>{if(scene)download('scene.svg','image/svg+xml',renderSvg(scene,preset.experience));};
+el('exportSvg').onclick=()=>{if(scene)download('scene.svg','image/svg+xml',renderSvg(scene,preset.experience,overrides));};
 el('example').onclick=()=>open(async()=> (await fetch('../examples/observatory.json')).text(),'Example · Observatory');
 el('clear').onclick=clear;
 el('reset').onclick=()=>{presetId++;setPreset(structuredClone(defaults));status('Preset reset.');};
@@ -225,11 +274,11 @@ el('play').onclick=()=>{
 el('scrub').oninput=e=>{stop();setFrame(e.target.valueAsNumber);};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(events)clear();else stop();}});
 window.addEventListener('pagehide',()=>{if(events)clear();});
-el('fit').onclick=()=>{fit();render();};
+el('fit').onclick=()=>{interrupt();fit();render();};
 for(const [key,factor] of [['zoomIn',1.4],['zoomOut',1/1.4]]) el(key).onclick=()=>{
-  camera.zoom=Math.min(100,Math.max(1,camera.zoom*factor));draw();
+  interrupt();camera.zoom=Math.min(100,Math.max(1,camera.zoom*factor));draw();
 };
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,origin:{...camera},angle:{...orientation}};};
+canvas.onpointerdown=e=>{interrupt();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,origin:{...camera},angle:{...orientation}};};
 canvas.onpointermove=e=>{
   if(!drag)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
