@@ -27,4 +27,6 @@ G26 checks a synthetic benchmark fixture. G27 batches GPU links and indexes scre
 
 G30–G31 retain geometry and update changed ranges. G32 and G34 cover observed activity and resumable samples. G33 and G35 add a presentation window and portable camera sequences. G36 adds a depth-tested stage. Run `STUDIO_TEST_GL=1 xvfb-run -a node tests/browser.mjs` from `graph/` with Playwright installed to check actual WebGL drawing, buffer updates and the companion display beyond the Node gates.
 
+G37–G44 extend the publisher, workload presentation, direction, offline composition, quality and receiver hosts. G37's Linux notification tests live in the publisher repository (`tests/test_studio_watch.py`). G42's native shader probe, G43's browser receiver and G44's shared SDK vectors require the optional checks described in the [graph README](../graph/README.md). Passing the local DAG does not certify SDK registration or remote deployment.
+
 For a coordinated change: pass G4, commit Studio, import its distribution with `python3 scripts/studio_graphs.py --update --studio ../ozmastudio` from Ozagia, then run G6 and the browser checks before committing the consumer. The pin and bundled web assets roll back together.

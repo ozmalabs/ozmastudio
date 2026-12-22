@@ -6,8 +6,12 @@ const canvas = el('canvas');
 const gpu = el('gpu');
 let overrides=new Map(),paintVersion=0;
 const secondary = el('secondary');
-const liveKey = /^#live=([a-f0-9]{64})$/.exec(location.hash)?.[1];
-if(liveKey) history.replaceState(null,'',location.pathname);
+import {share} from './share.mjs';
+import {bindWorkload,workload,composeSources,QualityController,probeGpu,significantEvent} from '../dist/index.js';
+const keys=new URLSearchParams(location.hash.slice(1));
+const key=name=>/^[a-f0-9]{64}$/.test(keys.get(name))?keys.get(name):null;
+const liveKey=key('live');
+if(location.hash)history.replaceState(null,'',location.pathname);
 let events, comparison, secondPositions=[], secondStyle;
 const controls = ['layout','style','grouping'];
 const defaults = {schema:'ozma.graph-preset/v1', name:'Observatory',experience:{
@@ -29,6 +33,19 @@ el('play').after(sound);
 const status = text => {el('status').textContent=text;};
 const world=el('world');
 const mirror=presentation(el('present'),()=>{if(scene)draw();else mirror([],'No source');},status);
+const sharing=share(key('display'),el('receiver'),el('receiverUrl'),()=>draw(),status);
+const governor=new QualityController();
+let quality='full',particles,capability='',qualityTime=-Infinity;
+el('adaptive').onchange=()=>{
+  governor.reset();quality='full';qualityTime=-Infinity;
+  if(el('adaptive').checked){
+    const limits=probeGpu(gpu);
+    capability=limits.available?`WebGL2 · texture ${limits.maxTextureSize}px · point ${limits.maxPointSize}px`:'Canvas only';
+  }else el('quality').textContent='';
+  draw();
+};
+el('workload').onchange=()=>render();
+el('priority').onchange=()=>{if(el('priority').checked)el('follow').checked=true;};
 let shots=[],tourFrame,liveGap=false;
 
 function silence() {
@@ -70,7 +87,8 @@ function color(node) {
 }
 function draw(extra={}) {
   if(!scene) return;
-  const options={color,camera,selected,highlight:matches,style:preset.experience.style,...extra};
+  const started=performance.now();
+  const options={color,camera,selected,highlight:matches,style:preset.experience.style,quality,particles,...extra};
   world.hidden=!el('depth').checked;
   const depthMarks=world.hidden?null:paintWorld(world,scene,options,orientation);
   world.hidden=!depthMarks;
@@ -84,9 +102,16 @@ function draw(extra={}) {
     positions=depthMarks;
     const ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
   }else positions=paint(canvas,scene,{...options,overlayOnly:accelerated,linksPainted:accelerated});
-  if(comparison) secondPositions=paint(secondary,comparison.secondary,{color,camera:{zoom:1,x:0,y:0},selected,highlight:matches,style:secondStyle,...extra});
-  mirror(comparison?[secondary]:depthMarks?[world]:accelerated?[gpu,canvas]:[canvas],
+  if(comparison) secondPositions=paint(secondary,comparison.secondary,{color,camera:{zoom:1,x:0,y:0},selected,highlight:matches,style:secondStyle,quality,particles,...extra});
+  const layers=comparison?[secondary]:depthMarks?[world]:accelerated?[gpu,canvas]:[canvas];
+  sharing.send(layers);
+  mirror(layers,
     `${el('source').textContent} · ${comparison?el('compare').value:depthMarks?'3D':preset.experience.layout} · ${el('stats').textContent}`);
+  if(el('adaptive').checked){
+    const ms=performance.now()-started;
+    quality=governor.sample(ms);
+    if(started-qualityTime>500){qualityTime=started;el('quality').textContent=`${capability} · ${quality} overlay · ${ms.toFixed(1)} ms draw`;}
+  }
 }
 function inspect() {
   const node=scene?.marks.find(m=>m.node.id===selected)?.node;
@@ -94,6 +119,7 @@ function inspect() {
   el('inspector').textContent=node ? [node.label,node.kind,node.state,node.group,
     `${scene.links.filter(l=>l.edge.source===selected||l.edge.target===selected).length} links`].filter(Boolean).join(' · ') : 'Select a record to inspect it.';
   const query=el('search').value.trim().toLowerCase();
+  if(node?.metrics)el('inspector').textContent+=` · ${node.metrics.running} running / ${node.metrics.queued} queued / ${node.metrics.attempts} attempts`;
   const list=(scene?.marks??[]).filter(({node:n})=>[n.label,n.kind,n.group,n.state,n.id].join(' ').toLowerCase().includes(query));
   matches=query?new Set(list.map(m=>m.node.id)):undefined;
   const records=el('records'); records.replaceChildren();
@@ -114,10 +140,17 @@ function render() {
   secondStyle=other==='matrix'?'tiles':['layers','dependencies'].includes(other)?'paths':'stars';
   comparison=snapshot && other ? compareViews(snapshot,preset.experience,{...preset.experience,layout:other,style:secondStyle},options,orientation):undefined;
   scene=comparison?.primary ?? (snapshot?compose(snapshot.graph,preset.experience,options,orientation):undefined);
-  overrides=new Map();
+  overrides=new Map();particles=undefined;
+  const measured=scene?.marks.filter(m=>m.node.metrics)??[];
+  const total=k=>measured.reduce((sum,m)=>sum+BigInt(m.node.metrics[k]),0n);
+  el('metrics').textContent=measured.length?`${total('running')} running · ${total('queued')} queued · ${total('attempts')} attempts across ${measured.length} measured records`:'';
+  if(measured.length && el('workload').checked){
+    const result=workload(scene);scene=result.scene;particles=result.particles;overrides=result.colors;
+    if(comparison)comparison.secondary=workload(comparison.secondary).scene;
+  }
   if(scene && preset.materials?.length){
     const styled=applyMaterials(scene,preset.materials);
-    scene=styled.scene;overrides=styled.colors;
+    scene=styled.scene;for(const [id,tint] of styled.colors)overrides.set(id,tint);
     if(comparison)comparison.secondary=applyMaterials(comparison.secondary,preset.materials).scene;
   }
   el('viewport').classList.toggle('comparing',!!comparison);
@@ -133,6 +166,8 @@ function render() {
   el('scrub').max=String(Math.max(0,frames.length-1)); el('scrub').value=String(index);
   el('play').disabled=el('scrub').disabled=frames.length<2;
   el('exportSvg').disabled=!scene;
+  el('receiver').disabled=!scene;
+  el('bindCounts').disabled=!!events || frames.length!==1;
   inspect();
   if(scene) draw(); else {
     mirror([],'No source');world.hidden=true;releaseWorld(world);world.width=1;
@@ -153,7 +188,8 @@ function animate(before,after) {
   const changed=new Set(transitions(before,after).map(e=>e.id));
   if(!changed.size) return;
   const links=el('flows').checked?observedFlows(before,after,scene):newLinks(before,after), start=performance.now();
-  const id=el('follow').checked && world.hidden && !tourFrame && !drag && focusEvent(before,after,scene);
+  const choose=el('priority').checked?significantEvent:focusEvent;
+  const id=el('follow').checked && world.hidden && !tourFrame && !drag && choose(before,after,scene);
   const box=canvas.getBoundingClientRect(), origin={...camera};
   const destination=id && targetCamera(scene,id,box.width,box.height,Math.max(1.6,camera.zoom));
   function tick(now) {
@@ -209,6 +245,7 @@ function setPreset(next) {
   ruleControls();paletteControls();fit();render();
 }
 function dropData() {
+  sharing.end();
   stopTour();
   loadId++;stop();frames=[];index=0;selected='';drag=undefined;el('search').value='';fit();paletteControls();render();
 }
@@ -274,6 +311,26 @@ function fileHandler(id,action) {
   el(id).onchange=e=>{const file=e.target.files[0];e.target.value='';if(file) action(file);};
 }
 fileHandler('open',file=>open(()=>{if(file.size>10*1024*1024)throw Error();return file.text();},`Local · ${file.name}`));
+fileHandler('bindCounts',async file=>{
+  const base=frames[0];if(events || frames.length!==1)return;
+  try{
+    if(file.size>1024*1024)throw Error();
+    const value=JSON.parse(await file.text());
+    if(events || frames[0]!==base)return;
+    const snapshot=bindWorkload(base.snapshot,value,new Set(['workload-counts/v1']));
+    frames=[{...base,snapshot}];render();status('Workload bound to the current snapshot.');
+  }catch{if(frames[0]===base)status('Workload rejected. Check revision, visible IDs and counts.');}
+});
+el('sources').onchange=async event=>{
+  const files=[...event.target.files];event.target.value='';if(!files.length)return;
+  clear();const id=loadId;
+  try{
+    if(files.length<2 || files.length>8 || files.reduce((n,f)=>n+f.size,0)>10*1024*1024)throw Error();
+    const inputs=await Promise.all(files.map(async f=>JSON.parse(await f.text())));
+    if(id!==loadId)return;
+    frames=[{at:0,snapshot:composeSources(inputs)}];paletteControls();render();status(`Composed ${files.length} local snapshots.`);
+  }catch{if(id===loadId){clear();status('Choose 2–8 distinct fresh snapshots totalling at most 10 MiB and 10,000 nodes plus links.');}}
+};
 fileHandler('importPreset',async file=>{
   const id=++presetId;
   try {if(file.size>1024*1024)throw Error();const next=parsePreset(await file.text());if(id===presetId){setPreset(next);status('Preset imported.');}}

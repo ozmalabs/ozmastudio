@@ -132,6 +132,22 @@ try {
     assert.ok(await page.isDisabled('#exportSvg'));
     assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
     await page.click('#example');await page.getByText('Example · Observatory').waitFor();
+    const counts={schema:'ozma.graph-workload/v1',source:snapshot.source,apertureId:snapshot.aperture.id,scope:snapshot.aperture.scope,
+      generation:snapshot.aperture.generation,revision:snapshot.revision,required:['workload-counts/v1'],records:[{id:'wind',running:1,queued:0,attempts:1}]};
+    await page.setInputFiles('#bindCounts',{name:'counts.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(counts))});
+    await page.getByText('Workload bound to the current snapshot.').waitFor();
+    assert.match(await page.textContent('#metrics'),/1 running/);requests.length=0;
+    const measured=structuredClone(snapshot);measured.source='second';
+    measured.graph.nodes[0].metrics={running:2,queued:1,attempts:4};
+    await page.setInputFiles('#sources',[snapshot,measured].map((s,i)=>({name:`input${i}.json`,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(s))})));
+    await page.getByText('Composed 2 local snapshots.').waitFor();
+    await page.check('#workload');await page.check('#adaptive');await page.check('#priority');
+    assert.equal(await page.isChecked('#follow'),true);
+    assert.match(await page.textContent('#metrics'),/2 running · 1 queued · 4 attempts/);
+    assert.match(await page.textContent('#quality'),/ms draw/);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    assert.deepEqual(requests,[]);
+    await page.click('#example');await page.getByText('Example · Observatory').waitFor();
     const popup=page.waitForEvent('popup');await page.click('#present');const display=await popup;
     await display.locator('canvas').waitFor({timeout:4000});
     assert.equal(await display.evaluate(()=>window.opener===null),true);
@@ -140,6 +156,19 @@ try {
     await display.close();
     await page.close();console.log(`Studio browser workflow passed at ${width}px`);
   }
+  const relay=await workspaceServer({display:true});
+  try{
+    await new Promise(r=>relay.listen(0,'127.0.0.1',r));
+    const sender=await browser.newPage(),viewer=await browser.newPage();
+    sender.setDefaultTimeout(5000);viewer.setDefaultTimeout(5000);
+    await sender.goto(relay.workspaceUrl());await sender.getByText('Example · Observatory').waitFor();
+    sender.once('dialog',d=>d.accept());await sender.click('#receiver');
+    await sender.locator('#receiverUrl').waitFor();await viewer.goto(await sender.inputValue('#receiverUrl'));
+    await viewer.waitForFunction(()=>document.querySelector('canvas').getContext('2d').getImageData(innerWidth/2,innerHeight/2,1,1).data[3]>0);
+    await sender.click('#clear');
+    await viewer.waitForFunction(()=>document.querySelector('canvas').getContext('2d').getImageData(innerWidth/2,innerHeight/2,1,1).data[3]===0);
+    await viewer.close();await sender.close();console.log('Independent display received pixels and cleared on revoke');
+  }finally{relay.close();}
   const dir=await mkdtemp(join(tmpdir(),'studio-web-'));
   const livePath=join(dir,'live.json');
   const live=await workspaceServer({livePath,intervalMs:100});

@@ -1,5 +1,21 @@
 # Studio graph experiences
 
+## Workload, composition and quality
+
+**Compose snapshots** opens 2–8 fresh, independently projected JSON snapshots (10 MiB combined; 10,000 nodes plus links). Each source keeps its own namespace. This creates a static scene without cross-source links or a shared operational clock. Combine only data that all viewers may see. Totals count visible records; the same underlying work observed by two sources can be counted twice.
+
+**Workload colors** scales nodes by running plus queued attempts. Blue-grey indicates zero active attempts, mint 1–2, amber 3–5 and coral 6 or more. Up to six dots show running attempts in 2D. Explicit material rules override the color. Missing metrics remain unknown. **Prioritize failures** turns on following and ranks visible failures before blocked work and ordinary transitions. **Adaptive quality** uses observed draw submission cost: three draws over 24 ms lower the overlay quality; eight under 13 ms raise it. Balanced disables Canvas glow; economy also limits pixel density and suppresses dots and unselected labels. The records list stays available.
+
+**Bind workload** applies a separate `ozma.graph-workload/v1` envelope to a single offline observation. It checks the capability, visible IDs, count bounds, revision, generation and scope before replacing the presentation. This is an experimental [SDK candidate](https://github.com/ozmalabs/ozma-sdk/blob/50e5287602e9b153892ee6eb5d76d395fa670235/docs/graph-workload-v1.md); GRAPH-001 tracks registry and lifecycle qualification. Run `node tests/sdk-interop.mjs /path/to/ozma-sdk` with the candidate checkout to exercise shared vectors. The browser checks decoded JSON objects; use the SDK strict reader to reject duplicate raw JSON keys.
+
+## Additional hosts
+
+`python3 terminal.py /path/to/current.json --watch` runs the independent terminal view. Watch mode pins source, scope and generation, checks a 15-second lease and clears a TTY on failure. Restart for a new publisher generation. Omit `--watch` for a single offline report. Terminal scrollback and redirected output may retain visible labels.
+
+`npm run studio -- --display` enables an optional browser receiver. For a live source use `npm run studio -- --display --live /absolute/path/to/current.json`. Use **Display link**, confirm, then open only the generated viewer URL in the receiving browser. The controller URL is private. The receiver gets JPEG pixels including visible labels, never graph JSON. The in-memory relay accepts one active viewer token, expires it after ten minutes, and stops serving frames older than four seconds. Revoke with **Revoke display**; clearing or hiding the controller also revokes. A viewer can retain images. Access is bearer-based; use only trusted machines. The server binds to loopback. For a second trusted device use an authenticated SSH tunnel on the same loopback port (for example `ssh -N -L 127.0.0.1:4178:127.0.0.1:4178 user@studio-host`). Keep both ends private. No public listener or automatic network discovery is provided.
+
+`python3 qualify_gpu.py` is an optional Linux EGL/GLES3 hardware smoke check. It builds the actual 2D shader pair from `src/gpu.ts` and reads a pixel from an offscreen surface. The local GTX 1660 SUPER returned `[255,0,0,255]`. This does not measure browser frame rate or qualify the 3D renderer on that GPU.
+
 ## Presenting a graph
 
 **Open display** opens a companion window. Move it to another monitor and use the browser's fullscreen shortcut. With **Compare** active the display shows the secondary view; otherwise it mirrors the primary view. The window receives rendered pixels, source and revision text and counts. It clears when the source clears. Keep the controller visible for live monitoring. No display placement permission or network receiver is required.

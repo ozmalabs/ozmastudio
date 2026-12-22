@@ -148,6 +148,8 @@ input[type=color] {
 input::-webkit-color-swatch-wrapper { padding: 0; }
 input::-webkit-color-swatch { border: none; border-radius: 4px; }
 
+.compose { width: 100%; }
+#sourcesHelp { margin-top: 5px; }
 .experience h3 { margin-bottom: 8px; }
 .experience label { font-size: 13px; color: #c4ccdc; }
 .experience > label, .experience summary {
@@ -158,9 +160,9 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
   cursor: pointer;
 }
 .experience input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; }
-#renderer, #ruleHelp, #flowHelp, #shotCount { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-#renderer:not(:empty), #flowHelp { display: block; margin: -3px 0 5px 25px; }
-#present { width: 100%; margin-top: 6px; }
+#sourcesHelp, #renderer, #quality, #ruleHelp, #flowHelp, #shotCount { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+#renderer:not(:empty), #quality:not(:empty), #flowHelp { display: block; margin: -3px 0 5px 25px; }
+#present, #receiver, #receiverUrl { width: 100%; margin-top: 8px; }
 #present svg { color: var(--violet); }
 .experience details { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
 .experience summary { font-weight: 550; font-size: 13px; }
@@ -206,14 +208,15 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
 }
 .source-bar { padding: 12px var(--pad); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .source-info { flex: 1 1 150px; }
-#source, #coverage, #connection, footer p { overflow-wrap: anywhere; }
+#source, #coverage, #metrics, #connection, footer p { overflow-wrap: anywhere; }
 #connection { display: block; color: var(--mint); font-size: 12px; }
 .comparison, .comparison label { display: flex; align-items: center; gap: 8px; }
 .comparison label { margin: 0; gap: 6px; }
 .comparison svg { color: var(--violet); }
 #compare { width: auto; font-size: 13px; }
 #source { display: block; }
-#coverage, footer, #position { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#metrics { display: block; }
+#coverage, #metrics, footer, #position { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 #viewport {
   position: relative;
   display: grid;

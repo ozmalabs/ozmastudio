@@ -1,5 +1,5 @@
 /** Data in, geometry out. IDs are opaque and stable across revisions of a source. */
-export type Node = { id: string; label: string; kind: string; state?: string; group?: string; seq?: number; detail?: string };
+export type Node = { id: string; label: string; kind: string; state?: string; group?: string; seq?: number; detail?: string; metrics?: { running: number; queued: number; attempts: number } };
 export type Edge = { source: string; target: string; kind: string };
 export type Graph = { nodes: Node[]; edges: Edge[] };
 export type Mark = { node: Node; x: number; y: number; r: number };

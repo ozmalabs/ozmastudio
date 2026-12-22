@@ -22,17 +22,23 @@ const hasOnly = (value: Record<string, unknown>, allowed: readonly string[]) =>
   Object.keys(value).every(key => allowed.includes(key));
 
 function safeNode(value: unknown): Node {
-  if (!record(value) || !hasOnly(value, ['id', 'label', 'kind', 'state', 'group', 'seq', 'detail']) ||
+  if (!record(value) || !hasOnly(value, ['id', 'label', 'kind', 'state', 'group', 'seq', 'detail', 'metrics']) ||
       !text(value.id) || typeof value.label !== 'string' || typeof value.kind !== 'string' ||
       (value.state !== undefined && typeof value.state !== 'string') ||
       (value.group !== undefined && typeof value.group !== 'string') ||
       (value.seq !== undefined && !safeCount(value.seq)) ||
-      (value.detail !== undefined && typeof value.detail !== 'string')) throw new Error('Invalid aperture graph node');
+       (value.detail !== undefined && typeof value.detail !== 'string')) throw new Error('Invalid aperture graph node');
   // Detail is intentionally redacted at the aperture boundary.
   const result: Node = { id: value.id, label: value.label, kind: value.kind };
   if (value.state !== undefined) result.state = value.state;
   if (value.group !== undefined) result.group = value.group;
   if (value.seq !== undefined) result.seq = value.seq;
+  if (value.metrics !== undefined) {
+    if (!record(value.metrics) || !hasOnly(value.metrics, ['running', 'queued', 'attempts']) ||
+        !safeCount(value.metrics.running) || !safeCount(value.metrics.queued) || !safeCount(value.metrics.attempts) ||
+        value.metrics.running + value.metrics.queued > value.metrics.attempts) throw new Error('Invalid aperture graph metrics');
+    result.metrics = { running: value.metrics.running, queued: value.metrics.queued, attempts: value.metrics.attempts };
+  }
   return result;
 }
 

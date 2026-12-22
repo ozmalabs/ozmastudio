@@ -33,7 +33,15 @@
   "G34": {"needs": ["G32"], "work": "Resume bounded same-generation observations", "check": ["node", "--test", "tests/live.test.mjs", "tests/subscription.test.mjs"]},
   "G35": {"needs": ["G33"], "work": "Author camera sequences in a workspace", "check": ["node", "--test", "tests/choreography.test.mjs"]},
   "G36": {"needs": ["G31","G34","G35"], "work": "Render depth-tested lit spheres and composite a 3D stage", "check": ["node", "--test", "tests/world.test.mjs"]},
-  "G4": {"needs": ["G36"], "work": "Verify all program and host-independent tests", "check": ["npm", "test"]},
+  "G37": {"needs": ["G36"], "work": "Verify subscription boundary for an event-woken publisher", "check": ["node", "--test", "tests/subscription.test.mjs"]},
+  "G38": {"needs": ["G37"], "work": "Admit measured attempt counts", "check": ["node", "--test", "tests/telemetry.test.mjs"]},
+  "G39": {"needs": ["G38"], "work": "Resolve workload materials and particle counts", "check": ["node", "--test", "tests/telemetry.test.mjs"]},
+  "G40": {"needs": ["G39"], "work": "Prioritize observed failures", "check": ["node", "--test", "tests/adaptive.test.mjs"]},
+  "G41": {"needs": ["G36"], "work": "Compose independently admitted offline observations", "check": ["node", "--test", "tests/universe.test.mjs"]},
+  "G42": {"needs": ["G40"], "work": "Adapt overlay costs and probe WebGL limits", "check": ["node", "--test", "tests/adaptive.test.mjs"]},
+  "G43": {"needs": ["G42","G41"], "work": "Present to local terminal and capability-bound browser receiver", "check": ["node", "--test", "tests/terminal.test.mjs", "tests/relay.test.mjs"]},
+  "G44": {"needs": ["G43"], "work": "Verify candidate workload binding and capability refusal", "check": ["node", "--test", "tests/workload-contract.test.mjs"]},
+  "G4": {"needs": ["G44"], "work": "Verify all program and host-independent tests", "check": ["npm", "test"]},
   "G5": {"needs": ["G4"], "work": "Verify Ozagia consumes an exact copy of the Studio distribution", "consumer": true, "check": ["python3", "scripts/studio_graphs.py", "--check"]},
   "G6": {"needs": ["G5"], "work": "Check Ozagia graph adapters and standalone program compatibility", "consumer": true, "check": ["npm", "--prefix", "web", "test", "--", "tests/graph-layout.test.ts", "tests/operations-graph.test.ts"]}
 }

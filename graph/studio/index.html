@@ -74,6 +74,12 @@
       </section>
       <section>
         <h3>Composition</h3>
+        <label class="file compose">
+          <input id="sources" type="file" multiple accept=".json,application/json" aria-describedby="sourcesHelp">
+          Compose snapshots
+        </label>
+        <p id="sourcesHelp">Select 2–8 local JSON files.</p>
+        <label class="file">Bind workload<input id="bindCounts" type="file" accept=".json,application/json" aria-label="Bind workload to an offline snapshot"></label>
         <label for="layout">Layout</label>
         <select id="layout">
           <option value="orbit">Orbit</option><option value="layers">Layers</option>
@@ -94,7 +100,11 @@
         <h3>Experience</h3>
         <label><input id="gpuEnabled" type="checkbox" aria-describedby="renderer"> GPU graph</label>
         <span id="renderer" role="status"></span>
+        <label><input id="adaptive" type="checkbox" aria-describedby="quality"> Adaptive quality</label>
+        <span id="quality"></span>
         <label><input id="depth" type="checkbox"> 3D stage</label>
+        <label><input id="workload" type="checkbox"> Workload colors</label>
+        <label><input id="priority" type="checkbox"> Prioritize failures</label>
         <label><input id="follow" type="checkbox"> Follow changes</label>
         <label><input id="flows" type="checkbox" aria-describedby="flowHelp"> Activity flows</label>
         <p id="flowHelp">Flows show observed changes, not throughput.</p>
@@ -102,6 +112,8 @@
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5H4v15h15v-6M13 3h8v8M21 3 10 14"/></svg>
           Open display
         </button>
+        <button id="receiver" type="button" aria-controls="receiverUrl" title="Create a temporary local viewer URL">Display link</button>
+        <input id="receiverUrl" type="text" hidden readonly aria-label="Temporary local viewer URL" autocomplete="off" spellcheck="false">
         <details>
           <summary>Mark rules</summary>
           <p id="ruleHelp">The first matching rule wins. Enter exact values or leave a field blank to match any value.</p>
@@ -138,6 +150,7 @@
           <h2 id="source">No data loaded</h2>
           <span id="connection" role="status"></span>
           <p id="coverage"></p>
+          <span id="metrics"></span>
         </div>
         <div class="comparison">
           <label for="compare"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg>Compare</label>
