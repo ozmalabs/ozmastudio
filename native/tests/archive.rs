@@ -45,6 +45,30 @@ fn reads_wad_directory_keeps_duplicates_and_map_groups() {
     fs::remove_file(p).unwrap();
 }
 #[test]
+fn wad2_is_resource_archive_not_playable_level() {
+    let mut b = vec![0u8; 12 + 32 + 4];
+    b[..4].copy_from_slice(b"WAD2");
+    put32(&mut b, 4, 1);
+    put32(&mut b, 8, 12);
+    let dir = 12;
+    put32(&mut b, dir, 44);
+    put32(&mut b, dir + 4, 4);
+    b[dir + 8..dir + 10].copy_from_slice(&2u16.to_le_bytes());
+    b[dir + 10..dir + 12].copy_from_slice(&2u16.to_le_bytes());
+    b[dir + 12] = b'B';
+    b[dir + 13] = 0;
+    b[dir + 16..dir + 20].copy_from_slice(b"TEX1");
+    b[44..48].copy_from_slice(b"TEST");
+    let p = temp(&b);
+    let a = Archive::open(&p).unwrap();
+    assert_eq!(a.kind(), archive::ArchiveKind::Wad2);
+    assert!(!a.summary().playable_level);
+    assert_eq!(a.info(0).unwrap().width, Some(2));
+    assert_eq!(a.read_bounded(0, 4).unwrap(), b"TEST");
+    fs::remove_file(p).unwrap();
+}
+
+#[test]
 fn rejects_truncation_and_bad_directory() {
     let p = temp(b"WAD2\0");
     assert!(matches!(Archive::open(&p), Err(ArchiveError::Truncated(_))));
