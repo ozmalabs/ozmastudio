@@ -1,5 +1,17 @@
 # Studio graph experiences
 
+## Scale, motion and portable recordings
+
+- `aggregate(graph, 'group-state')` preserves node membership, per-state counts and counts of internal and directed external links. Other keys: `group`, `kind`, `state`, `group-kind`. Keep the returned maps with the scene for drill-down. Group membership and arbitrary identifiers are scoped to the input aperture.
+- `newLinks(before, after)` compares two fresh observations from the same stream. Supply the returned set to Canvas `paint` with `pulse` decreasing from 1 to 0. A moving marker denotes a newly observed connection. It provides no evidence of bytes transferred, latency or intermediate events.
+- `encodeRecording(history.frames())` exports up to 10,000 fresh same-scope frames. `decodeRecording(text)` validates the sequence before playback. Labels and IDs remain visible. Export only data authorized for retention; the format does not enforce downstream access or delete exported files.
+
+After building, render a zero-based frame without contacting the original source:
+
+```sh
+node replay.mjs recording.json examples/orbit.json 0 > first.svg
+```
+
 ## Observation history and focus
 
 `new HistoryBuffer(24)` retains at most 24 detached observations. Call `push(snapshot, timeMs)` after each authorized read. `frames()` returns detached copies ordered oldest first. `clear()` on sign-out, access loss or errors. Stale observations clear the buffer. A different scope begins a new history. History is memory-only and cannot infer a missing event or establish continuing access.

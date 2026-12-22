@@ -13,6 +13,6 @@ G0 builds the extracted source. G1 (graph and aperture) and G2 (experience docum
 
 Studio owns the experience document, layout, rendering and change semantics. A host supplies an authorized projection, selects an experience, provides a viewport and routes local interaction. An effect still requires its original owner. Changing a camera or style cannot expand the aperture. A game and a monitoring experience may both take world snapshots as input; this pilot implements no simulation engine.
 
-G7 (bounded history), G8 (observed transitions) and G9 (neighborhood focus) extend G3 independently. They run before G4. IDs track delivery history; the dependency edges determine execution order.
+G7 (bounded history), G8 (observed transitions) and G9 (neighborhood focus) extend G3 independently. G12 adds offline recording replay after G7, G11 adds link animation after G8, and G10 adds graph aggregation after G9. All three branches join at G4. IDs track delivery history; the dependency edges determine execution order.
 
 For a coordinated change: pass G4, commit Studio, import its distribution with `python3 scripts/studio_graphs.py --update --studio ../ozmastudio` from Ozagia, then run G6 and the browser checks before committing the consumer. The pin and bundled web assets roll back together.
