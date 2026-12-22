@@ -50,7 +50,12 @@ Local results with a clean SDK checkout (spawn 1280×720, turn 800×800):
 | Parallax turn | 150 | 109 | 2.69e-6 | 0.000065 |
 
 Rounded up. Require ≤2e-5 per homogeneous component including off-screen
-vertices, ≤0.02 px per in-frustum axis, nonempty SVG and visible samples.
+vertices and ≤0.02 px per in-frustum axis. Check the final SVG viewport,
+bounded polygons and nearest wireframe vertex for every in-frustum player
+vertex (Euclidean tolerance 0.02 px). Across 1,005 such samples the largest
+distance was 0.000686 px rounded up, including SVG rounding to 0.001 px.
+As a negative control, reflecting the Relay turn SVG about its horizontal
+midline while leaving the clip output unchanged failed this final check.
 This is a projection test, not raster parity. It excludes HUD, cube actors,
 occlusion, lighting and original-engine compatibility. The digest is not a
 license or signature. Use trusted local directories and authorized geometry.

@@ -12,6 +12,37 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def verify_svg(output, camera, player):
+    """Check final pixel mapping too: clip-space agreement cannot detect a flipped SVG."""
+    root = ET.parse(output).getroot()
+    w, h = camera['width'], camera['height']
+    if root.get('viewBox') != f'0 0 {w} {h}':
+        raise ValueError('wrong preview viewport')
+    polygons = root.findall('{http://www.w3.org/2000/svg}polygon')
+    points = set()
+    for polygon in polygons:
+        vertices = polygon.attrib['points'].split()
+        if len(vertices) < 3:
+            raise ValueError('incomplete polygon')
+        for vertex in vertices:
+            x, y = map(float, vertex.split(','))
+            if not (0 <= x <= w and 0 <= y <= h):
+                raise ValueError('unclipped preview vertex')
+            points.add((x, y))
+    if not points:
+        raise ValueError('empty wireframe')
+    worst = 0
+    for triangle in player:
+        for x, y, z, d in triangle:
+            if 0 <= z <= d and max(abs(x), abs(y)) <= d:
+                px, py = (1 + x/d)*w/2, (1 - y/d)*h/2
+                error = min(math.hypot(px-u, py-v) for u, v in points)
+                if error > .02:
+                    raise ValueError(f'missing projected SVG vertex at {px}, {py}')
+                worst = max(worst, error)
+    return len(polygons), worst
+
+
 def compare(folder, reference, output, sdk):
     result = subprocess.run(
         [sys.executable, sdk / 'examples/cooked_preview.py', folder, output],
@@ -23,10 +54,8 @@ def compare(folder, reference, output, sdk):
     manifest = json.loads((folder / 'scene.json').read_text())
     if not player or len(player) != manifest['mesh']['triangles']:
         raise ValueError('empty or incomplete player geometry')
-    polygons = ET.parse(output).findall('{http://www.w3.org/2000/svg}polygon')
-    if not polygons:
-        raise ValueError('empty wireframe')
     camera = manifest['camera']
+    polygons, svg_error = verify_svg(output, camera, player)
     worst = pixel_error = count = 0
     for tri, other in zip(player, preview, strict=True):
         for a, b in zip(tri, other, strict=True):
@@ -41,8 +70,9 @@ def compare(folder, reference, output, sdk):
                     pixel_error = max(delta, pixel_error)
     if not count or pixel_error > .02:
         raise ValueError(f'{folder.name}: {count} in-frustum vertices, error {pixel_error}px')
-    print(f'{folder.name}: {len(player)*3} vertices, {len(polygons)} polygons, '
-          f'max clip delta {worst:.6g}, {count} in-frustum, max delta {pixel_error:.6g}px')
+    print(f'{folder.name}: {len(player)*3} vertices, {polygons} polygons, '
+          f'max clip delta {worst:.6g}, {count} in-frustum, max delta {pixel_error:.6g}px, '
+          f'max nearest SVG vertex error {svg_error:.6g}px')
 
 
 def run(sdk, output):
