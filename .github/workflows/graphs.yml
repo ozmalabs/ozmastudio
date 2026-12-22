@@ -1,0 +1,14 @@
+name: Graph experience gates
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm --prefix graph ci --ignore-scripts
+      - run: python3 tools/graph_dag.py --through G4

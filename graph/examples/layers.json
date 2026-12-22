@@ -1,0 +1,8 @@
+{
+  "schema": "ozma.experience/v1",
+  "layout": "layers",
+  "style": "paths",
+  "grouping": "kind",
+  "nodeKinds": ["task", "service"],
+  "palette": { "ready": "#60a5fa", "active": "#fbbf24", "done": "#34d399" }
+}

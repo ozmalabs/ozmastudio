@@ -1,0 +1,7 @@
+{
+  "schema": "ozma.experience/v1",
+  "layout": "matrix",
+  "style": "tiles",
+  "grouping": "state",
+  "palette": { "open": "#a78bfa", "closed": "#64748b" }
+}

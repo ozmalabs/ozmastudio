@@ -1,0 +1,16 @@
+# Graph experience delivery
+
+This track is independent of the supervised room plan and does not change R00 or claim SDK qualification. The canonical [dependency list](graph-experience.json) is executed by `tools/graph_dag.py` from the Studio root. Requires Python 3.10+, Node 20+ and npm.
+
+```sh
+python3 tools/graph_dag.py --through G6 --plan
+npm --prefix graph ci --ignore-scripts
+python3 tools/graph_dag.py                 # build and test through G4
+python3 tools/graph_dag.py --through G6 --consumer ../ozagia
+```
+
+G0 builds the extracted source. G1 (graph and aperture) and G2 (experience document) are independent. G3 joins them into a revision-aware presentation. G4 runs the complete Studio suite including SVG. G5 verifies the consumer pin and G6 runs the consumer's graph tests. The local runner orders dependencies, rejects unknown references and cycles, and stops at a failed command. It runs the gates serially and never edits a consumer's pin or deploys a host. Install the consumer's web dependencies first for G6. Only run consumer gates against trusted checkouts.
+
+Studio owns the experience document, layout, rendering and change semantics. A host supplies an authorized projection, selects an experience, provides a viewport and routes local interaction. An effect still requires its original owner. Changing a camera or style cannot expand the aperture. A game and a monitoring experience may both take world snapshots as input; this pilot implements no simulation engine.
+
+For a coordinated change: pass G4, commit Studio, import its distribution with `python3 scripts/studio_graphs.py --update --studio ../ozmastudio` from Ozagia, then run G6 and the browser checks before committing the consumer. The pin and bundled web assets roll back together.

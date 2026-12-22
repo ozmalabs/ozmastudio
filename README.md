@@ -1,6 +1,6 @@
 # Ozma Studio
 
-**Stretch goal · Implementation plan proposed · No implementation scheduled**
+**Studio design study · [Executable graph experience pilot](graph/README.md) · [Graph delivery DAG](plans/graph-experience.md)**
 
 Ozma Studio exists primarily to **test the completeness and integration of the
 Ozma SDK and its intermediate representations (IRs)**. Studio is designed to
