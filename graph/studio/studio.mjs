@@ -32,6 +32,24 @@ sound.type='button'; sound.textContent='Sound off'; sound.setAttribute('aria-pre
 el('play').after(sound);
 const status = text => {el('status').textContent=text;};
 const world=el('world');
+import {regions,projectWorld,paintParticles,releaseParticles} from '../dist/index.js';
+const emitter=el('particles');
+let particleFrame,regionView;
+const environment=()=>({background:el('background').value,light:el('light').valueAsNumber,haze:el('haze').valueAsNumber});
+for(const id of ['background','light','haze'])el(id).oninput=()=>draw();
+function animateParticles(){
+  cancelAnimationFrame(particleFrame);
+  const enabled=scene && !document.hidden && el('animateParticles').checked && quality!=='economy' &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches && positions.some(m=>m.node.metrics?.running);
+  emitter.hidden=!enabled;
+  if(!enabled)return;
+  const count=paintParticles(emitter,positions,performance.now()/1000);
+  emitter.hidden=!count;
+  if(count)particleFrame=requestAnimationFrame(animateParticles);
+}
+el('animateParticles').onchange=()=>draw();
+emitter.addEventListener('webglcontextrestored',()=>draw());
+document.addEventListener('visibilitychange',()=>animateParticles());
 const mirror=presentation(el('present'),()=>{if(scene)draw();else mirror([],'No source');},status);
 const sharing=share(key('display'),el('receiver'),el('receiverUrl'),()=>draw(),status);
 const governor=new QualityController();
@@ -90,7 +108,7 @@ function draw(extra={}) {
   const started=performance.now();
   const options={color,camera,selected,highlight:matches,style:preset.experience.style,quality,particles,...extra};
   world.hidden=!el('depth').checked;
-  const depthMarks=world.hidden?null:paintWorld(world,scene,options,orientation);
+  const depthMarks=world.hidden?null:paintWorld(world,scene,options,orientation,environment());
   world.hidden=!depthMarks;
   gpu.hidden=!!depthMarks || !el('gpuEnabled').checked;
   const accelerated=!gpu.hidden && paintGpu(gpu,scene,options,true,paintVersion)!==null;
@@ -104,6 +122,7 @@ function draw(extra={}) {
   }else positions=paint(canvas,scene,{...options,overlayOnly:accelerated,linksPainted:accelerated});
   if(comparison) secondPositions=paint(secondary,comparison.secondary,{color,camera:{zoom:1,x:0,y:0},selected,highlight:matches,style:secondStyle,quality,particles,...extra});
   const layers=comparison?[secondary]:depthMarks?[world]:accelerated?[gpu,canvas]:[canvas];
+  animateParticles();if(!comparison && !emitter.hidden)layers.push(emitter);
   sharing.send(layers);
   mirror(layers,
     `${el('source').textContent} · ${comparison?el('compare').value:depthMarks?'3D':preset.experience.layout} · ${el('stats').textContent}`);
@@ -116,6 +135,8 @@ function draw(extra={}) {
 function inspect() {
   const node=scene?.marks.find(m=>m.node.id===selected)?.node;
   if(!node) selected='';
+  el('locate').disabled=!node;
+  el('enterRegion').disabled=!regionView?.members?.has(selected);
   el('inspector').textContent=node ? [node.label,node.kind,node.state,node.group,
     `${scene.links.filter(l=>l.edge.source===selected||l.edge.target===selected).length} links`].filter(Boolean).join(' · ') : 'Select a record to inspect it.';
   const query=el('search').value.trim().toLowerCase();
@@ -134,12 +155,17 @@ function inspect() {
 function render() {
   primaryPick=secondaryPick=undefined;
   cancelAnimationFrame(animation);
-  const snapshot=frames[index]?.snapshot;
+  const original=frames[index]?.snapshot;
+  regionView=original?regions(original.graph,preset.experience.nodeKinds,el('detailLevel').value,camera.zoom,regionView?.level,regionView?.entered):undefined;
+  const snapshot=original?{...original,graph:regionView.graph}:undefined;
+  const view={...preset.experience,nodeKinds:undefined};
+  el('leaveRegion').disabled=!regionView?.entered;
+  el('regionStatus').textContent=regionView?.entered?'Inside region':regionView?.members?`${regionView.members.size} regions` : '';
   const other=el('compare').value;
   const options={width:other?760:1100,height:720};
   secondStyle=other==='matrix'?'tiles':['layers','dependencies'].includes(other)?'paths':'stars';
-  comparison=snapshot && other ? compareViews(snapshot,preset.experience,{...preset.experience,layout:other,style:secondStyle},options,orientation):undefined;
-  scene=comparison?.primary ?? (snapshot?compose(snapshot.graph,preset.experience,options,orientation):undefined);
+  comparison=snapshot && other ? compareViews(snapshot,view,{...view,layout:other,style:secondStyle},options,orientation):undefined;
+  scene=comparison?.primary ?? (snapshot?compose(snapshot.graph,view,options,orientation):undefined);
   overrides=new Map();particles=undefined;
   const measured=scene?.marks.filter(m=>m.node.metrics)??[];
   const total=k=>measured.reduce((sum,m)=>sum+BigInt(m.node.metrics[k]),0n);
@@ -170,6 +196,7 @@ function render() {
   el('bindCounts').disabled=!!events || frames.length!==1;
   inspect();
   if(scene) draw(); else {
+    cancelAnimationFrame(particleFrame);emitter.hidden=true;releaseParticles(emitter);emitter.width=1;
     mirror([],'No source');world.hidden=true;releaseWorld(world);world.width=1;
     gpu.hidden=true;releaseGpu(gpu);gpu.width=1;el('renderer').textContent='';
     positions=[];canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
@@ -183,6 +210,7 @@ function setFrame(next) {
   animate(before,after);
 }
 function animate(before,after) {
+  if(regionView?.members)return;
   playCues(before,after);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const changed=new Set(transitions(before,after).map(e=>e.id));
@@ -293,6 +321,22 @@ el('connect').onclick=()=>{
   };
 };
 el('compare').onchange=()=>{stopTour();fit();render();};
+el('detailLevel').onchange=()=>{regionView=undefined;selected='';interrupt();fit();render();};
+el('enterRegion').onclick=()=>{
+  if(!regionView?.members?.has(selected))return;
+  regionView.entered=selected;selected='';interrupt();el('search').value='';render();
+};
+el('leaveRegion').onclick=()=>{regionView=undefined;selected='';interrupt();fit();render();};
+el('locate').onclick=()=>{
+  if(!selected || !scene)return;
+  interrupt();const {width,height}=canvas.getBoundingClientRect();
+  if(world.hidden)camera=targetCamera(scene,selected,width,height,camera.zoom)??camera;
+  else{
+    const m=projectWorld(scene,width,height,{x:0,y:0,zoom:1},orientation).find(m=>m.node.id===selected);
+    if(m){camera.x=(width/2-m.x)*camera.zoom;camera.y=(height/2-m.y)*camera.zoom;}
+  }
+  draw();
+};
 secondary.onclick=e=>{
   const box=secondary.getBoundingClientRect();
   secondaryPick??=pickIndex(secondPositions,secondStyle==='tiles');
@@ -370,7 +414,7 @@ el('playTour').onclick=()=>{
   function move(now){
     const t=(now-start)/1000,c=shotAt(shots,t),{w,h}=fittedSize();
     camera={zoom:c.zoom,x:c.panX*w,y:c.panY*h};orientation={yaw:c.yaw,pitch:c.pitch};
-    if(preset.experience.layout==='spatial' && world.hidden)render();else draw();
+    if((preset.experience.layout==='spatial' && world.hidden) || el('detailLevel').value==='auto')render();else draw();
     if(t<duration)tourFrame=requestAnimationFrame(move);else stopTour();
   }
   tourFrame=requestAnimationFrame(move);
@@ -378,7 +422,7 @@ el('playTour').onclick=()=>{
 el('exportWorkspace').onclick=()=>{
   try{
     const text=serializeWorkspace({schema:'ozma.workspace/v1',preset,comparison:el('compare').value||null,
-      camera:frameCamera(),...(shots.length?{shots}:{})});
+      camera:frameCamera(),environment:environment(),...(shots.length?{shots}:{})});
     download('workspace.json','application/json',text);
   }catch{status('Check the preset name and fit the camera before exporting.');}
 };
@@ -390,6 +434,7 @@ fileHandler('importWorkspace',async file=>{
     if(id!==presetId)return;
     if(!scene){status('Open a graph before restoring a workspace.');return;}
     interrupt();drag=undefined;el('compare').value=next.comparison??'';
+    for(const [key,value] of Object.entries(next.environment??{background:'#050c17',light:1,haze:0}))el(key).value=String(value);
     shots=next.shots??[];setPreset(next.preset);
     const {w,h}=fittedSize(),c=next.camera;
     camera={zoom:c.zoom,x:c.panX*w,y:c.panY*h};orientation={yaw:c.yaw,pitch:c.pitch};
@@ -418,7 +463,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopTour()
 window.addEventListener('pagehide',()=>{if(events)clear();});
 el('fit').onclick=()=>{interrupt();fit();render();};
 for(const [key,factor] of [['zoomIn',1.4],['zoomOut',1/1.4]]) el(key).onclick=()=>{
-  interrupt();camera.zoom=Math.min(100,Math.max(1,camera.zoom*factor));draw();
+  interrupt();camera.zoom=Math.min(100,Math.max(1,camera.zoom*factor));
+  if(el('detailLevel').value==='auto')render();else draw();
 };
 canvas.onpointerdown=e=>{interrupt();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,origin:{...camera},angle:{...orientation}};};
 canvas.onpointermove=e=>{

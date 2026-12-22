@@ -95,14 +95,34 @@
           <option value="group">Group</option><option value="kind">Kind</option>
           <option value="state">State</option><option value="none">None</option>
         </select>
+        <label for="detailLevel">Detail level</label>
+        <select id="detailLevel" aria-describedby="regionStatus">
+          <option value="records">Records</option>
+          <option value="regions">Regions</option>
+          <option value="auto">Automatic</option>
+        </select>
+        <div class="region-actions" role="group" aria-label="Region navigation">
+          <button id="enterRegion" type="button">Dive into region</button>
+          <button id="leaveRegion" type="button">All regions</button>
+        </div>
+        <p id="regionStatus" role="status"></p>
       </section>
       <section class="experience">
         <h3>Experience</h3>
         <label><input id="gpuEnabled" type="checkbox" aria-describedby="renderer"> GPU graph</label>
         <span id="renderer" role="status"></span>
+        <label><input id="animateParticles" type="checkbox"> GPU particles</label>
         <label><input id="adaptive" type="checkbox" aria-describedby="quality"> Adaptive quality</label>
         <span id="quality"></span>
         <label><input id="depth" type="checkbox"> 3D stage</label>
+        <div class="appearance" role="group" aria-label="3D appearance">
+          <label for="background">Background</label>
+          <input id="background" type="color" value="#050c17">
+          <label for="light">Light</label>
+          <input id="light" type="range" min="0.2" max="2" step="0.1" value="1">
+          <label for="haze">Haze</label>
+          <input id="haze" type="range" min="0" max="1" step="0.05" value="0">
+        </div>
         <label><input id="workload" type="checkbox"> Workload colors</label>
         <label><input id="priority" type="checkbox"> Prioritize failures</label>
         <label><input id="follow" type="checkbox"> Follow changes</label>
@@ -167,6 +187,7 @@
         <canvas id="gpu" aria-hidden="true" hidden></canvas>
         <canvas id="canvas" aria-label="Graph visualization" aria-describedby="stats">Explore graph data in Records.</canvas>
         <canvas id="world" aria-hidden="true" hidden></canvas>
+        <canvas id="particles" aria-hidden="true" hidden></canvas>
         <canvas id="secondary" aria-label="Comparison visualization" aria-describedby="secondaryLabel shared">Explore graph data in Records.</canvas>
         <span class="view-label" id="primaryLabel">Primary</span>
         <span class="view-label" id="secondaryLabel">Comparison</span>
@@ -190,7 +211,10 @@
         <div id="records"></div>
       </section>
       <section class="details">
-        <h3>Inspector</h3>
+        <div class="heading">
+          <h3>Inspector</h3>
+          <button id="locate" class="quiet" type="button">Center selection</button>
+        </div>
         <pre id="inspector">Select a record to inspect it.</pre>
       </section>
     </aside>

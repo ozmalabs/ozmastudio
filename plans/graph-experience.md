@@ -29,4 +29,6 @@ G30–G31 retain geometry and update changed ranges. G32 and G34 cover observed 
 
 G37–G44 extend the publisher, workload presentation, direction, offline composition, quality and receiver hosts. G37's Linux notification tests live in the publisher repository (`tests/test_studio_watch.py`). G42's native shader probe, G43's browser receiver and G44's shared SDK vectors require the optional checks described in the [graph README](../graph/README.md). Passing the local DAG does not certify SDK registration or remote deployment.
 
+G45–G54 add owner-side journal and provider measurements, complete live-source sets, GPU particles, persistent world anchors, regional navigation, environment controls, native offscreen output, SDK registration and a bounded fleet exercise. The DAG checks Studio's side of these interfaces. Run the independent Ozagia cursor, provider and review tests, `scripts/qualify_studio_fleet.py --workers 256`, the SDK language suites and the optional Firefox and EGL checks for cross-host evidence. No production capacity or SDK lifecycle approval is implied.
+
 For a coordinated change: pass G4, commit Studio, import its distribution with `python3 scripts/studio_graphs.py --update --studio ../ozmastudio` from Ozagia, then run G6 and the browser checks before committing the consumer. The pin and bundled web assets roll back together.

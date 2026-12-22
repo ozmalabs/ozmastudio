@@ -1,12 +1,26 @@
 # Studio graph experiences
 
+## Live worlds and navigation
+
+Run `npm run studio -- --live /absolute/a.json --live /absolute/b.json` from `graph/` after installing dependencies. Repeat `--live` for up to eight distinct owner-projected files. Keep the private controller URL local. Use only sources with a common permitted audience. The server concurrently samples each file and publishes the complete set with a local revision. It rechecks files before delivery, pins source identities and rejects stale, regressing or conflicting revisions. If any input is lost both views clear. A publisher generation change resets comparison history. Inputs are independently sampled; this is not an atomic transaction across owners. Multi-source mode resumes at the latest complete view. Use the single-source feed for history replay.
+
+Choose **Regions** to group by source or project and **Automatic** for zoom-dependent group, group/kind and record views. Filters apply before aggregation. Pick a region in the records list and use the region navigation buttons to inspect its members. Counts sum only the measured members. **Center selection** recenters either the planar or the 3D camera.
+
+The 3D stage derives stable sphere positions from IDs, so adding a record leaves existing anchors in place. Background color, light level and depth haze are included in workspace exports. **GPU particles** animates up to six points per measured running count-bearing node (4,096 total); queued work alone never emits. Reduced motion, economy mode and missing WebGL2 suppress this animation. Particle speed is illustrative.
+
+### Native and scale checks
+
+On a Linux EGL/GLES3 system, `python3 native.py examples/observatory.json /path/to/new.ppm` writes a private 640×480 P6 frame using the first EGL device. Output must be a new file. This offscreen host draws a circular layout and links; interactive navigation stays in the browser. Run `python3 qualify_gpu.py` separately to distinguish a physical GPU from software GL.
+
+The optional Firefox test exercises a 256-worker synthetic projection alongside an independent second source, including invalidation. The Ozagia script `scripts/qualify_studio_fleet.py --workers 256` separately exercises concurrent disposable attempts in eight journals. These are bounded load tests, not a production capacity guarantee.
+
 ## Workload, composition and quality
 
 **Compose snapshots** opens 2–8 fresh, independently projected JSON snapshots (10 MiB combined; 10,000 nodes plus links). Each source keeps its own namespace. This creates a static scene without cross-source links or a shared operational clock. Combine only data that all viewers may see. Totals count visible records; the same underlying work observed by two sources can be counted twice.
 
 **Workload colors** scales nodes by running plus queued attempts. Blue-grey indicates zero active attempts, mint 1–2, amber 3–5 and coral 6 or more. Up to six dots show running attempts in 2D. Explicit material rules override the color. Missing metrics remain unknown. **Prioritize failures** turns on following and ranks visible failures before blocked work and ordinary transitions. **Adaptive quality** uses observed draw submission cost: three draws over 24 ms lower the overlay quality; eight under 13 ms raise it. Balanced disables Canvas glow; economy also limits pixel density and suppresses dots and unselected labels. The records list stays available.
 
-**Bind workload** applies a separate `ozma.graph-workload/v1` envelope to a single offline observation. It checks the capability, visible IDs, count bounds, revision, generation and scope before replacing the presentation. This is an experimental [SDK candidate](https://github.com/ozmalabs/ozma-sdk/blob/f664ec63640a4b32f43ba156f35b524a441fd8c3/docs/graph-workload-v1.md); GRAPH-001 tracks registry and lifecycle qualification. Run `node tests/sdk-interop.mjs /path/to/ozma-sdk` with the candidate checkout to exercise shared vectors. The browser checks decoded JSON objects; use the SDK strict reader to reject duplicate raw JSON keys.
+**Bind workload** applies a separate `ozma.graph-workload/v1` envelope to a single offline observation. It checks the capability, visible IDs, count bounds, revision, generation and scope before replacing the presentation. The [SDK draft](https://github.com/ozmalabs/ozma-sdk/blob/7ed3edf/docs/graph-workload-v1.md) registers `org.ozma.graph-workload/1` on its feature branch; GRAPH-001 tracks remaining lifecycle qualification. Run `node tests/sdk-interop.mjs /path/to/ozma-sdk` with the draft checkout to exercise shared vectors. The browser checks decoded JSON objects; use the SDK strict reader to reject duplicate raw JSON keys.
 
 ## Additional hosts
 

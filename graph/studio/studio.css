@@ -150,6 +150,22 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
 
 .compose { width: 100%; }
 #sourcesHelp { margin-top: 5px; }
+.region-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.region-actions button { flex: 1 0 auto; padding-inline: 6px; font-size: 12px; }
+#enterRegion, #locate { color: var(--mint); }
+#regionStatus:not(:empty) { margin-top: 6px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.appearance {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+  margin: 2px 0 8px 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--edge);
+}
+.appearance label { margin: 0; }
+#background { order: 0; justify-self: end; width: 100%; }
+.appearance input[type=range] { width: 100%; height: 28px; cursor: pointer; }
 .experience h3 { margin-bottom: 8px; }
 .experience label { font-size: 13px; color: #c4ccdc; }
 .experience > label, .experience summary {
@@ -236,8 +252,8 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
 }
 #viewport:not(.comparing) :is(#secondary, .view-label), .view-label:empty { display: none; }
 #viewport.comparing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#gpu, #canvas, #world, #primaryLabel { grid-area: 1 / 1; }
-#gpu, #world { pointer-events: none; background: transparent; }
+#gpu, #canvas, #world, #particles, #primaryLabel { grid-area: 1 / 1; }
+#gpu, #world, #particles { pointer-events: none; background: transparent; }
 #secondary, #secondaryLabel { grid-area: 1 / 2; }
 #viewport.comparing::after {
   content: '';
@@ -284,6 +300,9 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
 .browser { display: grid; grid-template-rows: minmax(0, 3fr) minmax(145px, 2fr); }
 .collection, .details { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .collection { gap: 15px; }
+.details .heading { flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.details h3 { margin: 0; }
+#locate { font-size: 12px; padding-inline: 4px; }
 #records, #inspector { overflow: auto; overflow-wrap: anywhere; }
 #records { margin: -5px; padding: 5px; }
 #records button {
@@ -347,5 +366,6 @@ footer { border-top: 1px solid var(--line); padding: 9px var(--pad); background:
   #stats { text-align: left; }
   input[type=text], input[type=search], input[type=number], select { font-size: 16px; }
   .experience > label, .experience summary, .rule-fields input { min-height: 42px; }
+  .appearance input { min-height: 38px; }
   button, .file, select { min-height: 42px; }
 }

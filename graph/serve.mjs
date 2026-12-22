@@ -5,11 +5,12 @@ import {pathToFileURL} from 'node:url';
 import {randomBytes} from 'node:crypto';
 import {createFeed} from './live.mjs';
 import {displayRelay} from './relay.mjs';
+import {createMultiFeed} from './multi-live.mjs';
 
 const types = {html:'text/html', css:'text/css', mjs:'text/javascript', js:'text/javascript', json:'application/json'};
 export async function workspaceServer({livePath,intervalMs,display=false}={}) {
   const relay=display?displayRelay():undefined;
-  const feed=livePath ? createFeed(livePath,{intervalMs}) : null;
+  const feed=Array.isArray(livePath)?createMultiFeed(livePath,{intervalMs}):livePath ? createFeed(livePath,{intervalMs}) : null;
   const key=feed ? randomBytes(32).toString('hex') : '';
   const paths = new Set(['/studio/index.html','/studio/studio.css','/studio/studio.mjs','/examples/observatory.json']);
   paths.add('/studio/display.mjs');paths.add('/studio/display.css');
@@ -49,8 +50,9 @@ export async function workspaceServer({livePath,intervalMs,display=false}={}) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
   const args=process.argv.slice(2);
   const display=args[0]==='--display';if(display)args.shift();
-  if (args.length && (args.length!==2 || args[0]!=='--live' || !args[1])) throw Error('Usage: node serve.mjs [--display] [--live SNAPSHOT.json]');
-  const app=await workspaceServer({livePath:args[1],display});
+  if (args.length%2 || args.some((arg,i)=>i%2?!arg:arg!=='--live')) throw Error('Usage: node serve.mjs [--display] [--live SNAPSHOT.json]...');
+  const files=args.filter((_,i)=>i%2);
+  const app=await workspaceServer({livePath:files.length>1?files:files[0],display});
   app.listen(Number(process.env.PORT ?? 4178),'127.0.0.1',()=>console.log(`Studio${display||args.length?' (private link; do not share)':''}: ${app.workspaceUrl()}`));
   for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{app.stopFeed();app.close();});
 }

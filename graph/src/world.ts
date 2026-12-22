@@ -3,21 +3,42 @@ import type { Camera, Paint } from './canvas.js';
 
 type Angle={yaw:number;pitch:number};
 type Point=Mark & {depth:number};
+export type Environment={background:string;light:number;haze:number};
+export function parseEnvironment(value:unknown):Environment {
+  if(value===undefined)return {background:'#03060b',light:1,haze:0};
+  if(!value||typeof value!=='object'||Array.isArray(value))throw Error('environment');
+  const v=value as Record<string,unknown>;
+  if(Object.keys(v).sort().join(',')!=='background,haze,light'||typeof v.background!=='string'||!/^#[\da-f]{6}$/i.test(v.background)||typeof v.light!=='number'||!Number.isFinite(v.light)||v.light<.2||v.light>2||typeof v.haze!=='number'||!Number.isFinite(v.haze)||v.haze<0||v.haze>1)throw Error('environment');
+  return {background:v.background,light:v.light,haze:v.haze};
+}
+function hash(id:string){let h=2166136261;for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),16777619);return h>>>0;}
+export function worldAnchor(id:string):{x:number;y:number;z:number}{
+  const h=hash(id),u=((h&65535)+.5)/65536,v=(((h>>>16)&65535)+.5)/65536;
+  const y=1-2*u,a=v*Math.PI*2,r=Math.sqrt(1-y*y);
+  return {x:r*Math.cos(a),y,z:r*Math.sin(a)};
+}
+const authored=new Map<string,{x:number;y:number;z:number}>();
+export function setWorldAnchor(id:string,position:{x:number;y:number;z:number}|null){
+  if(!id)throw Error('id');
+  if(position===null){authored.delete(id);return;}
+  if(!position||![position.x,position.y,position.z].every(n=>Number.isFinite(n)&&Math.abs(n)<=1))throw Error('position');
+  authored.set(id,{...position});
+}
 function project(scene:Scene,width:number,height:number,camera:Camera,angle:Angle):Point[]{
   if(width<=0 || height<=0 || scene.width<=0 || scene.height<=0)return [];
   const sy=Math.sin(angle.yaw),cy=Math.cos(angle.yaw),sp=Math.sin(angle.pitch),cp=Math.cos(angle.pitch);
   const f=Math.min(width,height)*1.32*camera.zoom;
   const sorted=[...scene.marks].sort((a,b)=>a.node.id<b.node.id?-1:a.node.id>b.node.id?1:0);
-  return sorted.map((m,i)=>{
-    const y=1-2*(i+.5)/sorted.length,ring=Math.sqrt(1-y*y),a=i*Math.PI*(3-Math.sqrt(5));
-    const x=ring*Math.cos(a),z=ring*Math.sin(a),rz=cy*z-sy*x;
+  return sorted.map(m=>{
+    const {x,y,z}=authored.get(m.node.id)??worldAnchor(m.node.id),rz=cy*z-sy*x;
     const depth=3+sp*y+cp*rz;
     return {node:m.node,depth,x:width/2+camera.x+(cy*x+sy*z)*f/depth,
       y:height/2+camera.y-(cp*y-sp*rz)*f/depth,
       r:Math.max(2,Math.min(22,m.r*f/depth/180))};
   }).sort((a,b)=>b.depth-a.depth);
 }
-export function projectWorld(scene:Scene,width:number,height:number,camera:Camera,angle:Angle):Mark[]{
+export function projectWorld(scene:Scene,width:number,height:number,camera:Camera,angle:Angle,environment?:Environment):Mark[]{
+  if(environment!==undefined)parseEnvironment(environment);
   return project(scene,width,height,camera,angle).filter(m=>m.x>=-m.r && m.y>=-m.r && m.x<=width+m.r && m.y<=height+m.r);
 }
 
@@ -32,6 +53,9 @@ const fragment=`#version 300 es
 precision highp float;
 uniform bool sphere;
 uniform float focal;
+uniform float lightLevel;
+uniform float haze;
+uniform vec3 background;
 in vec3 color;
 in float radius;
 out vec4 pixel;
@@ -44,7 +68,8 @@ void main(){
   gl_FragDepth=max(0.,gl_FragCoord.z*(1.-radius*n.z/focal));
   vec3 light=normalize(vec3(-.5,.8,.85));
   float highlight=pow(max(dot(n,normalize(light+vec3(0.,0.,1.))),0.),24.);
-  pixel=vec4(color*(.25+.85*max(dot(n,light),0.))+vec3(.55*highlight),1.);
+  vec3 lit=color*(.25+.85*max(dot(n,light),0.))*lightLevel+vec3(.55*highlight);
+  pixel=vec4(mix(lit,background,clamp(haze*gl_FragCoord.z,0.,1.)),1.);
 }`;
 const screen=`#version 300 es
 out vec2 uv;
@@ -91,7 +116,8 @@ function initialize(canvas:HTMLCanvasElement){
 const layers=new WeakMap<HTMLCanvasElement,NonNullable<ReturnType<typeof initialize>>>();
 export function releaseWorld(canvas:HTMLCanvasElement){layers.get(canvas)?.dispose();layers.delete(canvas);}
 
-export function paintWorld(canvas:HTMLCanvasElement,scene:Scene,options:Paint,angle:Angle):Mark[]|null{
+export function paintWorld(canvas:HTMLCanvasElement,scene:Scene,options:Paint,angle:Angle,environment?:Environment):Mark[]|null{
+  const env=parseEnvironment(environment);
   const {width,height}=canvas.getBoundingClientRect();
   const ratio=Math.min(globalThis.devicePixelRatio||1,2),w=Math.round(width*ratio),h=Math.round(height*ratio);
   if(!w || !h || w*h>16_777_216 || scene.marks.length+scene.links.length*2>500_000)return null;
@@ -124,10 +150,11 @@ export function paintWorld(canvas:HTMLCanvasElement,scene:Scene,options:Paint,an
       const tint=options.linkColor?.(edge.kind,b.node)??options.color(b.node);
       emit(a,tint);emit(b,tint);
     }
-    gl.viewport(0,0,w,h);gl.clearColor(.012,.022,.045,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+     const rgb=parseInt(env.background.slice(1),16);gl.viewport(0,0,w,h);gl.clearColor((rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);gl.useProgram(main);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
     for(let j=0;j<3;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===2?1:3,gl.FLOAT,false,28,j*12);}
-    gl.uniform1f(gl.getUniformLocation(main,'focal'),Math.min(w,h)*1.32*options.camera.zoom);
+     gl.uniform1f(gl.getUniformLocation(main,'focal'),Math.min(w,h)*1.32*options.camera.zoom);
+     gl.uniform1f(gl.getUniformLocation(main,'lightLevel'),env.light);gl.uniform1f(gl.getUniformLocation(main,'haze'),env.haze);gl.uniform3f(gl.getUniformLocation(main,'background'),(rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255);
     gl.uniform1i(gl.getUniformLocation(main,'sphere'),1);gl.drawArrays(gl.POINTS,0,marks.length);
     gl.uniform1i(gl.getUniformLocation(main,'sphere'),0);gl.drawArrays(gl.LINES,marks.length,i/7-marks.length);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.useProgram(finish);

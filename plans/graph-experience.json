@@ -41,7 +41,17 @@
   "G42": {"needs": ["G40"], "work": "Adapt overlay costs and probe WebGL limits", "check": ["node", "--test", "tests/adaptive.test.mjs"]},
   "G43": {"needs": ["G42","G41"], "work": "Present to local terminal and capability-bound browser receiver", "check": ["node", "--test", "tests/terminal.test.mjs", "tests/relay.test.mjs"]},
   "G44": {"needs": ["G43"], "work": "Verify candidate workload binding and capability refusal", "check": ["node", "--test", "tests/workload-contract.test.mjs"]},
-  "G4": {"needs": ["G44"], "work": "Verify all program and host-independent tests", "check": ["npm", "test"]},
+  "G45": {"needs": ["G44"], "work": "Verify replay continuity alongside the owner journal cursor", "check": ["node", "--test", "tests/live.test.mjs"]},
+  "G46": {"needs": ["G44"], "work": "Verify measurement boundaries alongside provider instrumentation", "check": ["node", "--test", "tests/telemetry.test.mjs"]},
+  "G47": {"needs": ["G45"], "work": "Publish complete multi-source observation vectors", "check": ["node", "--test", "tests/multi-live.test.mjs"]},
+  "G48": {"needs": ["G46"], "work": "Orbit GPU particles for measured running work", "check": ["node", "--test", "tests/particles.test.mjs"]},
+  "G49": {"needs": ["G44"], "work": "Preserve world anchors across graph edits", "check": ["node", "--test", "tests/world.test.mjs"]},
+  "G50": {"needs": ["G47","G49"], "work": "Navigate filtered regions and adaptive levels", "check": ["node", "--test", "tests/regions.test.mjs"]},
+  "G51": {"needs": ["G49"], "work": "Validate light, background and depth haze", "check": ["node", "--test", "tests/world.test.mjs"]},
+  "G52": {"needs": ["G44"], "work": "Render native EGL frames when available", "check": ["node", "--test", "tests/native.test.mjs"]},
+  "G53": {"needs": ["G44"], "work": "Check workload contract consumer", "check": ["node", "--test", "tests/workload-contract.test.mjs"]},
+  "G54": {"needs": ["G48","G50","G51","G52","G53"], "work": "Check fixture load and composition limits", "check": ["node", "--test", "tests/bench.test.mjs","tests/universe.test.mjs"]},
+  "G4": {"needs": ["G54"], "work": "Verify all program and host-independent tests", "check": ["npm", "test"]},
   "G5": {"needs": ["G4"], "work": "Verify Ozagia consumes an exact copy of the Studio distribution", "consumer": true, "check": ["python3", "scripts/studio_graphs.py", "--check"]},
   "G6": {"needs": ["G5"], "work": "Check Ozagia graph adapters and standalone program compatibility", "consumer": true, "check": ["npm", "--prefix", "web", "test", "--", "tests/graph-layout.test.ts", "tests/operations-graph.test.ts"]}
 }

@@ -93,10 +93,12 @@ try {
       return readFile(await (await download).path(),'utf8');
     };
     const preset=await save('#exportPreset');
+    await page.locator('#haze').evaluate(e=>{e.value='0.45';e.dispatchEvent(new Event('input'));});
     await page.selectOption('#compare','dependencies');
     await page.fill('#seconds','0.5');await page.click('#captureShot');await page.click('#zoomIn');await page.click('#captureShot');
     const workspace=await save('#exportWorkspace');
     assert.equal(JSON.parse(workspace).shots.length,2);
+    assert.equal(JSON.parse(workspace).environment.haze,.45);
     await page.click('#clearTour');
     assert.equal(JSON.parse(workspace).camera.zoom,1.4);
     assert.ok(!workspace.includes('observatory-example'));
@@ -144,6 +146,22 @@ try {
     await page.check('#workload');await page.check('#adaptive');await page.check('#priority');
     assert.equal(await page.isChecked('#follow'),true);
     assert.match(await page.textContent('#metrics'),/2 running · 1 queued · 4 attempts/);
+    await page.check('#animateParticles');
+    if(requireGL){
+      await page.locator('#particles').waitFor();
+      assert.ok(await page.evaluate(async()=>{
+        const {paintParticles}=await import('/dist/index.js');
+        const c=document.querySelector('#particles'),gl=c.getContext('webgl2');
+        const count=paintParticles(c,[{node:{id:'test',metrics:{running:2}},x:40,y:40,r:5}],1);
+        const data=new Uint8Array(c.width*c.height*4);
+        gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,data);
+        return count===2 && data.some(v=>v>0);
+      }));
+    }
+    await page.selectOption('#detailLevel','regions');
+    await page.locator('#records button').first().click();await page.click('#locate');await page.click('#enterRegion');
+    assert.equal(await page.textContent('#regionStatus'),'Inside region');
+    await page.click('#leaveRegion');await page.selectOption('#detailLevel','records');
     assert.match(await page.textContent('#quality'),/ms draw/);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     assert.deepEqual(requests,[]);
@@ -171,6 +189,20 @@ try {
   }finally{relay.close();}
   const dir=await mkdtemp(join(tmpdir(),'studio-web-'));
   const livePath=join(dir,'live.json');
+  const other=join(dir,'second.json');
+  const multi=await workspaceServer({livePath:[livePath,other],intervalMs:100});
+  try{
+    const workers=Array.from({length:256},(_,i)=>({id:`worker-${i}`,kind:'worker',label:`Fixture ${i}`,state:'running',group:`fleet-${i%8}`,metrics:{running:1,queued:0,attempts:1}}));
+    await writeFile(livePath,JSON.stringify(snapshot));
+    await writeFile(other,JSON.stringify({...snapshot,source:'synthetic-fleet',graph:{nodes:workers,edges:[]}}));
+    await new Promise(resolve=>multi.listen(0,'127.0.0.1',resolve));
+    const page=await browser.newPage();page.setDefaultTimeout(6000);await page.goto(multi.workspaceUrl());await page.click('#connect');
+    await page.getByText('Connected',{exact:true}).waitFor();assert.match(await page.textContent('#metrics'),/256 running/);
+    await page.selectOption('#detailLevel','auto');assert.equal(await page.textContent('#regionStatus'),'2 regions');
+    await writeFile(livePath,JSON.stringify(next));await page.getByText('universe · revision 2',{exact:true}).waitFor();
+    await rm(other);await page.getByText('Waiting',{exact:true}).waitFor();assert.equal(await page.textContent('#metrics'),'');
+    await page.close();console.log('256 fixture workers, synchronized update and invalidation passed');
+  }finally{multi.stopFeed();multi.close();}
   const live=await workspaceServer({livePath,intervalMs:100});
   try {
     await writeFile(livePath,JSON.stringify(snapshot));
