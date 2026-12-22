@@ -393,13 +393,9 @@ impl Renderer {
         buffer.unmap();
         Ok(out)
     }
-    fn draw(&mut self, target: &wgpu::TextureView, view: &FrameView) {
-        let (w, h) = (
-            self.size.width.max(1) as f32,
-            self.size.height.max(1) as f32,
-        );
-        let aspect = w / h;
-        let (yaw, pitch) = (view.camera.yaw, view.camera.pitch);
+    /// The actual WGSL uniform matrix, also used by the offline projection gate.
+    pub fn view_projection(camera: &crate::types::Camera, aspect: f32) -> [[f32; 4]; 4] {
+        let (yaw, pitch) = (camera.yaw, camera.pitch);
         let forward = [
             yaw.sin() * pitch.cos(),
             pitch.sin(),
@@ -411,16 +407,16 @@ impl Renderer {
             pitch.cos(),
             -yaw.cos() * pitch.sin(),
         ];
-        let f = 1.0 / (view.camera.fov_y_deg.to_radians().clamp(0.2, 3.0) * 0.5).tan();
+        let f = 1.0 / (camera.fov_y_deg.to_radians().clamp(0.2, 3.0) * 0.5).tan();
         let (near, far) = (0.05, 180.0);
         let a = far / (far - near);
         let b = -near * far / (far - near);
         let fx = f / aspect;
-        let pos = view.camera.position;
+        let pos = camera.position;
         let dot = |axis: [f32; 3]| axis[0] * pos[0] + axis[1] * pos[1] + axis[2] * pos[2];
         // WGSL mat4x4 is column-major: clip = vp * vec4(world, 1).
         // The camera looks along +Z, so view depth is positive.
-        let vp = [
+        [
             [fx * right[0], f * up[0], a * forward[0], forward[0]],
             [fx * right[1], f * up[1], a * forward[1], forward[1]],
             [fx * right[2], f * up[2], a * forward[2], forward[2]],
@@ -430,7 +426,16 @@ impl Renderer {
                 -a * dot(forward) + b,
                 -dot(forward),
             ],
-        ];
+        ]
+    }
+
+    fn draw(&mut self, target: &wgpu::TextureView, view: &FrameView) {
+        let (w, h) = (
+            self.size.width.max(1) as f32,
+            self.size.height.max(1) as f32,
+        );
+        let vp = Self::view_projection(&view.camera, w / h);
+        let pos = view.camera.position;
         self.queue.write_buffer(
             &self.uniform,
             0,

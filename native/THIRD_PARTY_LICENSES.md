@@ -1,7 +1,7 @@
 # Third-party component manifest — Ozma Native
 
 Generated from `Cargo.lock` with `tools/generate_sbom.py` for `x86_64-unknown-linux-gnu`.
-The SBOM contains **132 third-party packages** and the first-party `ozma-native` component (MIT).
+The SBOM contains **139 third-party packages** and the first-party `ozma-native` component (MIT).
 The table below lists every resolved package, direct or transitive, with the SPDX expression declared by its crate.
 Crate source archives include their license texts; retain those notices when redistributing a binary. The SBOM records
 the exact versions, registries and checksums resolved by the locked build. This manifest is an inventory, not legal advice.
@@ -23,6 +23,7 @@ the exact versions, registries and checksums resolved by the locked build. This 
 | `bit-set` | 0.8.0 | transitive | Apache-2.0 OR MIT | https://github.com/contain-rs/bit-set |
 | `bit-vec` | 0.8.0 | transitive | Apache-2.0 OR MIT | https://github.com/contain-rs/bit-vec |
 | `bitflags` | 2.13.2 | transitive | MIT OR Apache-2.0 | https://github.com/bitflags/bitflags |
+| `block-buffer` | 0.10.4 | transitive | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils |
 | `bytemuck` | 1.25.2 | direct | Zlib OR Apache-2.0 OR MIT | https://github.com/Lokathor/bytemuck |
 | `bytemuck_derive` | 1.12.1 | transitive | Zlib OR Apache-2.0 OR MIT | https://github.com/Lokathor/bytemuck |
 | `calloop` | 0.13.0 | transitive | MIT | https://github.com/Smithay/calloop |
@@ -32,8 +33,11 @@ the exact versions, registries and checksums resolved by the locked build. This 
 | `cfg_aliases` | 0.2.2 | transitive | MIT | https://github.com/katharostech/cfg_aliases |
 | `codespan-reporting` | 0.11.1 | transitive | Apache-2.0 | https://github.com/brendanzab/codespan |
 | `cpal` | 0.15.3 | direct | Apache-2.0 | https://github.com/rustaudio/cpal |
+| `cpufeatures` | 0.2.17 | transitive | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils |
+| `crypto-common` | 0.1.7 | transitive | MIT OR Apache-2.0 | https://github.com/RustCrypto/traits |
 | `cursor-icon` | 1.2.0 | transitive | MIT OR Apache-2.0 OR Zlib | https://github.com/rust-windowing/cursor-icon |
 | `dasp_sample` | 0.11.0 | transitive | MIT OR Apache-2.0 | https://github.com/rustaudio/sample.git |
+| `digest` | 0.10.7 | transitive | MIT OR Apache-2.0 | https://github.com/RustCrypto/traits |
 | `dlib` | 0.5.3 | transitive | MIT | https://github.com/elinorbgr/dlib |
 | `document-features` | 0.2.12 | transitive | MIT OR Apache-2.0 | https://github.com/slint-ui/document-features |
 | `downcast-rs` | 1.2.1 | transitive | MIT OR Apache-2.0 | https://github.com/marcianx/downcast-rs |
@@ -42,6 +46,7 @@ the exact versions, registries and checksums resolved by the locked build. This 
 | `errno` | 0.3.15 | transitive | MIT OR Apache-2.0 | https://github.com/lambda-fairy/rust-errno |
 | `find-msvc-tools` | 0.1.18 | transitive | MIT OR Apache-2.0 | https://github.com/rust-lang/cc-rs |
 | `foldhash` | 0.1.5 | transitive | Zlib | https://github.com/orlp/foldhash |
+| `generic-array` | 0.14.7 | transitive | MIT | https://github.com/fizyk20/generic-array.git |
 | `gethostname` | 1.1.0 | transitive | Apache-2.0 | https://codeberg.org/swsnr/gethostname.rs.git |
 | `getrandom` | 0.4.4 | transitive | MIT OR Apache-2.0 | https://github.com/rust-random/getrandom |
 | `glow` | 0.16.0 | transitive | MIT OR Apache-2.0 OR Zlib | https://github.com/grovesNL/glow |
@@ -94,6 +99,7 @@ the exact versions, registries and checksums resolved by the locked build. This 
 | `serde_core` | 1.0.230 | transitive | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | `serde_derive` | 1.0.230 | transitive | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | `serde_json` | 1.0.157 | direct | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
+| `sha2` | 0.10.9 | direct | MIT OR Apache-2.0 | https://github.com/RustCrypto/hashes |
 | `shlex` | 2.0.1 | transitive | MIT OR Apache-2.0 | https://github.com/comex/rust-shlex |
 | `slab` | 0.4.12 | transitive | MIT | https://github.com/tokio-rs/slab |
 | `smallvec` | 1.16.7 | transitive | MIT OR Apache-2.0 | https://github.com/smallvec/smallvec |
@@ -116,6 +122,7 @@ the exact versions, registries and checksums resolved by the locked build. This 
 | `tracing` | 0.1.45 | transitive | MIT | https://github.com/tokio-rs/tracing |
 | `tracing-core` | 0.1.37 | transitive | MIT | https://github.com/tokio-rs/tracing |
 | `ttf-parser` | 0.25.1 | transitive | MIT OR Apache-2.0 | https://github.com/harfbuzz/ttf-parser |
+| `typenum` | 1.20.1 | transitive | MIT OR Apache-2.0 | https://github.com/paholg/typenum |
 | `unicode-ident` | 1.0.27 | transitive | (MIT OR Apache-2.0) AND Unicode-3.0 | https://github.com/dtolnay/unicode-ident |
 | `unicode-width` | 0.1.14 | transitive | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-width |
 | `unicode-xid` | 0.2.6 | transitive | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-xid |

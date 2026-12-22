@@ -65,9 +65,11 @@ cargo run --offline --example record_route_traces
 
 Original deterministic archive fixtures live in `fixtures/` with `PROVENANCE.md`, checksum files and generators. The two catalogue seeds are verified with `python3 fixtures/generate_fixtures.py --check`; the original Relay Lock sector layout and Parallax Atrium BSP/PAK play-test fixtures are verified with `python3 fixtures/generate_level_fixtures.py --check`. All are CC0 and contain no third-party game content. The play-test fixtures intentionally omit engine BSP visibility/lightmap/node/hull data and are not complete Doom- or Quake-engine maps.
 
-`SBOM.cdx.json` and `THIRD_PARTY_LICENSES.md` inventory all 132 resolved Linux Cargo packages plus platform requirements from the locked build. Regenerate or check with `python3 tools/generate_sbom.py --check`. Retain the relevant notices when distributing a binary.
+`SBOM.cdx.json` and `THIRD_PARTY_LICENSES.md` inventory all 139 resolved Linux Cargo packages plus platform requirements from the locked build. Regenerate or check with `python3 tools/generate_sbom.py --check`. Retain the relevant notices when distributing a binary.
 
 ## Current scope
+
+For the N09 offline inspection gate and SVG previews, see [SDK interoperability](INTEROP.md).
 
 This now implements the original vertical slice plus an imported-level slice: classic sector-map geometry/gameplay (N07 fixture) and Quake BSP29 rendering/gameplay (N08 fixture). `DoomAssets` decodes PLAYPAL, PNAMES/TEXTURE patches and composite textures, sprite namespace pictures and DMX `DS*` sounds. Quake importer modules decode palette pixels, loose/nested WAD2 mip textures, style-0 per-face lightmaps, node/leaf visibility RLE and clipnode hulls. The original fixtures include all those structures, and tests cover valid/malformed inputs plus fixed headless spawn-to-exit input traces for Relay Lock and Parallax (`fixtures/traces/`, recorded by `cargo run --offline --example record_route_traces`). A locally installed `doom1.wad` E1M1 was parsed/rendered as a local inspection check without packaging it. These remain **original-rules import slices**, not a qualified Doom/Quake compatibility engine: watchers/scripts/game-specific logic, original-engine special behavior, texture-atlas GPU mapping, full BSP node-based collision and real map compatibility remain unsupported. Complex sector holes/nested rooms remain unsupported. No proprietary games, levels, sounds, artwork, WADs or WAD2 graphics are included or fetched.
 

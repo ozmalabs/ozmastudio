@@ -4,6 +4,7 @@ pub mod archive;
 pub mod audio;
 pub mod bsp;
 pub mod bsp_game;
+pub mod cooked;
 pub mod doom_assets;
 pub mod game;
 pub mod level_game;
