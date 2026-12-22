@@ -1,0 +1,19 @@
+{
+  "source": "observatory-example", "revision": 8,
+  "aperture": {"id":"weather", "generation":1, "scope":"public", "stale":false, "omittedNodes":0, "omittedEdges":0},
+  "graph": {
+    "nodes": [
+      {"id":"wind","label":"Wind","kind":"sensor","group":"Roof","state":"ready"},
+      {"id":"rain","label":"Rain","kind":"sensor","group":"Roof","state":"active"},
+      {"id":"roof","label":"Dome shutter","kind":"service","group":"Roof","state":"closed"},
+      {"id":"schedule","label":"Observation scheduler","kind":"service","group":"Instrument","state":"blocked"},
+      {"id":"camera","label":"Camera","kind":"service","group":"Instrument","state":"ready"}
+    ],
+    "edges": [
+      {"source":"wind","target":"roof","kind":"informs"},
+      {"source":"rain","target":"roof","kind":"informs"},
+      {"source":"roof","target":"schedule","kind":"interlock"},
+      {"source":"schedule","target":"camera","kind":"triggers"}
+    ]
+  }
+}

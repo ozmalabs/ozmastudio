@@ -1,9 +1,9 @@
 """Run checked-in Studio graph gates in dependency order; stop on first failure."""
 import argparse
-from graphlib import TopologicalSorter
 import json
-from pathlib import Path
 import subprocess
+from graphlib import TopologicalSorter
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 

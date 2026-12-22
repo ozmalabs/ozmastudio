@@ -1,5 +1,17 @@
 # Studio graph experiences
 
+Try three visualizations of the same example observatory after building. Run from `graph/`:
+
+```sh
+npm ci --ignore-scripts
+npm run build
+node render.mjs examples/observatory.json examples/orbit.json > orbit.svg
+node render.mjs examples/observatory.json examples/layers.json > layers.svg
+node render.mjs examples/observatory.json examples/matrix.json > matrix.svg
+```
+
+The layers example keeps services and tasks; the sensor nodes remain in the other two views. The CLI reports revision and coverage to stderr. An exported file is a snapshot; later access changes cannot retract it.
+
 This standalone TypeScript pilot takes **a projected graph, a limiting aperture and an authored experience**. It produces scene geometry for a host. No application, browser, network, simulation clock or credentials are required to compose a scene. The original layout and Canvas code was extracted from `ozmalabs/ozagia` at `7a3210c0`.
 
 Run the [delivery DAG](../plans/graph-experience.md) to build `dist/` and test it. The ES modules and declarations are portable and have no runtime dependencies. Use `present` at the data boundary; the lower-level layout functions expect prevalidated inputs.
