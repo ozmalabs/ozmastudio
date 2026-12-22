@@ -122,8 +122,11 @@ fn bsp_fixture_loads_lightmaps_visibility_hulls_and_wad2_textures() {
     let map = BspMap::from_bytes(&std::fs::read(fixture("parallax.bsp")).unwrap()).unwrap();
     assert_eq!(map.planes.len(), 1);
     assert_eq!(map.nodes.len(), 1);
+    assert_eq!(map.nodes[0].children, [-2, -1]);
+    assert_eq!(map.nodes[0].face_count as usize, 19);
     assert_eq!(map.leaves.len(), 2);
     assert_eq!(map.clipnodes.len(), 3);
+    assert!(map.clipnodes.iter().all(|node| node.children == [-1, -2]));
     assert_eq!(map.texinfos.len(), 5);
     assert_eq!(map.face_lightmaps.len(), 26);
     assert!(map.face_lightmaps.iter().all(Option::is_some));

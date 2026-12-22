@@ -8,6 +8,10 @@ fn put32(bytes: &mut Vec<u8>, value: u32) {
 pub fn minimal_bsp() -> Vec<u8> {
     let mut lumps: Vec<Vec<u8>> = (0..15).map(|_| Vec::new()).collect();
     lumps[0] = b"{\n\"classname\" \"worldspawn\"\n}\n{\n\"classname\" \"info_player_start\"\n\"origin\" \"1 2 3\"\n\"angle\" \"90\"\n}".to_vec();
+    for value in [0f32, 0., 1., 0.] {
+        put32(&mut lumps[1], value.to_bits());
+    }
+    put32(&mut lumps[1], 0); // dplane_t type
     for vertex in [[0f32, 0., 0.], [10., 0., 0.], [10., 0., 10.], [0., 0., 10.]] {
         for value in vertex {
             put32(&mut lumps[3], value.to_bits());
@@ -22,12 +26,12 @@ pub fn minimal_bsp() -> Vec<u8> {
         put32(&mut lumps[13], index);
     }
     lumps[6].resize(40, 0); // texinfo: miptex 0
-    lumps[7].resize(28, 0);
-    lumps[7][8..12].copy_from_slice(&0i32.to_le_bytes()); // firstedge
-    lumps[7][12..16].copy_from_slice(&4i32.to_le_bytes()); // numedges
-    lumps[7][16..20].copy_from_slice(&0i32.to_le_bytes()); // texinfo
-    lumps[7][20..24].copy_from_slice(&[0, 255, 255, 255]); // style 0, no extra styles
-    lumps[7][24..28].copy_from_slice(&(-1i32).to_le_bytes()); // no lightmap
+    lumps[7].resize(20, 0);
+    // BSP29 dface_t: planenum i16, side i16, firstedge i32, numedges i16,
+    // texinfo i16, styles[4], lightofs i32.
+    lumps[7][8..10].copy_from_slice(&4i16.to_le_bytes()); // numedges
+    lumps[7][12..16].copy_from_slice(&[0, 255, 255, 255]); // style 0, no extra styles
+    lumps[7][16..20].copy_from_slice(&(-1i32).to_le_bytes()); // no lightmap
     lumps[14].resize(64, 0);
     lumps[14][56..60].copy_from_slice(&0i32.to_le_bytes()); // firstface
     lumps[14][60..64].copy_from_slice(&1i32.to_le_bytes()); // numfaces

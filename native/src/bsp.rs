@@ -95,7 +95,7 @@ pub struct TexInfo {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Node {
     pub plane: i32,
-    pub children: [i32; 2],
+    pub children: [i16; 2],
     pub first_face: u16,
     pub face_count: u16,
 }
@@ -111,7 +111,7 @@ pub struct Leaf {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ClipNode {
     pub plane: i32,
-    pub children: [i32; 2],
+    pub children: [i16; 2],
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -196,6 +196,9 @@ fn u16_at(bytes: &[u8], position: usize) -> Result<u16, BspError> {
     Ok(u16::from_le_bytes(
         raw.try_into().map_err(|_| BspError::Truncated)?,
     ))
+}
+fn i16_at(bytes: &[u8], position: usize) -> Result<i16, BspError> {
+    Ok(u16_at(bytes, position)? as i16)
 }
 fn i32_at(bytes: &[u8], position: usize) -> Result<i32, BspError> {
     Ok(u32_at(bytes, position)? as i32)
@@ -318,12 +321,12 @@ impl BspMap {
         let data = |index: usize| &bytes[lumps[index].off..lumps[index].off + lumps[index].len];
         let entities = entity_parse(data(ENTITIES))?;
         let plane_count = records(lumps[PLANES], 20, "plane record size")?;
-        let node_count = records(lumps[NODES], 28, "node record size")?;
+        let node_count = records(lumps[NODES], 24, "node record size")?;
         let visibility = data(VISIBILITY).to_vec();
         let texinfo_count = records(lumps[TEXINFO], 40, "texinfo record size")?;
-        let face_count = records(lumps[FACES], 28, "face record size")?;
+        let face_count = records(lumps[FACES], 20, "face record size")?;
         let lighting = data(LIGHTING);
-        let clipnode_count = records(lumps[CLIPNODES], 24, "clipnode record size")?;
+        let clipnode_count = records(lumps[CLIPNODES], 8, "clipnode record size")?;
         let leaf_count = records(lumps[LEAFS], 28, "leaf record size")?;
         let marksurface_count = records(lumps[MARKSURFACES], 2, "marksurface record size")?;
         let edge_count = records(lumps[EDGES], 4, "edge record size")?;
@@ -402,11 +405,17 @@ impl BspMap {
         }
 
         let mut faces = Vec::with_capacity(face_count);
-        for position in (0..lumps[FACES].len).step_by(28) {
-            let first = i32_at(data(FACES), position + 8)?;
-            let count = i32_at(data(FACES), position + 12)?;
-            let texinfo = i32_at(data(FACES), position + 16)?;
-            let light_offset = i32_at(data(FACES), position + 24)?;
+        // BSP29 dface_t (20 bytes): planenum i16, side i16, firstedge i32,
+        // numedges i16, texinfo i16, styles[4], lightofs i32.
+        for position in (0..lumps[FACES].len).step_by(20) {
+            let plane = i16_at(data(FACES), position)?;
+            let first = i32_at(data(FACES), position + 4)?;
+            let count = i16_at(data(FACES), position + 8)? as i32;
+            let texinfo = i16_at(data(FACES), position + 10)? as i32;
+            let light_offset = i32_at(data(FACES), position + 16)?;
+            if plane < 0 || plane as usize >= plane_count {
+                return Err(BspError::Invalid("face plane index"));
+            }
             if texinfo < 0 || texinfo as usize >= texinfo_count {
                 return Err(BspError::Invalid("face texinfo index"));
             }
@@ -451,16 +460,19 @@ impl BspMap {
         }
 
         let mut nodes = Vec::with_capacity(node_count);
-        for position in (0..lumps[NODES].len).step_by(28) {
+        // BSP29 dnode_t (24 bytes): planenum i32, children[2] i16,
+        // mins[3] i16, maxs[3] i16, firstface u16, numfaces u16.
+        for position in (0..lumps[NODES].len).step_by(24) {
             let plane = i32_at(data(NODES), position)?;
-            let front = i32_at(data(NODES), position + 4)?;
-            let back = i32_at(data(NODES), position + 8)?;
-            let first_face = u16_at(data(NODES), position + 24)?;
-            let num_faces = u16_at(data(NODES), position + 26)?;
+            let front = i16_at(data(NODES), position + 4)?;
+            let back = i16_at(data(NODES), position + 6)?;
+            let first_face = u16_at(data(NODES), position + 20)?;
+            let num_faces = u16_at(data(NODES), position + 22)?;
             if plane < 0 || plane as usize >= plane_count {
                 return Err(BspError::Invalid("node plane index"));
             }
             for child in [front, back] {
+                let child = child as i32;
                 if child >= 0 {
                     if child as usize >= node_count {
                         return Err(BspError::Invalid("node child index"));
@@ -481,10 +493,12 @@ impl BspMap {
         }
 
         let mut clipnodes = Vec::with_capacity(clipnode_count);
-        for position in (0..lumps[CLIPNODES].len).step_by(24) {
+        // BSP29 dclipnode_t (8 bytes): planenum i32, children[2] i16;
+        // negative children are contents values rather than indexes.
+        for position in (0..lumps[CLIPNODES].len).step_by(8) {
             let plane = i32_at(data(CLIPNODES), position)?;
-            let front = i32_at(data(CLIPNODES), position + 4)?;
-            let back = i32_at(data(CLIPNODES), position + 8)?;
+            let front = i16_at(data(CLIPNODES), position + 4)?;
+            let back = i16_at(data(CLIPNODES), position + 6)?;
             if plane < 0 || plane as usize >= plane_count {
                 return Err(BspError::Invalid("clipnode plane index"));
             }
@@ -792,7 +806,7 @@ impl BspMap {
                     + plane.normal[1] * point[1]
                     + plane.normal[2] * point[2]
                     - plane.dist;
-                next = node.children[if side >= 0.0 { 0 } else { 1 }];
+                next = node.children[if side >= 0.0 { 0 } else { 1 }] as i32;
             }
             let leaf_index = (-next - 1) as usize;
             return self
@@ -820,7 +834,7 @@ impl BspMap {
                 + plane.normal[1] * point[1]
                 + plane.normal[2] * point[2]
                 - plane.dist;
-            next = node.children[if side >= 0.0 { 0 } else { 1 }];
+            next = node.children[if side >= 0.0 { 0 } else { 1 }] as i32;
         }
         Ok(next)
     }

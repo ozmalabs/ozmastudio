@@ -362,18 +362,20 @@ def pack_parallax_bsp() -> bytes:
             level = 160 if face["material"] == 1 else 80 if face["material"] == 2 else 112
             light_offset = len(lumps[8])
             lumps[8] += bytes([level]) * (width * height * 3)
-            # dface_t: plane, side, firstedge, numedges, texinfo, styles[4], lightofs
-            lumps[7] += struct.pack("<iiiii4Bi", 0, 0, first_surf, len(ids), face["material"], 0, 255, 255, 255, light_offset)
+            # BSP29 dface_t (20 bytes): planenum i16, side i16, firstedge i32,
+            # numedges i16, texinfo i16, styles[4], lightofs i32.
+            lumps[7] += struct.pack("<hhihh4Bi", 0, 0, first_surf, len(ids), face["material"], 0, 255, 255, 255, light_offset)
         model_ranges.append((first_face, len(model_faces)))
         first_face += len(model_faces)
 
     static_face_count = len(static_faces)
     lumps[4] += bytes([0x02])  # visibility: leaf 1 non-solid is visible to itself
+    # BSP29 dnode_t (24 bytes): planenum i32, children[2] i16 (negative =
+    # -(leaf+1)), mins[3]/maxs[3] i16, firstface u16, numfaces u16.
     # Root node: front -> leaf 1 (inside), back -> leaf 0 (solid).
-    lumps[5] += struct.pack("<3i3h3hHH", 0, -2, -1, 0, 0, 0, 768, 640, 384, 0, static_face_count)
-    # Three clipnodes, one per player hull.
-    for _ in range(3):
-        lumps[9] += struct.pack("<3i3h3h", 0, -1, -2, 0, 0, 0, 768, 640, 384)
+    lumps[5] += struct.pack("<ihh3h3hHH", 0, -2, -1, 0, 0, 0, 768, 640, 384, 0, static_face_count)
+    # BSP29 dclipnode_t (8 bytes): planenum i32, children[2] i16 contents.
+    lumps[9] += struct.pack("<ihh", 0, -1, -2) * 3  # one per player hull
     def leaf(contents, vis, first_mark, marks, ambient):
         return struct.pack("<ii3h3hHH4B", contents, vis, 0, 0, 0, 768, 640, 384, first_mark, marks, ambient, ambient, ambient, ambient)
     lumps[10] += leaf(-2, -1, 0, 0, 0)
