@@ -25,13 +25,14 @@ fn wad(lumps: Vec<(&str, Vec<u8>)>) -> Archive {
     }
     b[4..8].copy_from_slice(&count.to_le_bytes());
     b[8..12].copy_from_slice(&dir.to_le_bytes());
-    let p = PathBuf::from(format!(
-        "/tmp/opencode/doom-assets-{}-{}.wad",
+    let p = std::env::temp_dir().join(format!(
+        "ozma-doom-assets-{}-{}.wad",
         std::process::id(),
         ID.fetch_add(1, Ordering::Relaxed)
     ));
     fs::write(&p, b).unwrap();
-    let a = Archive::open(p).unwrap();
+    let a = Archive::open(&p).unwrap();
+    let _ = fs::remove_file(&p);
     a
 }
 fn patch() -> Vec<u8> {
