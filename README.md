@@ -2,6 +2,8 @@
 
 **Studio design study · [Executable graph experience pilot](graph/README.md) · [Graph delivery DAG](plans/graph-experience.md)**
 
+Try the standalone **Graph workspace** with Node 20+ and npm: `npm --prefix graph ci --ignore-scripts`, then `npm --prefix graph run studio`. Open the printed loopback URL. The workspace starts with the labeled Observatory example and can open local snapshots, recordings and JSONL captures.
+
 Ozma Studio exists primarily to **test the completeness and integration of the
 Ozma SDK and its intermediate representations (IRs)**. Studio is designed to
 serve as a professional image editor, 3D modelling and animation environment,

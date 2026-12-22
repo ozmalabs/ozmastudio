@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Graph workspace · Ozma Studio</title>
+  <link rel="stylesheet" href="./studio.css">
+  <script type="module" src="./studio.mjs"></script>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>
+      <svg class="mark" viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="18" cy="18" r="13" stroke-width="3"/>
+        <ellipse cx="18" cy="18" rx="19" ry="6" transform="rotate(-37 18 18)"/>
+        <circle cx="28" cy="10" r="3.5" fill="currentColor" stroke="none"/>
+      </svg>
+      Ozma <span>Studio</span>
+    </h1>
+    <div class="actions">
+      <label class="file primary" title="Open a snapshot, recording or JSONL capture">
+        <input id="open" type="file" accept=".json,.jsonl,application/json" aria-label="Open JSON snapshot, recording or JSONL capture">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8Z"/></svg>
+        Open data
+      </label>
+      <button id="example">Load example</button>
+    </div>
+    <div class="actions exports">
+      <button id="exportPreset">Export preset</button>
+      <button id="exportSvg">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        Export SVG
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="editor" aria-label="Graph appearance">
+      <section>
+        <div class="heading">
+          <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>Preset</h2>
+          <button id="reset" class="quiet" title="Restore preset defaults">Reset</button>
+        </div>
+        <label for="name">Preset name</label>
+        <input id="name" type="text" maxlength="200" placeholder="Untitled preset" autocomplete="off">
+        <label class="file import">
+          <input id="importPreset" type="file" accept=".json,application/json">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
+          Import preset
+        </label>
+      </section>
+      <section>
+        <h3>Composition</h3>
+        <label for="layout">Layout</label>
+        <select id="layout">
+          <option value="orbit">Orbit</option><option value="layers">Layers</option>
+          <option value="spatial">Spatial</option><option value="matrix">Matrix</option>
+        </select>
+        <label for="style">Style</label>
+        <select id="style">
+          <option value="stars">Stars</option><option value="paths">Paths</option><option value="tiles">Tiles</option>
+        </select>
+        <label for="grouping">Group by</label>
+        <select id="grouping">
+          <option value="group">Group</option><option value="kind">Kind</option>
+          <option value="state">State</option><option value="none">None</option>
+        </select>
+      </section>
+      <section>
+        <h3>State colors</h3>
+        <div id="stateColors"></div>
+      </section>
+    </aside>
+
+    <section class="stage" aria-label="Graph preview">
+      <div class="source-bar">
+        <div><h2 id="source">No data loaded</h2><p id="coverage"></p></div>
+        <button id="clear" class="quiet" title="Unload graph data">Clear</button>
+      </div>
+      <div id="viewport">
+        <canvas id="canvas" aria-label="Graph visualization" aria-describedby="stats">Explore graph data in Records.</canvas>
+        <div class="zoom" role="group" aria-label="View controls">
+          <button id="zoomOut" aria-label="Zoom out" title="Zoom out"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <button id="zoomIn" aria-label="Zoom in" title="Zoom in"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          <button id="fit" title="Fit graph to view"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>Fit</button>
+        </div>
+      </div>
+      <div class="transport" role="group" aria-label="Recording playback">
+        <button id="play">Play</button>
+        <input id="scrub" type="range" min="0" max="0" value="0" step="1" aria-label="Recording frame">
+        <span id="position"></span>
+      </div>
+    </section>
+
+    <aside class="browser" aria-label="Graph data">
+      <section class="collection">
+        <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>Records</h2>
+        <input id="search" type="search" placeholder="Search records" aria-label="Search records">
+        <div id="records"></div>
+      </section>
+      <section class="details">
+        <h3>Inspector</h3>
+        <pre id="inspector">Select a record to inspect it.</pre>
+      </section>
+    </aside>
+  </main>
+  <footer>
+    <p id="status" role="status">Open a JSON snapshot or recording, or load the example.</p>
+    <p id="stats"></p>
+  </footer>
+</body>
+</html>

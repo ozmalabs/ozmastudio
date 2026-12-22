@@ -1,5 +1,17 @@
 # Studio graph experiences
 
+## Standalone workspace
+
+From `graph/` run `npm ci --ignore-scripts` and `npm run studio`, then visit `http://127.0.0.1:4178/` (override with `PORT`). The loopback server only serves the workspace, compiled modules and bundled example. Selected files stay in the browser. No Ozagia installation, credentials or cloud service is needed.
+
+Open a snapshot, JSON recording or JSONL capture (10 MiB maximum). Inspect a record, search, pan, zoom, edit the layout and colors, or drag a spatial view to rotate. Export a preset for reuse in another host or the full current scene as SVG. SVG output contains graph labels; it excludes transient search, selection and canvas pan/zoom. The workspace does not persist changes across reloads.
+
+Playback steps through observations at one per second, independent of capture timing. Sound is off until enabled. Up to four quiet tones represent observed appearances, state changes, sequence advances and new links with stable stereo positions. These cues are a summary, not a complete event log. Hide the tab or press Pause to stop playback.
+
+`readDocument` accepts JSONL beginning with `{at,snapshot}` followed by `{at,delta}`. `encodeCapture` derives these patches from ordered samples with a common aperture. `GraphStream.patch` validates the exact base revision, source, scope and generation; on refusal reload a full authorized snapshot. Patches support node replacement/removal and directed edge additions/removals, including duplicate links. Recordings allow up to 10,000 frames. JSONL expansion is limited to 500,000 total node and edge entries. This is a local replay format, not a live transport.
+
+Run `node tests/browser.mjs` with Playwright and its Firefox binary available to exercise the workspace at desktop and mobile sizes. This optional test is separate from the dependency-free Node suite.
+
 ## Spatial camera, semantic zoom and presets
 
 `compose(graph, experience, viewport, {yaw, pitch, distance})` supports `layout: 'spatial'`. Angles are radians; the camera defaults to distance 3. It projects groups onto a sphere and returns the same 2D scene contract as the planar layouts. Rotation changes observation geometry only. Geometry is deterministic and does not imply physical location.

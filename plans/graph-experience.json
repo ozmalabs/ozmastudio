@@ -12,7 +12,11 @@
   "G13": {"needs": ["G11"], "work": "Project spatial groups through a rotatable perspective camera", "check": ["node", "--test", "tests/spatial.test.mjs"]},
   "G14": {"needs": ["G10"], "work": "Select detail from node density with stable zoom thresholds", "check": ["node", "--test", "tests/semantic.test.mjs"]},
   "G15": {"needs": ["G13", "G12"], "work": "Validate portable authored presets independently of data and authority", "check": ["node", "--test", "tests/preset.test.mjs"]},
-  "G4": {"needs": ["G14", "G15"], "work": "Verify all program and host-independent tests", "check": ["npm", "test"]},
+  "G16": {"needs": ["G3"], "work": "Apply revision-bound snapshot deltas atomically", "check": ["node", "--test", "tests/stream.test.mjs"]},
+  "G17": {"needs": ["G8"], "work": "Resolve optional sound cues from observed changes", "check": ["node", "--test", "tests/audio.test.mjs"]},
+  "G18": {"needs": ["G16", "G12"], "work": "Open local graph, recording and delta files", "check": ["node", "--test", "tests/document.test.mjs"]},
+  "G19": {"needs": ["G14", "G15", "G17", "G18"], "work": "Check the standalone browser workspace and portable assets", "check": ["node", "--test", "tests/workspace.test.mjs"]},
+  "G4": {"needs": ["G19"], "work": "Verify all program and host-independent tests", "check": ["npm", "test"]},
   "G5": {"needs": ["G4"], "work": "Verify Ozagia consumes an exact copy of the Studio distribution", "consumer": true, "check": ["python3", "scripts/studio_graphs.py", "--check"]},
   "G6": {"needs": ["G5"], "work": "Check Ozagia graph adapters and standalone program compatibility", "consumer": true, "check": ["npm", "--prefix", "web", "test", "--", "tests/graph-layout.test.ts", "tests/operations-graph.test.ts"]}
 }
