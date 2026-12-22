@@ -14,7 +14,8 @@ const paths=Array.from({length:8},(_,i)=>join(dir,`${i}.json`));
 const app=await workspaceServer({livePath:paths,intervalMs:100});
 const started=performance.now();
 let rounds=0,frames=0,clears=0,recovery=false,previous=0,peak=0;
-let faults=0,recoveries=0,missing=false,awaitingRecovery=false;
+let faults=0,recoveries=0,missing=false,awaitingRecovery=false,restoreRevision=0;
+let lastFrameAt=0,maxGapMs=0,longestRecoveryMs=0,removedAt=0;
 const samples=[];
 const controller=new AbortController();
 async function publish(index,revision){
@@ -44,10 +45,17 @@ async function observe(){
       assert.equal(snapshot.graph.nodes.length,256);assert.equal(snapshot.graph.edges.length,248);
       assert.ok(snapshot.revision>=previous);previous=snapshot.revision;
       if(clears)recovery=true;
-      if(awaitingRecovery&&!missing){recoveries++;awaitingRecovery=false;}
+      const now=performance.now();
+      if(awaitingRecovery&&!missing && snapshot.graph.nodes.every(n=>n.seq>=restoreRevision)){
+        recoveries++;awaitingRecovery=false;
+        longestRecoveryMs=Math.max(longestRecoveryMs,Math.round(now-removedAt));
+      }
+      if(lastFrameAt)maxGapMs=Math.max(maxGapMs,Math.round(now-lastFrameAt));
+      lastFrameAt=now;
       frames++;peak=Math.max(peak,process.memoryUsage().rss);
       if(!samples.length||performance.now()-started-samples.at(-1).elapsed>=60000){
-        const {rss,heapUsed}=process.memoryUsage();samples.push({elapsed:Math.round(performance.now()-started),rss,heapUsed,frames,clears});
+        const {rss,heapUsed}=process.memoryUsage();peak=Math.max(peak,rss);
+        samples.push({elapsed:Math.round(now-started),rss,heapUsed,frames,clears});
       }
     }
   }
@@ -60,6 +68,8 @@ try{
   while(performance.now()-started<seconds*1000){
     if(failure)throw failure;
     if(rounds%1200===4 && performance.now()-started<seconds*1000-1800){
+      assert.ok(!awaitingRecovery,'previous source did not recover');
+      restoreRevision=rounds+2;removedAt=performance.now();
       missing=true;await rm(paths[faults%paths.length]);faults++;await delay(600);
       assert.ok(awaitingRecovery,'source loss was not observed');missing=false;
     }
@@ -68,5 +78,5 @@ try{
   controller.abort();await stream;if(failure)throw failure;
   assert.ok(frames>=rounds*.8 && recovery && clears,'insufficient observation or recovery');
   assert.equal(recoveries,faults);
-  console.log(JSON.stringify({synthetic:true,seconds,projects:8,workers:256,rounds,frames,clears,recovery,faults,recoveries,peakRssBytes:peak,samples}));
+  console.log(JSON.stringify({synthetic:true,seconds,projects:8,workers:256,rounds,frames,clears,recovery,faults,recoveries,maxGapMs,longestRecoveryMs,peakRssBytes:peak,samples}));
 }finally{controller.abort();app.stopFeed();app.close();await rm(dir,{recursive:true,force:true});}

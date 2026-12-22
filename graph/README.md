@@ -1,5 +1,21 @@
 # Studio graph experiences
 
+## Paired endurance checks
+
+Use adjacent `ozmastudio/` and `ozagia/` checkouts on Linux with a running systemd user manager, Node 22, and Ozagia installed in `ozagia/.venv` with Python 3.11+. From the Studio repository root:
+
+```sh
+npm --prefix graph ci --ignore-scripts
+npm --prefix graph run build
+python3 tools/run_endurance.py --seconds 7200 --output "$HOME/ozma-runs"
+```
+
+The launcher prints a fresh private directory. `status.json` records progress. Use `--seconds 65 --wait` for a short synchronous check. The service runs independently of the invoking terminal. Host shutdown or user manager termination can interrupt it; a missing success status leaves the result unqualified. Keep both source trees unchanged during the run. The summary records their starting HEADs; it does not attest to uncommitted changes.
+
+One process publishes eight synthetic files and withdraws one every 1,200 rounds. Recovery requires all 256 worker nodes to show at least the restored revision. Another process observes 256 disposable asyncio attempts across eight independent local journals. Neither process invokes a model. Each writes a JSON file and separate stderr log. Successful validation creates `summary.json` and an offline `report.html`. These include observed timings and memory samples. They set no production performance threshold.
+
+To review completed reports separately, run `python3 tools/endurance_report.py --studio DIR/studio.json --journals DIR/journals.json --seconds 7200 --output NEW.html`. Open the new file locally. Expand each chart to inspect the numeric samples. Earlier reports omit recovery and event timing details; the report displays only available metrics.
+
 ## Interactive production controls
 
 1. In 3D, select a record, give it a landmark name, and assign a region path such as `Fleet/West/Inference`. Pin it and enable **Drag** to move the selected sphere at fixed camera depth. Numeric X/Y/Z controls also accept explicit placement. Each axis stops at ±1. The boundary overlay draws padded screen-space hulls for up to four path levels. Other records keep their original positions.

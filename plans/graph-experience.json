@@ -74,7 +74,8 @@
   "G75": {"needs":["G74"],"work":"Validate completed endurance report formats and failure cases","check":["python3","-B","-m","unittest","discover","-s","../tools","-p","test_qualify_endurance.py"]},
   "G76": {"needs":["G74"],"work":"Reuse native GPU context and clear prior frame content","check":["node","--test","tests/gpu-desktop.test.mjs"]},
   "G77": {"needs":["G74"],"work":"Run independent comparison camera and restore workspace poses","check":["node","--test","tests/second-camera.test.mjs","tests/workspace-format.test.mjs"]},
-  "G4": {"needs": ["G75","G76","G77"], "work": "Verify all program and host-independent tests", "check": ["npm", "test"]},
+  "G78": {"needs":["G75","G76","G77"],"work":"Check durable paired execution, evidence integrity and offline reporting","check":["python3","-B","-m","unittest","discover","-s","../tools","-p","test_*endurance*.py"]},
+  "G4": {"needs": ["G78"], "work": "Verify all program and host-independent tests", "check": ["npm", "test"]},
   "G5": {"needs": ["G4"], "work": "Verify Ozagia consumes an exact copy of the Studio distribution", "consumer": true, "check": ["python3", "scripts/studio_graphs.py", "--check"]},
   "G6": {"needs": ["G5"], "work": "Check Ozagia graph adapters and standalone program compatibility", "consumer": true, "check": ["npm", "--prefix", "web", "test", "--", "tests/graph-layout.test.ts", "tests/operations-graph.test.ts"]}
 }

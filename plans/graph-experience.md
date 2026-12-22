@@ -49,4 +49,6 @@ G76 keeps the native context and shader programs alive between frames. The 1,000
 
 G77 adds independent 3D camera movement, zoom and orbit to the comparison display. The workspace includes the optional second pose. The browser workflow checks primary isolation and pose restoration. The portable SDK scene format is unchanged.
 
+G78 adds a Linux user service for paired exercises, stricter evidence validation and a self-contained HTML report. The graph gates run synthetic smoke checks and offline unit tests. The long exercise is separate. See [running endurance checks](../graph/README.md#paired-endurance-checks).
+
 For a coordinated change: pass G4, commit Studio, import its distribution with `python3 scripts/studio_graphs.py --update --studio ../ozmastudio` from Ozagia, then run G6 and the browser checks before committing the consumer. The pin and bundled web assets roll back together.
