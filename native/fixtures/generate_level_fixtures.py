@@ -114,6 +114,23 @@ def relay_lock_geometry():
     return lines
 
 
+def doom_picture(width: int, height: int, pixel_at) -> bytes:
+    """Original Doom patch/picture: one full-height post per column."""
+    header = 8 + 4 * width
+    offsets = []
+    columns = bytearray()
+    for x in range(width):
+        offsets.append(header + len(columns))
+        columns += bytes([0, height, 0])
+        columns += bytes(pixel_at(x, y) for y in range(height))
+        columns += bytes([0, 255])
+    return struct.pack("<HHhh", width, height, 0, 0) + b"".join(struct.pack("<I", o) for o in offsets) + bytes(columns)
+
+
+def doom_texture_name(value: str) -> bytes:
+    return value.encode("ascii")[:8].ljust(8, b"\0")
+
+
 def pack_relay_lock() -> bytes:
     vertices = []
     vertex_index = {}
@@ -154,12 +171,29 @@ def pack_relay_lock() -> bytes:
     sectors = bytearray()
     for _x0, _y0, _x1, _y1, floor, ceiling, light, special, tag in SECTORS:
         sectors += struct.pack("<hh", floor, ceiling) + texname("OZADECK") + texname("OZACEIL") + struct.pack("<hhh", light, special, tag)
-    palette = bytearray(768)
+    base_palette = bytearray(768)
     for index, rgb in PALETTE.items():
-        palette[index * 3:index * 3 + 3] = bytes(rgb)
+        base_palette[index * 3:index * 3 + 3] = bytes(rgb)
+    playpal = bytes(base_palette) * 14
+    patch1 = doom_picture(4, 4, lambda x, y: 1 + (x + y) % 4)
+    patch2 = doom_picture(4, 4, lambda x, y: 2 + (x * 2 + y) % 4)
+    # Composite 4x4 textures made from one original patch each.
+    def texture_entry(name: str, patch_index: int) -> bytes:
+        # maptexture_t (32 bytes): name8, masked i32, width,height i16,
+        # columndirectory i32, patchcount i16, mappatch(10).
+        return (doom_texture_name(name) + struct.pack("<ihhih", 0, 4, 4, 0, 1)
+                + struct.pack("<hhhhh", 0, 0, patch_index, 1, 0))
+    first_offset = 4 + 2 * 4
+    entry_len = 32
+    texture1 = struct.pack("<iii", 2, first_offset, first_offset + entry_len) + texture_entry("OZAWALL0", 0) + texture_entry("OZADECK", 1)
+    pnames = struct.pack("<i", 2) + texname("OZAPAT1") + texname("OZAPAT2")
+    sprite = doom_picture(4, 4, lambda x, y: 5 + (x + 2 * y) % 4)
+    tone = struct.pack("<HHI", 3, 11025, 32) + bytes((120 + int(60 * ((i * 7) % 32) / 31)) for i in range(32))
     lumps = [("MAP01", b""), ("THINGS", things), ("LINEDEFS", bytes(linedefs)),
              ("SIDEDEFS", bytes(sidedefs)), ("VERTEXES", vertices_bytes),
-             ("SECTORS", bytes(sectors)), ("PLAYPAL", bytes(palette))]
+             ("SECTORS", bytes(sectors)), ("PLAYPAL", playpal), ("PNAMES", pnames),
+             ("TEXTURE1", texture1), ("OZAPAT1", patch1), ("OZAPAT2", patch2),
+             ("S_START", b""), ("OZMSA1", sprite), ("S_END", b""), ("DSOZMAT", tone)]
     return wad(lumps)
 
 
@@ -220,12 +254,33 @@ def parallax_shuttle_faces():
     return faces
 
 
+def pack_parallax_wad2() -> bytes:
+    # One original uncompressed Quake WAD2 miptex with four embedded mip levels.
+    name = b"OZAWALL0".ljust(16, b"\0")
+    width = height = 16
+    pixels = bytes(1 + ((x * 3 + y * 5) % 8) for y in range(height) for x in range(width))
+    mips = [pixels]
+    size = 8
+    while size > 1:
+        size //= 2
+        mips.append(bytes(size * size))
+    offset = 40
+    offsets = []
+    payload = bytearray()
+    for mip in mips:
+        offsets.append(offset)
+        payload += mip
+        offset += len(mip)
+    lump = name + struct.pack("<II4I", width, height, *offsets) + bytes(payload)
+    directory = struct.pack("<IIIBBBB16s", 12 + 32, len(lump), len(lump), 0x44, 0, 0, 0, name)
+    return b"WAD2" + struct.pack("<II", 1, 12) + directory + lump
+
+
 def pack_parallax_bsp() -> bytes:
     static_faces = parallax_faces()
     shuttle_faces = parallax_shuttle_faces()
-    faces = static_faces + shuttle_faces
     lumps = [bytearray() for _ in range(15)]
-    entities = '''{
+    entities = b'''{
 "classname" "worldspawn"
 "fixture" "ozma_original_parallax"
 }
@@ -270,18 +325,19 @@ def pack_parallax_bsp() -> bytes:
 "min" "544 208 256"
 "max" "672 256 336"
 }
-'''.encode("ascii")
+'''
     lumps[0] = bytearray(entities)
+    # One original clip plane; room interior is positive/front.
+    lumps[1] += struct.pack("<4fi", 1.0, 0.0, 0.0, -1.0, 0)
 
     vertex_index = {}
 
     def vertex_id(v):
         if v not in vertex_index:
             vertex_index[v] = len(vertex_index)
-            lumps[3].extend(struct.pack("<fff", *v))
+            lumps[3] += struct.pack("<fff", *v)
         return vertex_index[v]
 
-    # Planes/txinfor: 5 original material descriptors (miptex 0..4).
     for material in range(5):
         # dtexinfo_t: vecs 2x4 floats, miptex int32, flags int32.
         lumps[6] += struct.pack("<8fii", 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, material, 0)
@@ -297,18 +353,41 @@ def pack_parallax_bsp() -> bytes:
                 edge = len(lumps[12]) // 4
                 lumps[12] += struct.pack("<HH", a, b)
                 lumps[13] += struct.pack("<i", edge)
+            xs = [v[0] for v in face["verts"]]
+            ys = [v[1] for v in face["verts"]]
+            bmin_s, bmax_s = int(min(xs) // 16), int(-(-max(xs) // 16))
+            bmin_t, bmax_t = int(min(ys) // 16), int(-(-max(ys) // 16))
+            width = max(1, bmax_s - bmin_s + 1)
+            height = max(1, bmax_t - bmin_t + 1)
+            level = 160 if face["material"] == 1 else 80 if face["material"] == 2 else 112
+            light_offset = len(lumps[8])
+            lumps[8] += bytes([level]) * (width * height * 3)
             # dface_t: plane, side, firstedge, numedges, texinfo, styles[4], lightofs
-            lumps[7] += struct.pack("<iiiii4bi", 0, 0, first_surf, len(ids), face["material"], 0, 0, 0, 0, -1)
+            lumps[7] += struct.pack("<iiiii4Bi", 0, 0, first_surf, len(ids), face["material"], 0, 255, 255, 255, light_offset)
         model_ranges.append((first_face, len(model_faces)))
         first_face += len(model_faces)
 
-    # Models: two original models: *0 static world, *1 moving shuttle.
+    static_face_count = len(static_faces)
+    lumps[4] += bytes([0x02])  # visibility: leaf 1 non-solid is visible to itself
+    # Root node: front -> leaf 1 (inside), back -> leaf 0 (solid).
+    lumps[5] += struct.pack("<3i3h3hHH", 0, -2, -1, 0, 0, 0, 768, 640, 384, 0, static_face_count)
+    # Three clipnodes, one per player hull.
+    for _ in range(3):
+        lumps[9] += struct.pack("<3i3h3h", 0, -1, -2, 0, 0, 0, 768, 640, 384)
+    def leaf(contents, vis, first_mark, marks, ambient):
+        return struct.pack("<ii3h3hHH4B", contents, vis, 0, 0, 0, 768, 640, 384, first_mark, marks, ambient, ambient, ambient, ambient)
+    lumps[10] += leaf(-2, -1, 0, 0, 0)
+    lumps[10] += leaf(0, 0, 0, static_face_count, 160)
+    for i in range(static_face_count):
+        lumps[11] += struct.pack("<H", i)
+
+    # Models: *0 static world with BSP root/hulls, *1 moving shuttle brush (no node).
     for model_index, (start, count) in enumerate(model_ranges):
         bounds = ((544, 512, 112, 672, 640, 128) if model_index else (0, 0, 0, 768, 640, 384))
         x0, y0, z0, x1, y1, z1 = bounds
         lumps[14] += struct.pack("<9f", x0, y0, z0, x1, y1, z1, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
-        lumps[14] += struct.pack("<4i", -1, -1, -1, -1)
-        lumps[14] += struct.pack("<3i", 0, start, count)
+        heads = (0, 0, 1, 2) if model_index == 0 else (-1, -1, -1, -1)
+        lumps[14] += struct.pack("<4i3i", *heads, 1 if model_index == 0 else 0, start, count)
 
     header = bytearray(124)
     header[0:4] = struct.pack("<i", 29)
@@ -322,11 +401,12 @@ def pack_parallax_bsp() -> bytes:
     return bytes(header + body)
 
 
-def pack_parallax_pak(bsp: bytes) -> bytes:
+def pack_parallax_pak(bsp: bytes, wad2: bytes) -> bytes:
     palette = bytearray(768)
     for index, rgb in PALETTE.items():
         palette[index * 3:index * 3 + 3] = bytes(rgb)
-    files = {"gfx/palette.lmp": bytes(palette), "maps/parallax.bsp": bsp}
+    files = {"gfx/palette.lmp": bytes(palette), "maps/parallax.bsp": bsp,
+             "textures/parallax.wad2": wad2}
     directory = bytearray()
     body = bytearray()
     offset = 12 + 64 * len(files)
@@ -343,10 +423,12 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     parallax = pack_parallax_bsp()
+    wad2 = pack_parallax_wad2()
     targets = {
         "relay_lock.pwad": pack_relay_lock(),
         "parallax.bsp": parallax,
-        "parallax.pak": pack_parallax_pak(parallax),
+        "parallax.pak": pack_parallax_pak(parallax, wad2),
+        "parallax.wad2": wad2,
     }
     sum_lines = []
     mismatches = []

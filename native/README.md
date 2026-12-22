@@ -52,6 +52,7 @@ cargo run --offline -- --bsp-pak fixtures/parallax.pak maps/parallax.bsp --captu
 cargo run --offline -- --benchmark-frames 120
 xvfb-run -a ./target/debug/ozma-native --smoke 90 --mute
 cargo run --offline -- archives /path/to/local.wad /path/to/overlay.pak
+cargo run --offline -- assets-wad /path/to/local.wad
 ```
 
 - `--capture` renders the initial frame offscreen (1280×720) with the same wgpu scene and HUD pipeline into a P6 PPM. It does not prove input or surface presentation.
@@ -67,6 +68,6 @@ Original deterministic archive fixtures live in `fixtures/` with `PROVENANCE.md`
 
 ## Current scope
 
-This now implements the original vertical slice plus an imported-level slice: classic sector-map geometry/gameplay (N07 fixture) and Quake BSP29 model-face rendering/gameplay (N08 fixture). The sector and BSP importers are bounded and verified on the original fixtures and unit tests; a locally installed `doom1.wad` E1M1 was parsed and rendered as a local inspection check without packaging it. These remain **original-rules import slices**, not a qualified Doom/Quake compatibility engine: original palettes/composite textures, sprites, sound lumps, BSP visibility/lightmaps/clip hulls and game-specific logic are not implemented. Complex sector holes/nested rooms and arbitrary BSP collision/entity logic remain unsupported. No proprietary games, levels, sounds, artwork, WADs or WAD2 graphics are included or fetched.
+This now implements the original vertical slice plus an imported-level slice: classic sector-map geometry/gameplay (N07 fixture) and Quake BSP29 rendering/gameplay (N08 fixture). `DoomAssets` decodes PLAYPAL, PNAMES/TEXTURE patches and composite textures, sprite namespace pictures and DMX `DS*` sounds. Quake importer modules decode palette pixels, loose/nested WAD2 mip textures, style-0 per-face lightmaps, node/leaf visibility RLE and clipnode hulls. The original fixtures include all those structures, and tests cover valid/malformed inputs. A locally installed `doom1.wad` E1M1 was parsed/rendered as a local inspection check without packaging it. These remain **original-rules import slices**, not a qualified Doom/Quake compatibility engine: watchers/scripts/game-specific logic, original-engine special behavior, texture-atlas GPU mapping, full BSP node-based collision and real map compatibility remain unsupported. Complex sector holes/nested rooms remain unsupported. No proprietary games, levels, sounds, artwork, WADs or WAD2 graphics are included or fetched.
 
 See `DESIGN.md` for Astra's original Rift Station art direction and HUD grid. `../plans/native-shooter-status.md` records the runtime/SDK audit and known limits.

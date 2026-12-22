@@ -5,6 +5,7 @@ use crate::{
     bsp::{BspMap, Entity},
     game::AudioCue,
     level_geom,
+    quake_assets::{BspTextures, QuakePalette},
     types::{Camera, CubeInstance, FrameView, Phase, PlayerInput, RuntimeStats, Triangle},
 };
 use std::{f32::consts::PI, path::Path};
@@ -34,6 +35,8 @@ struct BoxTrigger {
     kind: u8,
     cooldown: f32,
     touching: bool,
+    target: Option<String>,
+    value: f32,
 }
 pub struct BspGame {
     seed: u64,
@@ -51,6 +54,10 @@ pub struct BspGame {
     lift: Lift,
     offset: f32,
     wait: f32,
+    travel: f32,
+    speed: f32,
+    wait_duration: f32,
+    door_target: String,
     triggers: Vec<BoxTrigger>,
     stats: RuntimeStats,
     acc: f32,
@@ -60,6 +67,13 @@ pub struct BspGame {
 }
 fn point(p: [f32; 3]) -> [f32; 3] {
     [p[0] * SCALE, p[2] * SCALE, p[1] * SCALE]
+}
+fn prop(entity: &Entity, key: &str, default: f32) -> f32 {
+    entity
+        .get(key)
+        .and_then(|raw| raw.parse::<f32>().ok())
+        .filter(|value| value.is_finite())
+        .unwrap_or(default)
 }
 fn bounds(e: &Entity) -> Option<([f32; 3], [f32; 3])> {
     // Original fixture trigger volumes use explicit bounds keys; older brush
@@ -101,71 +115,132 @@ impl BspGame {
     pub fn from_pak(path: impl AsRef<Path>, entry: &str, seed: u64) -> Result<Self, String> {
         let a = Archive::open(path).map_err(|e| e.to_string())?;
         let map = BspMap::from_pak(&a, entry).map_err(|e| e.to_string())?;
+        // Resolve optional palette + nested WAD2 resource bundles when packaged.
+        if let Some(palette_entry) = a.list().iter().find(|item| {
+            item.path
+                .as_deref()
+                .is_some_and(|path| path.eq_ignore_ascii_case("gfx/palette.lmp"))
+        }) {
+            let palette_bytes = a
+                .read_bounded(palette_entry.index, 768)
+                .map_err(|e| e.to_string())?;
+            let palette = QuakePalette::from_lmp(palette_bytes).map_err(|e| e.to_string())?;
+            if let Some(texture_entry) = a.list().iter().find(|item| {
+                item.path
+                    .as_deref()
+                    .is_some_and(|path| path.to_ascii_lowercase().ends_with(".wad2"))
+            }) {
+                let name = texture_entry
+                    .path
+                    .as_deref()
+                    .unwrap_or_default()
+                    .to_string();
+                BspTextures::from_pak_entry(palette, &a, &name).map_err(|e| e.to_string())?;
+            }
+        }
         Self::from_map(map, seed)
     }
     pub fn from_map(map: BspMap, seed: u64) -> Result<Self, String> {
         let spawn = map.spawn().ok_or("BSP has no info_player_start")?;
-        let model = map
-            .triangles_for_model(1)
-            .unwrap_or(&[])
+        // Resolve the moving brush model and its motion parameters from func_door.
+        let mut model_index = None;
+        let mut lip = 0.0f32;
+        let mut speed = 1.0f32;
+        let mut wait_duration = 0.0f32;
+        let mut door_target = String::new();
+        for entity in &map.entities {
+            if entity.get("classname") == Some("func_door") {
+                model_index = entity
+                    .get("model")
+                    .and_then(|value| value.strip_prefix('*'))
+                    .and_then(|value| value.parse::<usize>().ok());
+                lip = prop(entity, "lip", lip);
+                speed = prop(entity, "speed", speed).abs().max(1.0);
+                wait_duration = prop(entity, "wait", wait_duration).max(0.0);
+                door_target = entity.get("targetname").unwrap_or("").to_string();
+                break;
+            }
+        }
+        let model_triangles = model_index
+            .and_then(|index| map.triangles_for_model(index))
+            .unwrap_or(&[]);
+        let raw_model = model_triangles;
+        let model_height = raw_model
             .iter()
-            .map(|t| {
-                let mut t = *t;
-                for p in &mut t.points {
-                    *p = point(*p)
+            .flat_map(|triangle| triangle.points.iter().map(|point| point[2]))
+            .fold((f32::INFINITY, f32::NEG_INFINITY), |(low, high), value| {
+                (low.min(value), high.max(value))
+            });
+        let model_height_units = if model_height.0.is_finite() {
+            (model_height.1 - model_height.0).max(0.0)
+        } else {
+            16.0
+        };
+        let travel = if lip < 0.0 {
+            (model_height_units - lip) * SCALE
+        } else {
+            (model_height_units - lip).max(0.0) * SCALE
+        };
+        let model = raw_model
+            .iter()
+            .map(|triangle| {
+                let mut triangle = *triangle;
+                for vertex in &mut triangle.points {
+                    *vertex = point(*vertex);
                 }
-                t
+                triangle
             })
             .collect();
         let static_tris = map
             .triangles_for_model(0)
             .unwrap_or(&[])
             .iter()
-            .map(|t| {
-                let mut t = *t;
-                for p in &mut t.points {
-                    *p = point(*p)
+            .map(|triangle| {
+                let mut triangle = *triangle;
+                for vertex in &mut triangle.points {
+                    *vertex = point(*vertex);
                 }
-                t
+                triangle
             })
             .collect();
         let mut pickups = Vec::new();
         let mut triggers = Vec::new();
-        for e in &map.entities {
-            match e.get("classname").unwrap_or("") {
+        for entity in &map.entities {
+            match entity.get("classname").unwrap_or("") {
                 "item_health" => {
-                    if let Some(p) = e.origin() {
+                    if let Some(position) = entity.origin() {
                         pickups.push(Pickup {
-                            pos: point(p),
+                            pos: point(position),
                             kind: 0,
                             taken: false,
-                        })
+                        });
                     }
                 }
                 "item_shells" => {
-                    if let Some(p) = e.origin() {
+                    if let Some(position) = entity.origin() {
                         pickups.push(Pickup {
-                            pos: point(p),
+                            pos: point(position),
                             kind: 1,
                             taken: false,
-                        })
+                        });
                     }
                 }
                 "trigger_multiple" | "trigger_hurt" | "trigger_changelevel" => {
-                    if let Some((min, max)) = bounds(e) {
+                    if let Some((min, max)) = bounds(entity) {
+                        let kind = match entity.get("classname") {
+                            Some("trigger_hurt") => 1,
+                            Some("trigger_changelevel") => 2,
+                            _ => 0,
+                        };
                         triggers.push(BoxTrigger {
                             min,
                             max,
-                            kind: if e.get("classname") == Some("trigger_hurt") {
-                                1
-                            } else if e.get("classname") == Some("trigger_changelevel") {
-                                2
-                            } else {
-                                0
-                            },
-                            cooldown: 0.,
+                            kind,
+                            cooldown: 0.0,
                             touching: false,
-                        })
+                            target: entity.get("target").map(str::to_string),
+                            value: prop(entity, "dmg", 0.0),
+                        });
                     }
                 }
                 _ => {}
@@ -187,6 +262,10 @@ impl BspGame {
             lift: Lift::Idle,
             offset: 0.,
             wait: 0.,
+            travel,
+            speed: speed * SCALE,
+            wait_duration,
+            door_target,
             triggers,
             stats: RuntimeStats::default(),
             acc: 0.,
@@ -281,20 +360,20 @@ impl BspGame {
             self.vy = 0.
         }
         if self.lift == Lift::Rising {
-            self.offset = (self.offset + 2. * dt).min(4.);
-            if self.offset >= 4. {
+            self.offset = (self.offset + self.speed * dt).min(self.travel);
+            if self.offset >= self.travel - 1e-5 {
                 self.lift = Lift::Waiting;
-                self.wait = 3.
+                self.wait = self.wait_duration;
             }
         } else if self.lift == Lift::Waiting {
             self.wait -= dt;
-            if self.wait <= 0. {
-                self.lift = Lift::Returning
+            if self.wait <= 0.0 {
+                self.lift = Lift::Returning;
             }
         } else if self.lift == Lift::Returning {
-            self.offset = (self.offset - 2. * dt).max(0.);
-            if self.offset <= 0. {
-                self.lift = Lift::Idle
+            self.offset = (self.offset - self.speed * dt).max(0.0);
+            if self.offset <= 1e-5 {
+                self.lift = Lift::Idle;
             }
         }
         for index in 0..self.pickups.len() {
@@ -325,19 +404,31 @@ impl BspGame {
                 && self.player[2] <= trigger.max[2]
                 && self.player[1] < trigger.max[1]
                 && self.player[1] + HEIGHT > trigger.min[1];
-            if inside && trigger.kind == 0 && !trigger.touching && self.lift == Lift::Idle {
+            let matches_target = trigger
+                .target
+                .as_deref()
+                .map_or(self.door_target.is_empty(), |target| {
+                    target == self.door_target
+                });
+            if inside
+                && trigger.kind == 0
+                && !trigger.touching
+                && self.lift == Lift::Idle
+                && matches_target
+            {
                 self.lift = Lift::Rising;
                 self.stats.switches += 1;
                 sounds.push((SoundEvent::Lift, self.player));
             }
             if inside && trigger.kind == 1 && trigger.cooldown <= 0.0 {
-                self.health -= 5;
-                self.stats.damage_taken += 5;
+                let damage = trigger.value.round().max(0.0) as i32;
+                self.health -= damage;
+                self.stats.damage_taken += damage;
                 trigger.cooldown = 1.0;
                 self.hurt = 0.3;
                 sounds.push((SoundEvent::PlayerHurt, self.player));
             }
-            if inside && trigger.kind == 2 && self.player[1] > 5.5 && self.phase == Phase::Playing {
+            if inside && trigger.kind == 2 && self.phase == Phase::Playing {
                 self.phase = Phase::Won;
                 self.stats.level_completions += 1;
                 sounds.push((SoundEvent::Exit, self.player));

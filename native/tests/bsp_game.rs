@@ -170,6 +170,64 @@ fn missed_shuttle_cycle_can_be_recalled() {
     );
 }
 
+fn patched_fixture(name: &str, replacements: &[(&[u8], &[u8])]) -> PathBuf {
+    let mut bytes = std::fs::read(fixtures("parallax.bsp")).unwrap();
+    for (from, to) in replacements {
+        assert_eq!(from.len(), to.len(), "same-length entity patch");
+        let matches: Vec<usize> = bytes
+            .windows(from.len())
+            .enumerate()
+            .filter_map(|(index, window)| (window == *from).then_some(index))
+            .collect();
+        assert_eq!(matches.len(), 1, "unique entity property patch");
+        bytes[matches[0]..matches[0] + from.len()].copy_from_slice(to);
+    }
+    let path =
+        std::env::temp_dir().join(format!("ozma-parallax-{}-{}.bsp", std::process::id(), name));
+    std::fs::write(&path, bytes).unwrap();
+    path
+}
+
+#[test]
+fn imported_door_properties_and_trigger_target_drive_shuttle() {
+    // Patch entity properties in place: speed 64 -> 96, wait 3 -> 1.
+    let faster = patched_fixture(
+        "faster",
+        &[
+            (b"\"speed\" \"64\"", b"\"speed\" \"96\""),
+            (b"\"wait\" \"3\"", b"\"wait\" \"1\""),
+        ],
+    );
+    let mut game = BspGame::from_file(&faster, 43).unwrap();
+    reach_gallery(&mut game);
+    walk_to(&mut game, 19.0, 18.0, 500);
+    assert!(game.view().lift_active);
+    let mut ticks = 0;
+    for _ in 0..500 {
+        game.step(PlayerInput::default(), DT);
+        ticks += 1;
+        if !game.view().lift_active {
+            break;
+        }
+    }
+    assert!(!game.view().lift_active, "modified shuttle cycle completes");
+    // Default fixture cycle takes ~7 s; 96 u/s + 1 s wait takes ~3.7 s.
+    assert!(ticks < 300, "imported speed/wait shortened cycle: {ticks}");
+    let _ = std::fs::remove_file(faster);
+
+    // A trigger targeting another door must not start this shuttle.
+    let mismatch = patched_fixture(
+        "mismatch",
+        &[(b"\"target\" \"rise\"", b"\"target\" \"zzzz\"")],
+    );
+    let mut game = BspGame::from_file(&mismatch, 43).unwrap();
+    reach_gallery(&mut game);
+    walk_to(&mut game, 19.0, 18.0, 500);
+    assert!(!game.view().lift_active, "unmatched trigger target ignored");
+    assert_eq!(game.stats().switches, 0);
+    let _ = std::fs::remove_file(mismatch);
+}
+
 #[test]
 fn passing_below_exit_does_nothing_and_hazard_damages_once_per_contact() {
     let mut below = BspGame::from_file(fixtures("parallax.bsp"), 37).unwrap();

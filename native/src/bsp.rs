@@ -78,6 +78,68 @@ pub struct Bounds {
     pub max: [f32; 3],
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Plane {
+    pub normal: [f32; 3],
+    pub dist: f32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TexInfo {
+    pub s: [f32; 4],
+    pub t: [f32; 4],
+    pub miptex: i32,
+    pub flags: i32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Node {
+    pub plane: i32,
+    pub children: [i32; 2],
+    pub first_face: u16,
+    pub face_count: u16,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Leaf {
+    pub contents: i32,
+    pub vis_offset: i32,
+    pub first_mark_surface: u16,
+    pub mark_surfaces: u16,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ClipNode {
+    pub plane: i32,
+    pub children: [i32; 2],
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FaceLightmap {
+    pub width: usize,
+    pub height: usize,
+    pub samples: Vec<[u8; 3]>,
+}
+impl FaceLightmap {
+    pub fn average(&self) -> [u8; 3] {
+        if self.samples.is_empty() {
+            return [0, 0, 0];
+        }
+        let mut sums = [0usize; 3];
+        for sample in &self.samples {
+            for channel in 0..3 {
+                sums[channel] += sample[channel] as usize;
+            }
+        }
+        let count = self.samples.len();
+        [
+            (sums[0] / count) as u8,
+            (sums[1] / count) as u8,
+            (sums[2] / count) as u8,
+        ]
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Lump {
     off: usize,
@@ -89,10 +151,13 @@ struct Face {
     first: i32,
     count: i32,
     texture: usize,
+    light_offset: i32,
 }
 
 #[derive(Clone)]
 struct Model {
+    head_nodes: [i32; 4],
+    vis_leafs: i32,
     first_face: i32,
     face_count: i32,
 }
@@ -106,6 +171,16 @@ pub struct BspMap {
     pub models: Vec<(i32, i32)>,
     /// Ranges into `triangles`, aligned with `models`.
     pub triangle_ranges: Vec<(usize, usize)>,
+    pub planes: Vec<Plane>,
+    pub texinfos: Vec<TexInfo>,
+    pub nodes: Vec<Node>,
+    pub leaves: Vec<Leaf>,
+    pub clipnodes: Vec<ClipNode>,
+    pub visibility: Vec<u8>,
+    pub face_lightmaps: Vec<Option<FaceLightmap>>,
+    /// BSP headnode per model: [root, hull1, hull2, hull3].
+    pub model_heads: Vec<[i32; 4]>,
+    pub model_visleafs: Vec<i32>,
 }
 
 fn u32_at(bytes: &[u8], position: usize) -> Result<u32, BspError> {
@@ -242,19 +317,37 @@ impl BspMap {
         }
         let data = |index: usize| &bytes[lumps[index].off..lumps[index].off + lumps[index].len];
         let entities = entity_parse(data(ENTITIES))?;
-        records(lumps[PLANES], 20, "plane record size")?;
-        records(lumps[NODES], 28, "node record size")?;
-        let _visibility = data(VISIBILITY);
+        let plane_count = records(lumps[PLANES], 20, "plane record size")?;
+        let node_count = records(lumps[NODES], 28, "node record size")?;
+        let visibility = data(VISIBILITY).to_vec();
         let texinfo_count = records(lumps[TEXINFO], 40, "texinfo record size")?;
         let face_count = records(lumps[FACES], 28, "face record size")?;
-        let _lighting = data(LIGHTING);
-        records(lumps[CLIPNODES], 24, "clipnode record size")?;
-        records(lumps[LEAFS], 28, "leaf record size")?;
-        records(lumps[MARKSURFACES], 2, "marksurface record size")?;
+        let lighting = data(LIGHTING);
+        let clipnode_count = records(lumps[CLIPNODES], 24, "clipnode record size")?;
+        let leaf_count = records(lumps[LEAFS], 28, "leaf record size")?;
+        let marksurface_count = records(lumps[MARKSURFACES], 2, "marksurface record size")?;
         let edge_count = records(lumps[EDGES], 4, "edge record size")?;
         let surfedge_count = records(lumps[SURFEDGES], 4, "surfedge record size")?;
         let model_count = records(lumps[MODELS], 64, "model record size")?;
         let _texture_lump = data(TEXTURES);
+
+        let mut planes = Vec::with_capacity(plane_count);
+        for position in (0..lumps[PLANES].len).step_by(20) {
+            let normal = [
+                f32_at(data(PLANES), position)?,
+                f32_at(data(PLANES), position + 4)?,
+                f32_at(data(PLANES), position + 8)?,
+            ];
+            let dist = f32_at(data(PLANES), position + 12)?;
+            if normal
+                .iter()
+                .chain([&dist].into_iter())
+                .any(|value| !value.is_finite())
+            {
+                return Err(BspError::Invalid("non-finite plane"));
+            }
+            planes.push(Plane { normal, dist });
+        }
 
         let vertex_count = records(lumps[VERTICES], 12, "vertex record size")?;
         let mut vertices = Vec::with_capacity(vertex_count);
@@ -285,9 +378,27 @@ impl BspMap {
             surfedges.push(i32_at(data(SURFEDGES), position)?);
         }
 
-        let mut texinfo_miptex = Vec::with_capacity(texinfo_count);
+        let mut texinfos = Vec::with_capacity(texinfo_count);
         for position in (0..lumps[TEXINFO].len).step_by(40) {
-            texinfo_miptex.push(i32_at(data(TEXINFO), position + 32)?);
+            let read4 = |offset: usize| -> Result<[f32; 4], BspError> {
+                Ok([
+                    f32_at(data(TEXINFO), position + offset)?,
+                    f32_at(data(TEXINFO), position + offset + 4)?,
+                    f32_at(data(TEXINFO), position + offset + 8)?,
+                    f32_at(data(TEXINFO), position + offset + 12)?,
+                ])
+            };
+            let s = read4(0)?;
+            let t = read4(16)?;
+            if s.iter().chain(t.iter()).any(|value| !value.is_finite()) {
+                return Err(BspError::Invalid("non-finite texture axes"));
+            }
+            texinfos.push(TexInfo {
+                s,
+                t,
+                miptex: i32_at(data(TEXINFO), position + 32)?,
+                flags: i32_at(data(TEXINFO), position + 36)?,
+            });
         }
 
         let mut faces = Vec::with_capacity(face_count);
@@ -295,6 +406,7 @@ impl BspMap {
             let first = i32_at(data(FACES), position + 8)?;
             let count = i32_at(data(FACES), position + 12)?;
             let texinfo = i32_at(data(FACES), position + 16)?;
+            let light_offset = i32_at(data(FACES), position + 24)?;
             if texinfo < 0 || texinfo as usize >= texinfo_count {
                 return Err(BspError::Invalid("face texinfo index"));
             }
@@ -305,6 +417,85 @@ impl BspMap {
                 first,
                 count,
                 texture: texinfo as usize,
+                light_offset,
+            });
+        }
+
+        let mut marksurfaces = Vec::with_capacity(marksurface_count);
+        for position in (0..lumps[MARKSURFACES].len).step_by(2) {
+            let surface = u16_at(data(MARKSURFACES), position)? as usize;
+            if surface >= face_count {
+                return Err(BspError::Invalid("marksurface face index"));
+            }
+            marksurfaces.push(surface);
+        }
+
+        let mut leaves = Vec::with_capacity(leaf_count);
+        for position in (0..lumps[LEAFS].len).step_by(28) {
+            let contents = i32_at(data(LEAFS), position)?;
+            let vis_offset = i32_at(data(LEAFS), position + 4)?;
+            let first_mark = u16_at(data(LEAFS), position + 20)?;
+            let mark_count = u16_at(data(LEAFS), position + 22)?;
+            if first_mark as usize + mark_count as usize > marksurface_count {
+                return Err(BspError::Invalid("leaf marksurface range"));
+            }
+            if vis_offset >= 0 && vis_offset as usize >= visibility.len() {
+                return Err(BspError::Invalid("leaf visibility offset"));
+            }
+            leaves.push(Leaf {
+                contents,
+                vis_offset,
+                first_mark_surface: first_mark,
+                mark_surfaces: mark_count,
+            });
+        }
+
+        let mut nodes = Vec::with_capacity(node_count);
+        for position in (0..lumps[NODES].len).step_by(28) {
+            let plane = i32_at(data(NODES), position)?;
+            let front = i32_at(data(NODES), position + 4)?;
+            let back = i32_at(data(NODES), position + 8)?;
+            let first_face = u16_at(data(NODES), position + 24)?;
+            let num_faces = u16_at(data(NODES), position + 26)?;
+            if plane < 0 || plane as usize >= plane_count {
+                return Err(BspError::Invalid("node plane index"));
+            }
+            for child in [front, back] {
+                if child >= 0 {
+                    if child as usize >= node_count {
+                        return Err(BspError::Invalid("node child index"));
+                    }
+                } else if (-child - 1) as usize >= leaf_count {
+                    return Err(BspError::Invalid("node leaf index"));
+                }
+            }
+            if first_face as usize + num_faces as usize > face_count {
+                return Err(BspError::Invalid("node face range"));
+            }
+            nodes.push(Node {
+                plane,
+                children: [front, back],
+                first_face,
+                face_count: num_faces,
+            });
+        }
+
+        let mut clipnodes = Vec::with_capacity(clipnode_count);
+        for position in (0..lumps[CLIPNODES].len).step_by(24) {
+            let plane = i32_at(data(CLIPNODES), position)?;
+            let front = i32_at(data(CLIPNODES), position + 4)?;
+            let back = i32_at(data(CLIPNODES), position + 8)?;
+            if plane < 0 || plane as usize >= plane_count {
+                return Err(BspError::Invalid("clipnode plane index"));
+            }
+            for child in [front, back] {
+                if child >= 0 && child as usize >= clipnode_count {
+                    return Err(BspError::Invalid("clipnode child index"));
+                }
+            }
+            clipnodes.push(ClipNode {
+                plane,
+                children: [front, back],
             });
         }
 
@@ -315,35 +506,117 @@ impl BspMap {
             if first < 0 || count < 0 || first as usize + count as usize > face_count {
                 return Err(BspError::Invalid("model face range"));
             }
+            let head_nodes = [
+                i32_at(data(MODELS), position + 36)?,
+                i32_at(data(MODELS), position + 40)?,
+                i32_at(data(MODELS), position + 44)?,
+                i32_at(data(MODELS), position + 48)?,
+            ];
+            // Inline brush submodels may carry -1 headnodes; validate any non-negative root.
+            if !nodes.is_empty() && head_nodes[0] >= 0 && head_nodes[0] as usize >= nodes.len() {
+                return Err(BspError::Invalid("model root node"));
+            }
+            if !clipnodes.is_empty() {
+                for root in &head_nodes[1..] {
+                    if *root >= 0 && *root as usize >= clipnodes.len() {
+                        return Err(BspError::Invalid("model hull root"));
+                    }
+                }
+            }
             models.push(Model {
+                head_nodes,
+                vis_leafs: i32_at(data(MODELS), position + 52)?,
                 first_face: first,
                 face_count: count,
             });
+        }
+
+        let mut polygons = Vec::with_capacity(face_count);
+        for face in &faces {
+            let mut polygon = Vec::with_capacity(face.count as usize);
+            for surfedge in face.first..face.first + face.count {
+                let signed = surfedges[surfedge as usize];
+                let edge_index = signed.unsigned_abs() as usize;
+                if edge_index >= edges.len() {
+                    return Err(BspError::Invalid("surfedge index"));
+                }
+                let vertex = if signed < 0 {
+                    edges[edge_index][1]
+                } else {
+                    edges[edge_index][0]
+                };
+                polygon.push(vertices[vertex]);
+            }
+            polygons.push(polygon);
+        }
+
+        let mut face_lightmaps = Vec::with_capacity(face_count);
+        for (index, face) in faces.iter().enumerate() {
+            if face.light_offset < 0 {
+                face_lightmaps.push(None);
+                continue;
+            }
+            let info = texinfos[face.texture];
+            let mut min_s = f32::INFINITY;
+            let mut max_s = f32::NEG_INFINITY;
+            let mut min_t = f32::INFINITY;
+            let mut max_t = f32::NEG_INFINITY;
+            for vertex in &polygons[index] {
+                let s = vertex[0] * info.s[0]
+                    + vertex[1] * info.s[1]
+                    + vertex[2] * info.s[2]
+                    + info.s[3];
+                let t = vertex[0] * info.t[0]
+                    + vertex[1] * info.t[1]
+                    + vertex[2] * info.t[2]
+                    + info.t[3];
+                min_s = min_s.min(s);
+                max_s = max_s.max(s);
+                min_t = min_t.min(t);
+                max_t = max_t.max(t);
+            }
+            if !min_s.is_finite() || !max_s.is_finite() || !min_t.is_finite() || !max_t.is_finite()
+            {
+                return Err(BspError::Invalid("face lightmap extents"));
+            }
+            let bmin_s = (min_s / 16.0).floor() as i32;
+            let bmax_s = (max_s / 16.0).ceil() as i32;
+            let bmin_t = (min_t / 16.0).floor() as i32;
+            let bmax_t = (max_t / 16.0).ceil() as i32;
+            let width = (bmax_s - bmin_s + 1).max(1) as usize;
+            let height = (bmax_t - bmin_t + 1).max(1) as usize;
+            let count = width
+                .checked_mul(height)
+                .and_then(|pixels| pixels.checked_mul(3))
+                .ok_or(BspError::Invalid("lightmap size"))?;
+            let offset = face.light_offset as usize;
+            let end = offset
+                .checked_add(count)
+                .ok_or(BspError::Invalid("lightmap overflow"))?;
+            let raw = lighting
+                .get(offset..end)
+                .ok_or(BspError::Invalid("face lightmap range"))?;
+            let samples = raw
+                .chunks_exact(3)
+                .map(|rgb| [rgb[0], rgb[1], rgb[2]])
+                .collect();
+            face_lightmaps.push(Some(FaceLightmap {
+                width,
+                height,
+                samples,
+            }));
         }
 
         let mut triangles = Vec::new();
         let mut triangle_ranges = Vec::with_capacity(models.len());
         for model in &models {
             let start = triangles.len();
-            for face in
-                &faces[model.first_face as usize..(model.first_face + model.face_count) as usize]
+            for face_index in
+                model.first_face as usize..(model.first_face + model.face_count) as usize
             {
-                let mut polygon = Vec::with_capacity(face.count as usize);
-                for surfedge in face.first..face.first + face.count {
-                    let signed = surfedges[surfedge as usize];
-                    let edge_index = signed.unsigned_abs() as usize;
-                    if edge_index >= edges.len() {
-                        return Err(BspError::Invalid("surfedge index"));
-                    }
-                    let vertex = if signed < 0 {
-                        edges[edge_index][1]
-                    } else {
-                        edges[edge_index][0]
-                    };
-                    polygon.push(vertices[vertex]);
-                }
-                let texture = texinfo_miptex[face.texture];
-                let material = texture.unsigned_abs() as usize;
+                let face = &faces[face_index];
+                let polygon = &polygons[face_index];
+                let material = texinfos[face.texture].miptex.unsigned_abs() as usize;
                 let color = palette(material);
                 let emissive = if material % 8 == 4 || material % 8 >= 5 {
                     0.8
@@ -380,6 +653,9 @@ impl BspMap {
             .iter()
             .map(|model| (model.first_face, model.face_count))
             .collect();
+        let model_heads = models.iter().map(|model| model.head_nodes).collect();
+        let model_visleafs = models.iter().map(|model| model.vis_leafs).collect();
+        let _ = marksurfaces;
         Ok(Self {
             entities,
             vertices,
@@ -387,6 +663,15 @@ impl BspMap {
             triangles,
             models: model_ranges,
             triangle_ranges,
+            planes,
+            texinfos,
+            nodes,
+            leaves,
+            clipnodes,
+            visibility,
+            face_lightmaps,
+            model_heads,
+            model_visleafs,
         })
     }
 
@@ -427,5 +712,116 @@ impl BspMap {
     }
     pub fn find_model(&self, index: usize) -> Option<(i32, i32)> {
         self.models.get(index).copied()
+    }
+
+    /// Decompress the potentially-visible leaf set (PVS RLE) for a leaf.
+    pub fn visible_leaves(&self, leaf: usize) -> Result<Vec<usize>, BspError> {
+        let current = self
+            .leaves
+            .get(leaf)
+            .ok_or(BspError::Invalid("leaf index"))?;
+        if current.vis_offset < 0 {
+            return Ok(vec![leaf]);
+        }
+        let mut position = current.vis_offset as usize;
+        let mut index = 0usize;
+        let mut visible = Vec::new();
+        while index < self.leaves.len() {
+            let byte = *self
+                .visibility
+                .get(position)
+                .ok_or(BspError::Invalid("PVS truncated"))?;
+            position += 1;
+            if byte != 0 {
+                for bit in 0..8 {
+                    if index >= self.leaves.len() {
+                        break;
+                    }
+                    if byte & (1 << bit) != 0 {
+                        visible.push(index);
+                    }
+                    index += 1;
+                }
+            } else {
+                let run = *self
+                    .visibility
+                    .get(position)
+                    .ok_or(BspError::Invalid("PVS zero run truncated"))?;
+                position += 1;
+                index = index
+                    .checked_add(run as usize * 8)
+                    .ok_or(BspError::Invalid("PVS overflow"))?;
+            }
+        }
+        Ok(visible)
+    }
+
+    /// Point-content query through the selected clip hull using decoded planes.
+    pub fn hull_contents(
+        &self,
+        model: usize,
+        hull: usize,
+        point: [f32; 3],
+    ) -> Result<i32, BspError> {
+        if hull > 3 {
+            return Err(BspError::Invalid("hull index"));
+        }
+        let root = *self
+            .model_heads
+            .get(model)
+            .and_then(|heads| heads.get(hull))
+            .ok_or(BspError::Invalid("model hull root"))?;
+        if hull == 0 {
+            // Hull 0 references BSP nodes and leaves rather than clipnodes.
+            let mut next = root;
+            let mut steps = 0usize;
+            while next >= 0 {
+                if steps > self.nodes.len() {
+                    return Err(BspError::Invalid("node cycle"));
+                }
+                steps += 1;
+                let node = self
+                    .nodes
+                    .get(next as usize)
+                    .ok_or(BspError::Invalid("node index"))?;
+                let plane = self
+                    .planes
+                    .get(node.plane as usize)
+                    .ok_or(BspError::Invalid("node plane"))?;
+                let side = plane.normal[0] * point[0]
+                    + plane.normal[1] * point[1]
+                    + plane.normal[2] * point[2]
+                    - plane.dist;
+                next = node.children[if side >= 0.0 { 0 } else { 1 }];
+            }
+            let leaf_index = (-next - 1) as usize;
+            return self
+                .leaves
+                .get(leaf_index)
+                .map(|leaf| leaf.contents)
+                .ok_or(BspError::Invalid("node leaf index"));
+        }
+        let mut next = root;
+        let mut steps = 0usize;
+        while next >= 0 {
+            if steps > self.clipnodes.len() {
+                return Err(BspError::Invalid("clipnode cycle"));
+            }
+            steps += 1;
+            let node = self
+                .clipnodes
+                .get(next as usize)
+                .ok_or(BspError::Invalid("clipnode index"))?;
+            let plane = self
+                .planes
+                .get(node.plane as usize)
+                .ok_or(BspError::Invalid("clipnode plane"))?;
+            let side = plane.normal[0] * point[0]
+                + plane.normal[1] * point[1]
+                + plane.normal[2] * point[2]
+                - plane.dist;
+            next = node.children[if side >= 0.0 { 0 } else { 1 }];
+        }
+        Ok(next)
     }
 }

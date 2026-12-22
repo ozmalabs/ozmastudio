@@ -26,6 +26,8 @@ pub fn minimal_bsp() -> Vec<u8> {
     lumps[7][8..12].copy_from_slice(&0i32.to_le_bytes()); // firstedge
     lumps[7][12..16].copy_from_slice(&4i32.to_le_bytes()); // numedges
     lumps[7][16..20].copy_from_slice(&0i32.to_le_bytes()); // texinfo
+    lumps[7][20..24].copy_from_slice(&[0, 255, 255, 255]); // style 0, no extra styles
+    lumps[7][24..28].copy_from_slice(&(-1i32).to_le_bytes()); // no lightmap
     lumps[14].resize(64, 0);
     lumps[14][56..60].copy_from_slice(&0i32.to_le_bytes()); // firstface
     lumps[14][60..64].copy_from_slice(&1i32.to_le_bytes()); // numfaces

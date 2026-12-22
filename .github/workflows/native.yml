@@ -23,3 +23,4 @@ jobs:
       - run: native/target/debug/ozma-native --capture /tmp/rift-ci.ppm
       - run: native/target/debug/ozma-native --sector-wad native/fixtures/relay_lock.pwad MAP01 --capture /tmp/relay-ci.ppm
       - run: native/target/debug/ozma-native --bsp native/fixtures/parallax.bsp --capture /tmp/parallax-ci.ppm
+      - run: native/target/debug/ozma-native assets-wad native/fixtures/relay_lock.pwad

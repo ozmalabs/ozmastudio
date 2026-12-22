@@ -2,6 +2,7 @@
 use crate::{
     archive::Archive,
     audio::SoundEvent,
+    doom_assets::DoomAssets,
     game::AudioCue,
     sector::SectorMap,
     types::{Camera, CubeInstance, FrameView, Phase, PlayerInput, RuntimeStats},
@@ -14,6 +15,12 @@ const HEIGHT: f32 = 56.0;
 const STEP: f32 = 18.0;
 const EYE: f32 = 46.0;
 const DT: f32 = 1.0 / 60.0;
+// Simplified original rules (map units and seconds); moving sectors, trigger
+// geometry, tags and heights are resolved from the imported map instead.
+const DOOR_SPEED: f32 = 70.0;
+const DOOR_CLEARANCE: f32 = 4.0;
+const LIFT_SPEED: f32 = 140.0;
+const LIFT_WAIT: f32 = 3.0;
 
 #[derive(Clone)]
 struct Actor {
@@ -64,13 +71,128 @@ pub struct SectorGame {
     message: String,
     message_time: f32,
     audio: Vec<AudioCue>,
+    prev_x: f32,
     prev_z: f32,
+    door_sector: usize,
+    door_floor: f32,
+    door_high: f32,
+    door_position: [f32; 3],
+    lift_sector: usize,
+    lift_low: f32,
+    lift_high: f32,
+    lift_trigger_position: [f32; 3],
+    exit_position: [f32; 3],
+    _assets: Option<DoomAssets>,
+}
+
+fn special_line_position(map: &SectorMap, special: u16) -> Option<[f32; 3]> {
+    let line = map.linedefs.iter().find(|line| line.special == special)?;
+    let a = map.vertices[line.start];
+    let b = map.vertices[line.end];
+    let x = (a.x as f32 + b.x as f32) * 0.5;
+    let z = (a.y as f32 + b.y as f32) * 0.5;
+    let y = map
+        .point_sector(x, z)
+        .and_then(|sector| map.sectors.get(sector))
+        .map_or(0.0, |sector| sector.floor_height as f32);
+    Some([x * SCALE, y * SCALE, z * SCALE])
 }
 
 impl SectorGame {
     pub fn from_fixture_pwad(path: impl AsRef<Path>, map: &str, seed: u64) -> Result<Self, String> {
         let archive = Archive::open(path).map_err(|error| error.to_string())?;
         let map = SectorMap::from_archive(&archive, map).map_err(|error| error.to_string())?;
+        // Optional art/sound bundle load; maps without a full palette still play.
+        let assets = DoomAssets::from_archive(&archive).ok();
+        // Resolve moving sectors and thresholds from imported line specials/tags and neighbourhood.
+        let neighbors = |sector: usize| -> Vec<usize> {
+            let mut result = Vec::new();
+            for line in &map.linedefs {
+                let a = line.right.map(|side| map.sidedefs[side].sector);
+                let b = line.left.map(|side| map.sidedefs[side].sector);
+                if a == Some(sector) || b == Some(sector) {
+                    let other = if a == Some(sector) { b } else { a };
+                    if let Some(other) = other.filter(|other| *other != sector) {
+                        if !result.contains(&other) {
+                            result.push(other);
+                        }
+                    }
+                }
+            }
+            result
+        };
+        let door_line = map
+            .linedefs
+            .iter()
+            .find(|line| line.special == 32)
+            .ok_or("sector map has no door special 32")?;
+        let door_sides: Vec<usize> = [door_line.right, door_line.left]
+            .into_iter()
+            .flatten()
+            .filter_map(|side| map.sidedefs.get(side).map(|sidedef| sidedef.sector))
+            .collect();
+        // The moving shutter sector is the side whose ceiling is closed relative
+        // to the adjacent spaces, independent of linedef winding.
+        let door_sector = door_sides
+            .iter()
+            .copied()
+            .min_by_key(|sector| {
+                map.sectors
+                    .get(*sector)
+                    .map_or(i16::MAX, |value| value.ceiling_height)
+            })
+            .ok_or("door line has no sector")?;
+        let door_floor = map
+            .sectors
+            .get(door_sector)
+            .ok_or("door sector index")?
+            .floor_height as f32;
+        let lowest_neighbour_ceiling = neighbors(door_sector)
+            .into_iter()
+            .filter_map(|index| map.sectors.get(index))
+            .map(|sector| sector.ceiling_height as f32)
+            .fold(f32::INFINITY, f32::min);
+        let door_high = if lowest_neighbour_ceiling.is_finite() {
+            (lowest_neighbour_ceiling - DOOR_CLEARANCE).max(door_floor)
+        } else {
+            door_floor
+        };
+        let door_position = special_line_position(&map, 32).ok_or("door line has no geometry")?;
+        let exit_position =
+            special_line_position(&map, 11).ok_or("sector map has no exit special 11")?;
+        let lift_line = map
+            .linedefs
+            .iter()
+            .find(|line| line.special == 88)
+            .ok_or("sector map has no lift trigger special 88")?;
+        let lift_tag = lift_line.tag;
+        if lift_tag == 0 {
+            return Err("lift trigger special 88 has no tag".into());
+        }
+        let lift_sector = map
+            .sectors
+            .iter()
+            .enumerate()
+            .find(|(_, sector)| sector.tag == lift_tag)
+            .map(|(index, _)| index)
+            .ok_or("no sector matches lift trigger tag")?;
+        let lift_high = map
+            .sectors
+            .get(lift_sector)
+            .ok_or("lift sector index")?
+            .floor_height as f32;
+        let lowest_neighbour_floor = neighbors(lift_sector)
+            .into_iter()
+            .filter_map(|index| map.sectors.get(index))
+            .map(|sector| sector.floor_height as f32)
+            .fold(f32::INFINITY, f32::min);
+        let lift_low = if lowest_neighbour_floor.is_finite() {
+            lowest_neighbour_floor.min(lift_high)
+        } else {
+            lift_high
+        };
+        let lift_trigger_position =
+            special_line_position(&map, 88).ok_or("lift line has no geometry")?;
         let mut game = Self {
             map,
             seed,
@@ -87,8 +209,18 @@ impl SectorGame {
             actors: Vec::new(),
             lift: Lift::Idle,
             lift_wait: 0.0,
-            ceiling: 48.0,
+            ceiling: door_floor,
             door_opening: false,
+            door_sector,
+            door_floor,
+            door_high,
+            door_position,
+            lift_sector,
+            lift_low,
+            lift_high,
+            lift_trigger_position,
+            exit_position,
+            _assets: assets,
             stats: RuntimeStats::default(),
             cooldown: 0.0,
             accumulator: 0.0,
@@ -97,6 +229,7 @@ impl SectorGame {
             message: String::new(),
             message_time: 0.0,
             audio: Vec::new(),
+            prev_x: 0.0,
             prev_z: 0.0,
         };
         game.reset(seed);
@@ -120,6 +253,7 @@ impl SectorGame {
                 .map_or(0.0, |sector| self.map.sectors[sector].floor_height as f32);
             self.yaw = (90.0 - thing.angle as f32) * PI / 180.0;
         }
+        self.prev_x = self.x;
         self.prev_z = self.z;
         self.pitch = 0.0;
         self.hp = 75;
@@ -127,10 +261,12 @@ impl SectorGame {
         self.key = false;
         self.lift = Lift::Idle;
         self.lift_wait = 0.0;
-        self.ceiling = 48.0;
+        self.ceiling = self.door_floor;
         self.door_opening = false;
-        self.map.update_sector_height(4, None, Some(48));
-        self.map.update_sector_height(6, Some(144), None);
+        self.map
+            .update_sector_height(self.door_sector, None, Some(self.door_floor as i16));
+        self.map
+            .update_sector_height(self.lift_sector, Some(self.lift_high as i16), None);
         self.items.clear();
         self.actors.clear();
         for thing in &self.map.things {
@@ -285,21 +421,27 @@ impl SectorGame {
         let speed = if input.sprint { 180.0 } else { 128.0 };
         let dx = (input.move_x * cos + input.move_z * sin) * speed * dt;
         let dz = (input.move_z * cos - input.move_x * sin) * speed * dt;
+        self.prev_x = self.x;
+        self.prev_z = self.z;
         self.move_to(self.x + dx, self.z);
         self.move_to(self.x, self.z + dz);
 
-        // Lift sequence: lower to 48, hold 3 seconds, raise to 144 carrying sector 6.
+        // Lift sequence: lower to neighbour floor, hold 3 seconds, raise carrying rider.
         if self.lift != Lift::Idle {
-            let previous = self.map.sectors[6].floor_height as f32;
+            let previous = self
+                .map
+                .sectors
+                .get(self.lift_sector)
+                .map_or(self.lift_low, |sector| sector.floor_height as f32);
             let (next, done) = match self.lift {
                 Lift::Lowering => {
-                    let next = (previous - 140.0 * dt).max(48.0);
-                    (next, next <= 48.0)
+                    let next = (previous - LIFT_SPEED * dt).max(self.lift_low);
+                    (next, next <= self.lift_low)
                 }
                 Lift::Waiting => (previous, self.lift_wait <= dt),
                 Lift::Raising => {
-                    let next = (previous + 140.0 * dt).min(144.0);
-                    (next, next >= 144.0)
+                    let next = (previous + LIFT_SPEED * dt).min(self.lift_high);
+                    (next, next >= self.lift_high)
                 }
                 Lift::Idle => (previous, false),
             };
@@ -311,14 +453,15 @@ impl SectorGame {
                     }
                 }
                 _ => {
-                    self.map.update_sector_height(6, Some(next as i16), None);
-                    if self.sector(self.x, self.z) == Some(6) {
+                    self.map
+                        .update_sector_height(self.lift_sector, Some(next as i16), None);
+                    if self.sector(self.x, self.z) == Some(self.lift_sector) {
                         self.y = next;
                     }
                     if done {
                         if self.lift == Lift::Lowering {
                             self.lift = Lift::Waiting;
-                            self.lift_wait = 3.0;
+                            self.lift_wait = LIFT_WAIT;
                         } else {
                             self.lift = Lift::Idle;
                         }
@@ -328,11 +471,15 @@ impl SectorGame {
         }
 
         if input.interact {
-            if self.near_special_line(32, 64.0) && !self.door_opening && self.ceiling < 155.5 {
+            if self.near_special_line(32, 64.0)
+                && !self.door_opening
+                && self.ceiling < self.door_high - 0.5
+            {
                 if self.key {
                     self.door_opening = true;
                     self.stats.switches += 1;
-                    self.cue(SoundEvent::Switch, [16.0, 3.0, 3.0]);
+                    let position = self.door_position;
+                    self.cue(SoundEvent::Switch, position);
                     self.say("Shutter opening.");
                 } else {
                     self.say("Shutter requires relay credential.");
@@ -342,17 +489,18 @@ impl SectorGame {
                 if self.key {
                     self.phase = Phase::Won;
                     self.stats.level_completions += 1;
-                    self.cue(SoundEvent::Exit, [21.0, 5.0, 18.0]);
+                    let position = self.exit_position;
+                    self.cue(SoundEvent::Exit, position);
                 } else {
                     self.say("Dispatch sealed: relay credential required.");
                 }
             }
         }
         if self.door_opening {
-            self.ceiling = (self.ceiling + 70.0 * dt).min(156.0);
+            self.ceiling = (self.ceiling + DOOR_SPEED * dt).min(self.door_high);
             self.map
-                .update_sector_height(4, None, Some(self.ceiling as i16));
-            if self.ceiling >= 156.0 {
+                .update_sector_height(self.door_sector, None, Some(self.ceiling as i16));
+            if self.ceiling >= self.door_high - 0.01 {
                 self.door_opening = false;
             }
         }
@@ -456,16 +604,25 @@ impl SectorGame {
             );
         }
 
-        // Crossing the internal trigger line northward recalls the lift when idle.
-        let crossed = self.prev_z < 224.0
-            && self.z >= 224.0
-            && (608.0..=736.0).contains(&self.x)
-            && self.sector(self.x, self.z) == Some(5);
-        self.prev_z = self.z;
+        // Crossing any imported special-88 trigger segment recalls the lift when idle.
+        let crossed = self.map.linedefs.iter().any(|line| {
+            if line.special != 88 {
+                return false;
+            }
+            let a = self.map.vertices[line.start];
+            let b = self.map.vertices[line.end];
+            segments_intersect(
+                (self.prev_x, self.prev_z),
+                (self.x, self.z),
+                (a.x as f32, a.y as f32),
+                (b.x as f32, b.y as f32),
+            )
+        });
         if crossed && self.lift == Lift::Idle {
             self.lift = Lift::Lowering;
             self.stats.switches += 1;
-            self.cue(SoundEvent::Lift, [21.0, 2.0, 8.0]);
+            let position = self.lift_trigger_position;
+            self.cue(SoundEvent::Lift, position);
         }
     }
 
@@ -569,5 +726,51 @@ impl SectorGame {
             put(actor.z.to_bits() as u64);
         }
         hash
+    }
+}
+
+fn segments_intersect(a: (f32, f32), b: (f32, f32), c: (f32, f32), d: (f32, f32)) -> bool {
+    let orient = |p: (f32, f32), q: (f32, f32), r: (f32, f32)| {
+        (q.0 - p.0) * (r.1 - p.1) - (q.1 - p.1) * (r.0 - p.0)
+    };
+    let o1 = orient(a, b, c);
+    let o2 = orient(a, b, d);
+    let o3 = orient(c, d, a);
+    let o4 = orient(c, d, b);
+    (o1 > 0.0) != (o2 > 0.0) && (o3 > 0.0) != (o4 > 0.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn moving_sector_setup_tracks_imported_tags_specials_and_geometry() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/relay_lock.pwad");
+        let archive = Archive::open(path).unwrap();
+        let map = SectorMap::from_archive(&archive, "MAP01").unwrap();
+        let game = SectorGame::from_fixture_pwad(path, "MAP01", 1).unwrap();
+        let lift_line = map.linedefs.iter().find(|line| line.special == 88).unwrap();
+        assert_eq!(map.sectors[game.lift_sector].tag, lift_line.tag);
+        assert_eq!(
+            game.lift_high,
+            map.sectors[game.lift_sector].floor_height as f32
+        );
+        assert_eq!(game.lift_low, 48.0);
+        assert!(game.lift_low < game.lift_high);
+        let door_line = map.linedefs.iter().find(|line| line.special == 32).unwrap();
+        let door_sectors: Vec<usize> = [door_line.right, door_line.left]
+            .into_iter()
+            .flatten()
+            .map(|side| map.sidedefs[side].sector)
+            .collect();
+        assert!(door_sectors.contains(&game.door_sector));
+        assert!(game.door_floor < game.door_high);
+        assert_eq!(game.door_position, special_line_position(&map, 32).unwrap());
+        assert_eq!(game.exit_position, special_line_position(&map, 11).unwrap());
+        assert_eq!(
+            game.lift_trigger_position,
+            special_line_position(&map, 88).unwrap()
+        );
     }
 }

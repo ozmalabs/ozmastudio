@@ -6,6 +6,7 @@ const HELP: &str = "Ozma Native — Rift Station and imported 3D levels
 
 USAGE: ozma-native [OPTIONS] [LEVEL]
        ozma-native archives FILE...
+       ozma-native assets-wad FILE
 
 OPTIONS:
   --sector-wad FILE MAP    Play an imported classic sector map (Relay Lock fixture)
@@ -45,6 +46,15 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("archives: {error}");
+                ExitCode::from(2)
+            }
+        };
+    }
+    if args.first().map(String::as_str) == Some("assets-wad") {
+        return match assets_wad_cli(&args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("assets-wad: {error}");
                 ExitCode::from(2)
             }
         };
@@ -153,6 +163,33 @@ fn main() -> ExitCode {
             ExitCode::from(1)
         }
     }
+}
+
+fn assets_wad_cli(paths: &[String]) -> Result<(), String> {
+    let path = paths.first().ok_or("supply one local WAD path")?;
+    if paths.len() != 1 {
+        return Err("supply exactly one local WAD path".into());
+    }
+    let archive = ozma_native::archive::Archive::open(path).map_err(|error| error.to_string())?;
+    let assets = ozma_native::doom_assets::DoomAssets::from_archive(&archive)
+        .map_err(|error| error.to_string())?;
+    let names: Vec<&str> = assets.texture_names().collect();
+    let sprites: Vec<&str> = assets.sprite_names().collect();
+    let sounds: Vec<&str> = assets.sound_names().collect();
+    println!(
+        "{}",
+        serde_json::json!({
+            "palettes": 14,
+            "patches": assets.patches().len(),
+            "textures": names.len(),
+            "texture_sample": names.iter().take(4).collect::<Vec<_>>(),
+            "sprites": sprites.len(),
+            "sprite_sample": sprites.iter().take(4).collect::<Vec<_>>(),
+            "sounds": sounds.len(),
+            "sound_sample": sounds.iter().take(4).collect::<Vec<_>>(),
+        })
+    );
+    Ok(())
 }
 
 fn archive_cli(paths: &[String]) -> Result<(), String> {
