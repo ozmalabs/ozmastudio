@@ -1,10 +1,16 @@
 # Studio graph experiences
 
+## Workspace files and dependency views
+
+Open a graph, select **Dependencies** for either layout and choose **Paths** on the primary view for arrowheads. The dependency layout starts with cycle-safe left-to-right ranks, then orders each column by average neighbor position to reduce crossings. Parallel links retain their identities and may overlap. Choose **Layers** to keep input order within ranks.
+
+**Export workspace** stores the preset, comparison layout and primary camera in `ozma.workspace/v1`. Pan is relative to the fitted scene. Open a graph before importing a workspace. The document excludes the graph, source URL, live key, search, selection, playback and local sound, tracking and rendering controls. Import interrupts camera tracking. Preset names, filters and rules are user-entered text; check them before sharing. For Ozagia or the file hosts use **Export preset** instead.
+
 ## Mark rules, rendering and camera tracking
 
 In **Mark rules**, enter an exact kind, state or both, then choose a color and a radius multiplier (0.5–2). For the bundled example try `sensor` / `ready`. The first matching rule overrides the palette. Add specific rules before general ones. Remove a rule with its row button. Up to 32 rules travel with **Export preset** as an optional `materials` array, for example `[{"kind":"worker","state":"running","scale":1.5,"color":"#81efcf"}]`. Older strict readers may reject presets containing this field. Both file hosts and SVG export apply the same rules. Rule values are included in exported files; avoid sensitive names.
 
-**GPU marks** requests WebGL2 on the primary view for node fills. Edges, labels, selection rings, interaction and comparison remain on Canvas. The renderer indicator shows fallback if the context is unavailable or a visible color uses a format other than `#RRGGBB`. **Follow changes** eases toward a visible change in live or forward replay, prioritizing state, activity, appearance and new links. Manual primary camera input cancels following. Reduced-motion preferences suppress automatic motion. These controls are local and off by default.
+**GPU graph** requests WebGL2 on the primary view for node fills and batched curves. Lines use 16 straight segments per curve and a single device pixel width. Labels, moving link cues, selection rings and comparison stay on Canvas. Node picking uses screen coordinates on the CPU. The renderer falls back to Canvas if the context is unavailable, colors require another format than `#RRGGBB`, or links exceed one million vertices. **Follow changes** eases toward a visible change in live or forward replay, prioritizing state, activity, appearance and new links. Manual primary camera input cancels following. Reduced-motion preferences suppress automatic motion. These controls are local and off by default.
 
 With Firefox and Playwright available, `STUDIO_TEST_GL=1 xvfb-run -a node tests/browser.mjs` additionally checks a rendered pixel and forced context loss. See the [graph systems review](../plans/graph-systems-research.md) for implementation alternatives and benchmark criteria.
 

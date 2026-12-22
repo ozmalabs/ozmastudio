@@ -27,6 +27,17 @@ This is a review of upstream documentation and repository metadata. No third-par
 
 ## Evaluation plan
 
+### First local measurement: G26–G27
+
+From `graph/` after building, with Playwright and Firefox available, run `STUDIO_TEST_GL=1 xvfb-run -a node bench.mjs --count 1000` and repeat with `10000`. The synthetic fixture has directed ring links, chords and parallel edges. Each renderer gets five warmups and 30 full redraws at 1100 × 700. These values measure JavaScript submission wall time in one Firefox/Xvfb software-rendered environment. They exclude layout, input handling and waiting for presentation.
+
+| Nodes / edges | Canvas median / p95 | WebGL2 graph + Canvas overlay median / p95 |
+| --- | --- | --- |
+| 1,000 / 1,215 | 33 / 36 ms | 9 / 13 ms |
+| 10,000 / 12,144 | 48 / 56 ms | 84 / 94 ms |
+
+Keep Canvas as the default. The hybrid path still rebuilds and uploads curve vertices on each draw. The Canvas star glow is disabled above 1,499 marks. These numbers do not establish hardware throughput or a universal crossover point. The broader comparison below remains open.
+
 1. Use identical admitted fixtures at 1k, 10k and 50k nodes, with sparse, dense and parallel links. Include disconnected nodes, repeated state changes and revocation. Keep generated load fixtures separate from operator data.
 2. Measure initial layout time, median and p95 frame time during pan/zoom, event-to-paint delay, selection latency, peak memory and downloaded bytes. Compare Canvas, hybrid WebGL2, and a pinned Sigma adapter. Separate hardware results from software rasterizers. Include a labels-off pass and a links-off pass to isolate costs.
 3. Require identical selected IDs, filters and edge counts. Exercise keyboard access, reduced motion, color fallback, context loss, offline startup and immediate clearing of both views on source loss. Reject any adapter that retains a previous scope or makes remote requests.

@@ -57,12 +57,28 @@
           Import preset
         </label>
       </section>
+      <section class="workspace" aria-labelledby="workspaceTitle">
+        <h2 id="workspaceTitle"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 9v11"/></svg>Workspace</h2>
+        <p id="workspaceHelp">Saves views and camera only. No graph data.</p>
+        <div class="workspace-actions">
+          <label class="file">
+            <input id="importWorkspace" type="file" accept=".json,application/json" aria-label="Import workspace" aria-describedby="workspaceHelp">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
+            Import
+          </label>
+          <button id="exportWorkspace" type="button" aria-label="Export workspace" aria-describedby="workspaceHelp">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+            Export
+          </button>
+        </div>
+      </section>
       <section>
         <h3>Composition</h3>
         <label for="layout">Layout</label>
         <select id="layout">
           <option value="orbit">Orbit</option><option value="layers">Layers</option>
           <option value="spatial">Spatial</option><option value="matrix">Matrix</option>
+          <option value="dependencies">Dependencies</option>
         </select>
         <label for="style">Style</label>
         <select id="style">
@@ -76,7 +92,7 @@
       </section>
       <section class="experience">
         <h3>Experience</h3>
-        <label><input id="gpuEnabled" type="checkbox" aria-describedby="renderer"> GPU marks</label>
+        <label><input id="gpuEnabled" type="checkbox" aria-describedby="renderer"> GPU graph</label>
         <span id="renderer" role="status"></span>
         <label><input id="follow" type="checkbox"> Follow changes</label>
         <details>
@@ -111,6 +127,7 @@
             <option value="">Single view</option>
             <option value="orbit">Orbit</option><option value="layers">Layers</option>
             <option value="spatial">Spatial</option><option value="matrix">Matrix</option>
+            <option value="dependencies">Dependencies</option>
           </select>
         </div>
         <button id="clear" class="quiet" title="Unload graph data">Clear</button>

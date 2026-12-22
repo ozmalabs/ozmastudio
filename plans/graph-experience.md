@@ -23,4 +23,6 @@ G20 adds opt-in loopback subscriptions to a private owner projection. G21 compos
 
 G22 adds optional WebGL2 node fills. G23 resolves ordered material rules. G24 joins both in the workspace and tests SVG interchange. G25 combines that work with G20 for opt-in camera tracking of observed changes. The [systems review](graph-systems-research.md) covers comparable applications, candidate libraries and performance evaluation.
 
+G26 checks a synthetic benchmark fixture. G27 batches GPU links and indexes screen-space picks. G28 reorders dependency columns. G29 exchanges the primary preset, camera and comparison layout as a workspace. The optional browser suite checks restoration and renders real WebGL pixels for both nodes and links. See [measurements](graph-systems-research.md#first-local-measurement-g26g27) before choosing a renderer.
+
 For a coordinated change: pass G4, commit Studio, import its distribution with `python3 scripts/studio_graphs.py --update --studio ../ozmastudio` from Ozagia, then run G6 and the browser checks before committing the consumer. The pin and bundled web assets roll back together.

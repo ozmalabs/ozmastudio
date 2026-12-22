@@ -5,6 +5,7 @@ export type Camera = { zoom: number; x: number; y: number };
 export type Paint = {
   /** Another rendering layer supplies the node fills. Keep labels, rings and links. */
   overlayOnly?: boolean;
+  linksPainted?: boolean;
   color: (node: Node) => string;
   linkColor?: (kind: string, destination: Node) => string;
   style: 'stars' | 'tiles' | 'paths';
@@ -39,6 +40,7 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, options: Paint): 
     const b = positions.get(to.node.id)!;
     const focus = selected === a.node.id || selected === b.node.id;
     if (focus) { near.add(a.node.id); near.add(b.node.id); }
+    if (!options.linksPainted) {
     c.globalAlpha = focus ? 1 : selected ? .09 : style === 'stars' ? .36 : .65;
     c.strokeStyle = focus ? '#efffff' : options.linkColor?.(edge.kind, b.node) ?? color(b.node);
     c.lineWidth = focus ? 1.8 : .85;
@@ -52,6 +54,7 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, options: Paint): 
       c.moveTo(b.x-sign*(b.r+6),b.y-3); c.lineTo(b.x-sign*b.r,b.y); c.lineTo(b.x-sign*(b.r+6),b.y+3);
     }
     c.stroke();
+    }
     if (pulse > 0 && newLinks?.has(JSON.stringify([edge.source, edge.target, edge.kind]))) {
       const t = 1 - Math.max(0, Math.min(1, pulse));
       const point = style === 'stars'

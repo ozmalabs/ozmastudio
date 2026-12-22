@@ -18,6 +18,8 @@ let preset = structuredClone(defaults);
 let frames=[], index=0, timer, animation, scene, positions=[], selected='', matches, drag;
 let camera={zoom:1,x:0,y:0}, orientation={yaw:0,pitch:0};
 export {camera};
+import {parseWorkspace,serializeWorkspace,pickIndex} from '../dist/index.js';
+let primaryPick,secondaryPick;
 let loadId=0, presetId=0, activeCues, audio;
 const sound=document.createElement('button');
 sound.type='button'; sound.textContent='Sound off'; sound.setAttribute('aria-pressed','false');
@@ -65,11 +67,12 @@ function draw(extra={}) {
   if(!scene) return;
   const options={color,camera,selected,highlight:matches,style:preset.experience.style,...extra};
   gpu.hidden=!el('gpuEnabled').checked;
-  const accelerated=!gpu.hidden && paintGpu(gpu,scene,options)!==null;
+  const accelerated=!gpu.hidden && paintGpu(gpu,scene,options,true)!==null;
   gpu.hidden=!accelerated;
-  const engine=accelerated?'WebGL2 marks':el('gpuEnabled').checked?'Canvas fallback':'Canvas';
+  const engine=accelerated?'WebGL2 graph':el('gpuEnabled').checked?'Canvas fallback':'Canvas';
   if(el('renderer').textContent!==engine)el('renderer').textContent=engine;
-  positions=paint(canvas,scene,{...options,overlayOnly:accelerated});
+  primaryPick=secondaryPick=undefined;
+  positions=paint(canvas,scene,{...options,overlayOnly:accelerated,linksPainted:accelerated});
   if(comparison) secondPositions=paint(secondary,comparison.secondary,{color,camera:{zoom:1,x:0,y:0},selected,highlight:matches,style:secondStyle,...extra});
 }
 function inspect() {
@@ -90,11 +93,12 @@ function inspect() {
   if(list.length>100) records.append(`Showing 100 of ${list.length}. Narrow the search.`);
 }
 function render() {
+  primaryPick=secondaryPick=undefined;
   cancelAnimationFrame(animation);
   const snapshot=frames[index]?.snapshot;
   const other=el('compare').value;
   const options={width:other?760:1100,height:720};
-  secondStyle=other==='matrix'?'tiles':other==='layers'?'paths':'stars';
+  secondStyle=other==='matrix'?'tiles':['layers','dependencies'].includes(other)?'paths':'stars';
   comparison=snapshot && other ? compareViews(snapshot,preset.experience,{...preset.experience,layout:other,style:secondStyle},options,orientation):undefined;
   scene=comparison?.primary ?? (snapshot?compose(snapshot.graph,preset.experience,options,orientation):undefined);
   overrides=new Map();
@@ -230,7 +234,8 @@ el('connect').onclick=()=>{
 el('compare').onchange=()=>{fit();render();};
 secondary.onclick=e=>{
   const box=secondary.getBoundingClientRect();
-  selected=secondPositions.findLast(m=>Math.hypot(m.x+box.left-e.clientX,m.y+box.top-e.clientY)<=Math.max(9,m.r))?.node.id??'';
+  secondaryPick??=pickIndex(secondPositions,secondStyle==='tiles');
+  selected=secondaryPick(e.clientX-box.left,e.clientY-box.top)?.node.id??'';
   inspect();draw();
 };
 async function open(read,label) {
@@ -254,6 +259,33 @@ function download(name,type,text) {
   const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([text],{type}));a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
+function fittedSize(){
+  const {width,height}=canvas.getBoundingClientRect();
+  const scale=Math.min(width/scene.width,height/scene.height);
+  return {w:scene.width*scale,h:scene.height*scale};
+}
+el('exportWorkspace').onclick=()=>{
+  try{
+    const {w,h}=scene?fittedSize():{w:1,h:1};
+    const text=serializeWorkspace({schema:'ozma.workspace/v1',preset,comparison:el('compare').value||null,
+      camera:{zoom:camera.zoom,panX:camera.x/w,panY:camera.y/h,yaw:orientation.yaw%(2*Math.PI),pitch:orientation.pitch}});
+    download('workspace.json','application/json',text);
+  }catch{status('Check the preset name and fit the camera before exporting.');}
+};
+fileHandler('importWorkspace',async file=>{
+  const id=++presetId;
+  try{
+    if(file.size>1200*1024)throw Error();
+    const next=parseWorkspace(await file.text());
+    if(id!==presetId)return;
+    if(!scene){status('Open a graph before restoring a workspace.');return;}
+    interrupt();drag=undefined;el('compare').value=next.comparison??'';
+    setPreset(next.preset);
+    const {w,h}=fittedSize(),c=next.camera;
+    camera={zoom:c.zoom,x:c.panX*w,y:c.panY*h};orientation={yaw:c.yaw,pitch:c.pitch};
+    render();status('Workspace restored.');
+  }catch{if(id===presetId)status('Invalid workspace. Previous view retained.');}
+});
 el('exportPreset').onclick=()=>{
   try{download('experience.json','application/json',serializePreset(preset));}
   catch{status('Check the preset name and colors before saving.');}
@@ -289,7 +321,8 @@ canvas.onpointercancel=()=>drag=undefined;
 canvas.onpointerup=e=>{
   if(drag && Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<5){
     const box=canvas.getBoundingClientRect();
-    selected=positions.findLast(m=>Math.hypot(m.x+box.left-e.clientX,m.y+box.top-e.clientY)<=Math.max(9,m.r))?.node.id??'';
+    primaryPick??=pickIndex(positions,preset.experience.style==='tiles');
+    selected=primaryPick(e.clientX-box.left,e.clientY-box.top)?.node.id??'';
     inspect();draw();
   }
   drag=undefined;

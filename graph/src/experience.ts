@@ -1,25 +1,26 @@
 import { orbit, layers, matrix } from './layout.js';
 import { spatial } from './spatial.js';
+import { dependencies } from './dependencies.js';
 import type { Graph, Node, Options, Scene } from './model.js';
 import { validate } from './model.js';
 
 /** Portable, serializable instructions for composing a graph view. */
 export type Experience = {
   schema: 'ozma.experience/v1';
-  layout: 'orbit' | 'layers' | 'matrix' | 'spatial';
+  layout: 'orbit' | 'layers' | 'matrix' | 'spatial' | 'dependencies';
   nodeKinds?: string[];
   style: 'stars' | 'tiles' | 'paths';
   grouping?: 'group' | 'kind' | 'state' | 'none';
   palette?: Record<string, string>;
 };
 
-const layouts = { orbit, layers, matrix, spatial } as const;
+const layouts = { orbit, layers, matrix, spatial, dependencies } as const;
 const styles = new Set(['stars', 'tiles', 'paths']);
 const groupings = new Set(['group', 'kind', 'state', 'none']);
 
 function check(experience: Experience): void {
   if (!experience || typeof experience !== 'object' || experience.schema !== 'ozma.experience/v1') throw new Error('Unsupported experience schema');
-  if (!Object.hasOwn(layouts, experience.layout)) throw new Error(`Unsupported experience layout: ${experience.layout}`);
+  if (typeof experience.layout !== 'string' || !Object.hasOwn(layouts, experience.layout)) throw new Error('Unsupported experience layout');
   if (Object.keys(experience).some(key => !['schema','layout','nodeKinds','style','grouping','palette'].includes(key))) throw new Error('Unsupported experience field');
   if (!styles.has(experience.style)) throw new Error(`Unsupported experience style: ${experience.style}`);
   if (experience.grouping !== undefined && !groupings.has(experience.grouping)) throw new Error(`Unsupported experience grouping: ${experience.grouping}`);
