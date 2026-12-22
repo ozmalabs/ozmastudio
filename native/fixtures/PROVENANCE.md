@@ -1,7 +1,7 @@
 # Original format fixture provenance
 
 All fixture files in this directory were generated from constants and format layouts in
-`generate_fixtures.py` (catalogue seeds) and `generate_level_fixtures.py` (original Ozma Native play-test fixtures). They contain no third-party game assets,
+`generate_fixtures.py` (catalogue seeds) and `generate_level_fixtures.py` (original Ozma Native play-test fixtures); `traces/` holds fixed input recordings produced by `../examples/record_route_traces.rs`. They contain no third-party game assets,
 maps, names, sounds, artwork or code. The author dedicates these fixture bytes
 and generator to the public domain under **CC0 1.0 Universal**
 (https://creativecommons.org/publicdomain/zero/1.0/), to the extent permitted by law.
@@ -15,6 +15,7 @@ python3 generate_level_fixtures.py
 python3 generate_level_fixtures.py --check
 sha256sum -c SHA256SUMS
 sha256sum -c LEVEL_SHA256SUMS
+sha256sum -c TRACE_SHA256SUMS
 ```
 
 | File | SHA-256 | Authored content | Permitted use / limitation |
@@ -25,6 +26,8 @@ sha256sum -c LEVEL_SHA256SUMS
 | `parallax.bsp` | `77775d52f298d7efd7b6729a5150e1a65d0e05d8e641e245488f458c70b65f30` | Original CC0 BSP29 geometry from `../LEVEL_DESIGN.md`: sealed room, ramp, gallery, high return deck, moving shuttle model `*1`, two item entities, trigger volumes and change-level entity, original planes, standard BSP29 24-byte node/20-byte face/8-byte clipnode records, one root node, two leaves, PVS RLE row, three clipnodes (one per hull), per-face grayscale style-0 lightmaps, marksurfaces and model roots. | Ozma Native BSP-game fixture only. WAD2 textures are supplied separately/in PAK; geometry/visibility/hulls/lightmaps are simplified but structurally loaded; not a complete Quake-engine map. |
 | `parallax.pak` | `3d476c0a5b51d37115b6b5096bc607c5cec84c7323732a794ac4db3423930d67` | Original PACK wrapper containing the identical `parallax.bsp` at `maps/parallax.bsp`, original `gfx/palette.lmp` and original WAD2 texture archive at `textures/parallax.wad2`. | Packaged-vs-loose/parity fixture; no third-party content. |
 | `parallax.wad2` | `cc42d8a1085068bfc998e379863b8c02ec2830f69d6bab55c132153990cf0259` | Original uncompressed Quake WAD2 with one `OZAWALL0` 16×16 miptex and four embedded mip levels using the original procedural palette indices. | Loaded as loose WAD2 and nested PAK entry; no third-party content. |
+| `traces/relay_lock_route.trace` | `c5a256a27f5fa7837bdee557af737886e79d62a5981af1ad76980ff72ff7615f` | Original CC0 1422-tick 60 Hz fixed input recording from the Relay Lock spawn through keyed shutter, combat, lift and Dispatch exit, produced by `cargo run --offline --example record_route_traces`. | Replayed headlessly without live view feedback by `tests/sector_game.rs`; Ozma Native original-rules trace only. |
+| `traces/parallax_route.trace` | `099c0c676886df5efe378c8634e645d1cf0c9165237e0d059dcab775208a883e` | Original CC0 853-tick 60 Hz fixed input recording from the Parallax spawn through ramp, pickups, shuttle and return-deck exit, produced by `cargo run --offline --example record_route_traces`. | Replayed headlessly without live view feedback by `tests/bsp_game.rs`; Ozma Native original-rules trace only. |
 
 The bridge-room game world is originally authored in `../src/game.rs` and its
 visual direction in `../DESIGN.md`; no external game content is included there.

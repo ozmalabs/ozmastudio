@@ -1,3 +1,5 @@
+mod common;
+
 use ozma_native::{
     sector_game::SectorGame,
     types::{FrameView, Phase, PlayerInput},
@@ -8,6 +10,11 @@ use std::path::PathBuf;
 const DT: f32 = 1.0 / 60.0;
 fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/relay_lock.pwad")
+}
+fn trace(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("fixtures/traces")
+        .join(name)
 }
 fn wrap(angle: f32) -> f32 {
     (angle + PI).rem_euclid(2.0 * PI) - PI
@@ -206,46 +213,31 @@ fn invalid_delta_does_not_advance() {
 }
 
 #[test]
-fn complete_relay_lock_route_with_keyed_door_lift_and_exit() {
-    let mut g = new_game(41);
-    open_shutter_and_reach_bay(&mut g);
-    // Cross the internal trigger line northward to call the lift down.
-    walk_to(&mut g, 21.0, 7.6, 500);
-    assert!(g.view().lift_active, "lift trigger crossed");
-    for _ in 0..70 {
-        g.step(PlayerInput::default(), DT);
+fn recorded_relay_lock_trace_completes_route_and_replays_identically() {
+    let trace = common::load_trace(&trace("relay_lock_route.trace"));
+    let mut first = new_game(41);
+    let mut second = new_game(41);
+    // Replay a fixed spawn-to-exit input recording headlessly; no live view
+    // feedback drives inputs. Both fresh sessions must stay hash-identical.
+    for input in &trace.inputs {
+        first.step(*input, trace.dt);
+        second.step(*input, trace.dt);
+        let a = first.stats();
+        let b = second.stats();
+        assert_eq!(a.sim_ticks, b.sim_ticks);
+        assert_eq!(a.checkpoint_hash, b.checkpoint_hash);
     }
-    // Walk onto the lowered lift platform and wait for the hold and rise.
-    walk_to(&mut g, 21.0, 10.0, 400);
-    let mut reached = false;
-    for _ in 0..450 {
-        g.step(PlayerInput::default(), DT);
-        if g.view().camera.position[1] >= 5.90 {
-            reached = true;
-            break;
-        }
-    }
-    assert!(
-        reached,
-        "lift carried rider to floor 144: {:?}",
-        g.view().camera.position
-    );
-    // Clear the dispatch guard from the lift top and enter Dispatch.
-    assert!(shoot_nearest(&mut g));
-    walk_to(&mut g, 21.0, 16.5, 700);
-    let before = g.phase();
-    assert_eq!(before, Phase::Playing);
-    g.step(
-        PlayerInput {
-            interact: true,
-            ..Default::default()
-        },
-        DT,
-    );
-    assert_eq!(g.phase(), Phase::Won);
-    assert_eq!(g.stats().level_completions, 1);
-    assert_eq!(g.stats().switches, 2, "door and lift triggers");
-    assert!(g.view().health > 0);
+    let stats = first.stats();
+    assert_eq!(first.phase(), Phase::Won);
+    assert_eq!(stats.level_completions, 1);
+    assert_eq!(stats.switches, 2, "door and lift triggers");
+    assert_eq!(stats.pickups, 3, "mint, cells and credential");
+    assert_eq!(stats.kills, 2, "both sentries cleared");
+    assert!(first.view().health > 0);
+    assert_eq!(stats.sim_ticks, trace.inputs.len() as u64);
+    assert_eq!(stats.checkpoint_hash, second.stats().checkpoint_hash);
+    assert_eq!(first.view().camera.position, second.view().camera.position);
+    assert_eq!(first.view().health, second.view().health);
 }
 
 #[test]

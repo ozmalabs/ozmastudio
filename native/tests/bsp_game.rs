@@ -1,3 +1,5 @@
+mod common;
+
 use ozma_native::bsp_game::BspGame;
 use ozma_native::types::{Phase, PlayerInput};
 use std::path::PathBuf;
@@ -7,6 +9,9 @@ fn fixtures(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures")
         .join(name)
+}
+fn trace(name: &str) -> PathBuf {
+    fixtures("traces").join(name)
 }
 fn wrap(angle: f32) -> f32 {
     let pi = std::f32::consts::PI;
@@ -115,36 +120,31 @@ fn reset_restores_identical_checkpoint() {
 }
 
 #[test]
-fn complete_parallax_route_rides_shuttle_and_exits_once() {
-    let mut game = BspGame::from_file(fixtures("parallax.bsp"), 23).unwrap();
-    reach_gallery(&mut game);
-    let before_y = game.view().camera.position[1];
-    walk_to(&mut game, 19.0, 18.0, 500);
-    assert!(
-        game.view().lift_active,
-        "trigger_multiple activated rising shuttle"
-    );
-    let mut top = false;
-    for _ in 0..420 {
-        game.step(PlayerInput::default(), DT);
-        if game.view().camera.position[1] >= 9.45 {
-            top = true;
-            break;
-        }
+fn recorded_parallax_trace_completes_route_and_replays_identically() {
+    let trace = common::load_trace(&trace("parallax_route.trace"));
+    let mut first = BspGame::from_file(fixtures("parallax.bsp"), 23).unwrap();
+    let mut second = BspGame::from_file(fixtures("parallax.bsp"), 23).unwrap();
+    // Replay a fixed spawn-to-exit input recording headlessly; inputs never
+    // observe live view state. Both fresh sessions must stay hash-identical.
+    for input in &trace.inputs {
+        first.step(*input, trace.dt);
+        second.step(*input, trace.dt);
+        let a = first.stats();
+        let b = second.stats();
+        assert_eq!(a.sim_ticks, b.sim_ticks);
+        assert_eq!(a.checkpoint_hash, b.checkpoint_hash);
     }
-    assert!(
-        top,
-        "shuttle reached top at 8m: {:?}",
-        game.view().camera.position
-    );
-    assert!(game.view().camera.position[1] >= before_y + 3.9);
-    // Walk south over the return deck into the change-level trigger.
-    walk_to(&mut game, 19.0, 7.2, 900);
-    assert_eq!(game.phase(), Phase::Won);
-    assert_eq!(game.stats().level_completions, 1);
-    // Stepping after completion does not repeat the transition.
-    game.step(PlayerInput::default(), DT);
-    assert_eq!(game.stats().level_completions, 1);
+    let stats = first.stats();
+    assert_eq!(first.phase(), Phase::Won);
+    assert_eq!(stats.level_completions, 1);
+    assert_eq!(stats.switches, 1, "shuttle trigger");
+    assert_eq!(stats.pickups, 2, "mint and amber pickups");
+    assert_eq!(stats.sim_ticks, trace.inputs.len() as u64);
+    assert_eq!(stats.checkpoint_hash, second.stats().checkpoint_hash);
+    assert_eq!(first.view().camera.position, second.view().camera.position);
+    // Post-exit steps are inert and do not repeat the transition.
+    first.step(PlayerInput::default(), DT);
+    assert_eq!(first.stats().level_completions, 1);
 }
 
 #[test]
