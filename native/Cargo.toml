@@ -1,0 +1,26 @@
+[package]
+name = "ozma-native"
+version = "0.1.0"
+edition = "2021"
+description = "Native 3D Studio runtime and original first-person experience"
+license = "MIT"
+
+[lib]
+name = "ozma_native"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ozma-native"
+path = "src/main.rs"
+
+[dependencies]
+bytemuck = { version = "1.25", features = ["derive"] }
+cpal = "0.15.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wgpu = "24.0.5"
+winit = "0.30.13"
+
+[profile.release]
+opt-level = 2
+debug = false

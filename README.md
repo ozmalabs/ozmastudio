@@ -2,6 +2,8 @@
 
 **Studio design study · [Executable graph experience pilot](graph/README.md) · [Graph delivery DAG](plans/graph-experience.md)**
 
+[Native 3D shooter and classic level interoperability plan](plans/native-shooter.md) — proposed runtime, SDK extensions, import profiles and verification gates. The first original native slice lives in [`native/`](native/README.md); [audit and verified scope](plans/native-shooter-status.md) record what remains open.
+
 Try the standalone **Graph workspace** with Node 20+ and npm: `npm --prefix graph ci --ignore-scripts`, then `npm --prefix graph run studio`. Open the printed loopback URL. The workspace starts with the labeled Observatory example and can open local snapshots, recordings and JSONL captures.
 
 Ozma Studio exists primarily to **test the completeness and integration of the

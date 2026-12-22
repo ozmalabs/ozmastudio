@@ -1,5 +1,11 @@
 # Studio graph experiences
 
+## Rift Station — native desktop game
+
+Run `python3 graph/desktop.py --rift` from the Studio repository with Python 3 and Tk on a desktop. The optional Linux `aplay` utility plays synthesized sounds. No game binaries, external levels, network or browser are required. The simulation runs in the Studio process and the map uses Studio's graph admission and line-of-sight edges.
+
+Find three cyan cells and reach the green lift. WASD moves, left/right arrows turn, Shift sprints, E opens nearby amber doors, Space or left click fires. Hold M to inspect the map. P pauses, R restarts and Escape closes the window.
+
 ## Paired endurance checks
 
 Use adjacent `ozmastudio/` and `ozagia/` checkouts on Linux with a running systemd user manager, Node 22, and Ozagia installed in `ozagia/.venv` with Python 3.11+. From the Studio repository root:

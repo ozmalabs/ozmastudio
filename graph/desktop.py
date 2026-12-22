@@ -143,10 +143,18 @@ class Desktop:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('snapshot')
+    parser.add_argument('snapshot', nargs='?')
+    parser.add_argument('--rift', action='store_true', help='play Rift Station inside the native Studio host')
     parser.add_argument('--watch', action='store_true')
     parser.add_argument('--smoke', action='store_true', help='open and close a native window (for display-server smoke tests)')
     args = parser.parse_args(argv)
+    if args.rift:
+        if args.snapshot or args.watch:
+            parser.error('Rift Station runs in its own local world')
+        from rift import play
+        return play(args.smoke)
+    if not args.snapshot:
+        parser.error('supply a snapshot or --rift')
     try:
         snapshot = terminal.read_snapshot(args.snapshot, args.watch)
     except Exception as exc:
