@@ -94,7 +94,14 @@
         <h3>Experience</h3>
         <label><input id="gpuEnabled" type="checkbox" aria-describedby="renderer"> GPU graph</label>
         <span id="renderer" role="status"></span>
+        <label><input id="depth" type="checkbox"> 3D stage</label>
         <label><input id="follow" type="checkbox"> Follow changes</label>
+        <label><input id="flows" type="checkbox" aria-describedby="flowHelp"> Activity flows</label>
+        <p id="flowHelp">Flows show observed changes, not throughput.</p>
+        <button id="present" type="button" title="Open display in a separate window" aria-description="Opens a separate window">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5H4v15h15v-6M13 3h8v8M21 3 10 14"/></svg>
+          Open display
+        </button>
         <details>
           <summary>Mark rules</summary>
           <p id="ruleHelp">The first matching rule wins. Enter exact values or leave a field blank to match any value.</p>
@@ -107,6 +114,17 @@
           </div>
           <button id="addRule" type="button">Add rule</button>
         </details>
+      </section>
+      <section id="tour" aria-labelledby="tourTitle">
+        <div class="heading">
+          <h2 id="tourTitle"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>Sequence</h2>
+          <span id="shotCount" role="status">0 cameras</span>
+        </div>
+        <label for="seconds">Seconds</label>
+        <input id="seconds" type="number" min="0.5" max="30" value="3" step="0.5">
+        <button id="captureShot" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Add camera</button>
+        <button id="playTour" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></svg>Play sequence</button>
+        <button id="clearTour" class="quiet" type="button">Clear sequence</button>
       </section>
       <section>
         <h3>State colors</h3>
@@ -135,6 +153,7 @@
       <div id="viewport">
         <canvas id="gpu" aria-hidden="true" hidden></canvas>
         <canvas id="canvas" aria-label="Graph visualization" aria-describedby="stats">Explore graph data in Records.</canvas>
+        <canvas id="world" aria-hidden="true" hidden></canvas>
         <canvas id="secondary" aria-label="Comparison visualization" aria-describedby="secondaryLabel shared">Explore graph data in Records.</canvas>
         <span class="view-label" id="primaryLabel">Primary</span>
         <span class="view-label" id="secondaryLabel">Comparison</span>

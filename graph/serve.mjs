@@ -10,6 +10,7 @@ export async function workspaceServer({livePath,intervalMs}={}) {
   const feed=livePath ? createFeed(livePath,{intervalMs}) : null;
   const key=feed ? randomBytes(32).toString('hex') : '';
   const paths = new Set(['/studio/index.html','/studio/studio.css','/studio/studio.mjs','/examples/observatory.json']);
+  paths.add('/studio/display.mjs');paths.add('/studio/display.css');
   for (const name of await readdir(new URL('./dist/', import.meta.url))) {
     if (/^[a-zA-Z0-9_-]+\.js$/.test(name)) paths.add(`/dist/${name}`);
   }

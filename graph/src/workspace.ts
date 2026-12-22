@@ -1,12 +1,14 @@
 import { parsePreset, serializePreset, type Preset } from './preset.js';
 import type { Experience } from './experience.js';
 import { compose } from './experience.js';
+import { parseShots, type Shot } from './choreography.js';
 
 /** Pan offsets use fractions of the fitted scene, independent of screen size. */
 export type Workspace = {
   schema: 'ozma.workspace/v1';
   preset: Preset;
   comparison: Experience['layout'] | null;
+  shots?: Shot[];
   camera: { zoom:number; panX:number; panY:number; yaw:number; pitch:number };
 };
 
@@ -20,7 +22,9 @@ function exact(value:unknown, keys:string[]):void {
 export function parseWorkspace(text:string):Workspace {
   if (typeof text!=='string' || text.length>300*1024) throw new Error('Invalid workspace size');
   const value=JSON.parse(text) as Workspace;
-  exact(value,['schema','preset','comparison','camera']);
+  const hasShots=value!=null && Object.hasOwn(value,'shots');
+  exact(value,['schema','preset','comparison','camera',...(hasShots?['shots']:[])]);
+  if(hasShots)value.shots=parseShots(value.shots);
   if (value.schema!=='ozma.workspace/v1') throw new Error('Unsupported workspace schema');
   value.preset=parsePreset(JSON.stringify(value.preset));
   if (value.comparison!==null) compose({nodes:[],edges:[]},

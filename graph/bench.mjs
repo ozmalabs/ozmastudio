@@ -32,21 +32,22 @@ export async function runBenchmark(count,{iterations=30}={}) {
     const page=await browser.newPage({viewport:{width:1200,height:800}});
     await page.goto(`http://127.0.0.1:${app.address().port}/studio/index.html`);
     const result=await page.evaluate(async({snapshot,iterations})=>{
-      const {orbit,paint,paintGpu}=await import('/dist/index.js');
+      const {orbit,paint,paintGpu,gpuStats}=await import('/dist/index.js');
       const make=()=>{const c=document.createElement('canvas');c.style.cssText='width:1100px;height:700px;position:absolute;top:0;left:0';document.body.append(c);return c;};
       const canvas=make(),gpu=make();
       const scene=orbit(snapshot.graph,{width:1100,height:700});
       const options={camera:{zoom:1,x:0,y:0},style:'stars',color:()=> '#81efcf'};
       const measure=fn=>{const samples=[];for(let i=0;i<iterations+5;i++){const start=performance.now();fn();const elapsed=performance.now()-start;if(i>=5)samples.push(elapsed);}samples.sort((a,b)=>a-b);return {medianMs:samples[Math.floor((samples.length-1)*.5)],p95Ms:samples[Math.ceil(samples.length*.95)-1]};};
       const canvasTime=measure(()=>paint(canvas,scene,options));
-      const first=paintGpu(gpu,scene,options,true);
+      const first=paintGpu(gpu,scene,options,true,1);
       if(first===null)return {canvas:canvasTime,hybrid:null,visibleMarks:scene.marks.length,hybridReason:'WebGL2 paintGpu unavailable; Canvas fallback used'};
-      const hybrid=measure(()=>{if(!paintGpu(gpu,scene,options,true))throw Error('WebGL context lost');paint(canvas,scene,{...options,overlayOnly:true,linksPainted:true});});
-      return {canvas:canvasTime,hybrid,visibleMarks:first.length,hybridReason:null};
+      const initial=gpuStats(gpu);
+      const hybrid=measure(()=>{if(!paintGpu(gpu,scene,options,true,1))throw Error('WebGL context lost');paint(canvas,scene,{...options,overlayOnly:true,linksPainted:true});});
+      return {canvas:canvasTime,hybrid,visibleMarks:first.length,hybridReason:null,redrawBytes:gpuStats(gpu).bytes-initial.bytes};
     },{snapshot,iterations});
     report.counts={nodes:snapshot.graph.nodes.length,edges:snapshot.graph.edges.length,visibleMarks:result.visibleMarks};
     report.renderers.canvas={status:'available',fullRedrawCpuSubmission:result.canvas};
-    report.renderers.hybrid=result.hybrid?{status:'available',fullRedrawCpuSubmission:result.hybrid,composition:'paintGpu + Canvas overlayOnly'}:{status:'unavailable',reason:result.hybridReason};
+    report.renderers.hybrid=result.hybrid?{status:'available',fullRedrawCpuSubmission:result.hybrid,redrawBytes:result.redrawBytes,composition:'retained paintGpu + Canvas overlayOnly'}:{status:'unavailable',reason:result.hybridReason};
     report.browser={name:'Firefox',mode:headed?'headed (STUDIO_TEST_GL=1)':'headless'};
   } catch(error) {
     report.reason=`Browser benchmark unavailable: ${error?.message??String(error)}`;

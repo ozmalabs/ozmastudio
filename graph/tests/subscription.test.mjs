@@ -30,12 +30,12 @@ test('private endpoint sends an initial frame to every client and fences scope c
       return message;
     };
   }
-  const first=await reader();assert.match(await first(),/^event: snapshot/);
-  const second=await reader();assert.match(await second(),/^event: snapshot/);
+  const first=await reader();assert.match(await first(),/^event: snapshot/m);
+  const second=await reader();assert.match(await second(),/^event: snapshot/m);
   await utimes(file,1,1);
   for(const client of [first,second])assert.equal(await client(),'event: clear\ndata: {}');
   await utimes(file,new Date(),new Date());
-  for(const client of [first,second])assert.match(await client(),/^event: snapshot/);
+  for(const client of [first,second])assert.match(await client(),/^event: snapshot/m);
   snapshot.aperture.scope='another';snapshot.revision++;
   await writeFile(file,JSON.stringify(snapshot));
   for(const client of [first,second])assert.equal(await client(),'event: clear\ndata: {}');

@@ -158,8 +158,10 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
   cursor: pointer;
 }
 .experience input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; }
-#renderer, #ruleHelp { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-#renderer:not(:empty) { display: block; margin: -3px 0 5px 25px; }
+#renderer, #ruleHelp, #flowHelp, #shotCount { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+#renderer:not(:empty), #flowHelp { display: block; margin: -3px 0 5px 25px; }
+#present { width: 100%; margin-top: 6px; }
+#present svg { color: var(--violet); }
 .experience details { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
 .experience summary { font-weight: 550; font-size: 13px; }
 .experience summary::after {
@@ -181,6 +183,19 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
 .rule-fields input, #addRule { width: 100%; }
 .rule-fields input { display: block; margin-top: 5px; height: 37px; padding-inline: 7px; }
 #ruleColor { padding: 4px; }
+
+#tour {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px;
+  gap: 8px;
+  align-items: center;
+}
+#tour .heading, #tour button { grid-column: 1 / -1; }
+#tour .heading { margin-bottom: 4px; }
+#tour label { margin: 0; }
+#shotCount { text-align: right; font-variant-numeric: tabular-nums; }
+#playTour { color: var(--mint); }
+#clearTour:enabled:hover { color: #ffb5b5; }
 
 .stage {
   display: grid;
@@ -218,8 +233,8 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
 }
 #viewport:not(.comparing) :is(#secondary, .view-label), .view-label:empty { display: none; }
 #viewport.comparing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#gpu, #canvas, #primaryLabel { grid-area: 1 / 1; }
-#gpu { pointer-events: none; background: transparent; }
+#gpu, #canvas, #world, #primaryLabel { grid-area: 1 / 1; }
+#gpu, #world { pointer-events: none; background: transparent; }
 #secondary, #secondaryLabel { grid-area: 1 / 2; }
 #viewport.comparing::after {
   content: '';
@@ -319,6 +334,8 @@ footer { border-top: 1px solid var(--line); padding: 9px var(--pad); background:
   #secondary, #secondaryLabel { grid-area: 2 / 1; }
   #viewport.comparing::after { inset: 50% 0 auto; width: auto; height: 1px; }
   .editor { max-height: none; border-top: 1px solid var(--line); }
+  #tour { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #tour :is(#captureShot, #playTour) { grid-column: auto; padding-inline: 4px; gap: 4px; }
   .browser { grid-template: 340px auto / minmax(0, 1fr); }
   .details { min-height: 160px; max-height: 55dvh; border: 0; border-top: 1px solid var(--line); }
   .transport { gap: 10px; }

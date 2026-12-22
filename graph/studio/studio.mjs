@@ -4,7 +4,7 @@ import {applyMaterials, parseMaterials, paintGpu, releaseGpu, focusEvent, target
 const el = id => document.getElementById(id);
 const canvas = el('canvas');
 const gpu = el('gpu');
-let overrides=new Map();
+let overrides=new Map(),paintVersion=0;
 const secondary = el('secondary');
 const liveKey = /^#live=([a-f0-9]{64})$/.exec(location.hash)?.[1];
 if(liveKey) history.replaceState(null,'',location.pathname);
@@ -19,12 +19,17 @@ let frames=[], index=0, timer, animation, scene, positions=[], selected='', matc
 let camera={zoom:1,x:0,y:0}, orientation={yaw:0,pitch:0};
 export {camera};
 import {parseWorkspace,serializeWorkspace,pickIndex} from '../dist/index.js';
+import {paintWorld,releaseWorld,observedFlows,parseShots,shotAt} from '../dist/index.js';
+import {presentation} from './display.mjs';
 let primaryPick,secondaryPick;
 let loadId=0, presetId=0, activeCues, audio;
 const sound=document.createElement('button');
 sound.type='button'; sound.textContent='Sound off'; sound.setAttribute('aria-pressed','false');
 el('play').after(sound);
 const status = text => {el('status').textContent=text;};
+const world=el('world');
+const mirror=presentation(el('present'),()=>{if(scene)draw();else mirror([],'No source');},status);
+let shots=[],tourFrame,liveGap=false;
 
 function silence() {
   activeCues?.disconnect(); activeCues=undefined;
@@ -66,14 +71,22 @@ function color(node) {
 function draw(extra={}) {
   if(!scene) return;
   const options={color,camera,selected,highlight:matches,style:preset.experience.style,...extra};
-  gpu.hidden=!el('gpuEnabled').checked;
-  const accelerated=!gpu.hidden && paintGpu(gpu,scene,options,true)!==null;
+  world.hidden=!el('depth').checked;
+  const depthMarks=world.hidden?null:paintWorld(world,scene,options,orientation);
+  world.hidden=!depthMarks;
+  gpu.hidden=!!depthMarks || !el('gpuEnabled').checked;
+  const accelerated=!gpu.hidden && paintGpu(gpu,scene,options,true,paintVersion)!==null;
   gpu.hidden=!accelerated;
-  const engine=accelerated?'WebGL2 graph':el('gpuEnabled').checked?'Canvas fallback':'Canvas';
+  const engine=depthMarks?'WebGL2 3D':accelerated?'WebGL2 graph':el('gpuEnabled').checked || el('depth').checked?'Canvas fallback':'Canvas';
   if(el('renderer').textContent!==engine)el('renderer').textContent=engine;
   primaryPick=secondaryPick=undefined;
-  positions=paint(canvas,scene,{...options,overlayOnly:accelerated,linksPainted:accelerated});
+  if(depthMarks){
+    positions=depthMarks;
+    const ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
+  }else positions=paint(canvas,scene,{...options,overlayOnly:accelerated,linksPainted:accelerated});
   if(comparison) secondPositions=paint(secondary,comparison.secondary,{color,camera:{zoom:1,x:0,y:0},selected,highlight:matches,style:secondStyle,...extra});
+  mirror(comparison?[secondary]:depthMarks?[world]:accelerated?[gpu,canvas]:[canvas],
+    `${el('source').textContent} · ${comparison?el('compare').value:depthMarks?'3D':preset.experience.layout} · ${el('stats').textContent}`);
 }
 function inspect() {
   const node=scene?.marks.find(m=>m.node.id===selected)?.node;
@@ -122,6 +135,7 @@ function render() {
   el('exportSvg').disabled=!scene;
   inspect();
   if(scene) draw(); else {
+    mirror([],'No source');world.hidden=true;releaseWorld(world);world.width=1;
     gpu.hidden=true;releaseGpu(gpu);gpu.width=1;el('renderer').textContent='';
     positions=[];canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
   }
@@ -138,8 +152,8 @@ function animate(before,after) {
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const changed=new Set(transitions(before,after).map(e=>e.id));
   if(!changed.size) return;
-  const links=newLinks(before,after), start=performance.now();
-  const id=el('follow').checked && !drag && focusEvent(before,after,scene);
+  const links=el('flows').checked?observedFlows(before,after,scene):newLinks(before,after), start=performance.now();
+  const id=el('follow').checked && world.hidden && !tourFrame && !drag && focusEvent(before,after,scene);
   const box=canvas.getBoundingClientRect(), origin={...camera};
   const destination=id && targetCamera(scene,id,box.width,box.height,Math.max(1.6,camera.zoom));
   function tick(now) {
@@ -156,7 +170,7 @@ function paletteControls() {
   for(const state of [...states].slice(0,24)) {
     const label=document.createElement('label'), input=document.createElement('input');input.type='color';
     const fill=color({state});input.value=/^#[\da-f]{6}$/i.test(fill)?fill:'#77d9ff';
-    input.oninput=()=>{preset.experience.palette={...preset.experience.palette,[state]:input.value};draw();};
+    input.oninput=()=>{preset.experience.palette={...preset.experience.palette,[state]:input.value};paintVersion++;draw();};
     label.append(input,document.createTextNode(state)); root.append(label);
   }
   if(states.size>24) root.append('First 24 states shown.');
@@ -184,16 +198,22 @@ el('addRule').onclick=()=>{
 el('gpuEnabled').onchange=()=>{if(!el('gpuEnabled').checked)releaseGpu(gpu);draw();};
 gpu.addEventListener('webglcontextlost',event=>{event.preventDefault();draw();});
 gpu.addEventListener('webglcontextrestored',()=>draw());
-function interrupt(){cancelAnimationFrame(animation);el('follow').checked=false;}
+el('depth').onchange=()=>{interrupt();if(!el('depth').checked)releaseWorld(world);draw();};
+world.addEventListener('webglcontextlost',event=>{event.preventDefault();draw();});
+world.addEventListener('webglcontextrestored',()=>draw());
+function interrupt(){stopTour();cancelAnimationFrame(animation);el('follow').checked=false;}
 function setPreset(next) {
+  stopTour();
   preset=next; el('name').value=next.name;
   for(const key of controls) el(key).value=next.experience[key]??'group';
   ruleControls();paletteControls();fit();render();
 }
 function dropData() {
+  stopTour();
   loadId++;stop();frames=[];index=0;selected='';drag=undefined;el('search').value='';fit();paletteControls();render();
 }
 function clear() {
+  liveGap=false;
   events?.close();events=undefined;dropData();status('Graph cleared.');
   el('connect').textContent='Connect live';el('connection').textContent=liveKey?'Disconnected':'';
 }
@@ -217,8 +237,12 @@ el('connect').onclick=()=>{
       if(!same) dropData();
       frames=[{at:Date.now(),snapshot:next}];paletteControls();render();
       if(same)animate(before,next);
-      el('connection').textContent='Connected';status(`Local observation · ${new Date().toLocaleTimeString()}`);
+      el('connection').textContent='Connected';status(`${liveGap?'History gap · ':''}Local observation · ${new Date().toLocaleTimeString()}`);
     }catch{clear();status('Invalid observation. Reconnect to refresh.');}
+  });
+  stream.addEventListener('gap',()=>{
+    if(events!==stream)return;
+    liveGap=true;dropData();status('History gap. Waiting for the current snapshot.');
   });
   stream.addEventListener('clear',()=>{
     if(events!==stream)return;
@@ -231,7 +255,7 @@ el('connect').onclick=()=>{
     status('Connection lost. Previous data cleared.');
   };
 };
-el('compare').onchange=()=>{fit();render();};
+el('compare').onchange=()=>{stopTour();fit();render();};
 secondary.onclick=e=>{
   const box=secondary.getBoundingClientRect();
   secondaryPick??=pickIndex(secondPositions,secondStyle==='tiles');
@@ -264,11 +288,40 @@ function fittedSize(){
   const scale=Math.min(width/scene.width,height/scene.height);
   return {w:scene.width*scale,h:scene.height*scale};
 }
+function frameCamera(){
+  const {w,h}=scene?fittedSize():{w:1,h:1};
+  return {zoom:camera.zoom,panX:camera.x/w,panY:camera.y/h,yaw:orientation.yaw%(2*Math.PI),pitch:orientation.pitch};
+}
+function stopTour(){
+  cancelAnimationFrame(tourFrame);tourFrame=undefined;
+  el('playTour').textContent='Play sequence';el('shotCount').textContent=`${shots.length} / 24`;
+  el('playTour').disabled=shots.length<2;
+}
+el('captureShot').onclick=()=>{
+  if(!scene){status('Open a graph first.');return;}
+  try{shots=parseShots([...shots,{...frameCamera(),seconds:el('seconds').valueAsNumber}]);stopTour();}
+  catch{status('Use 0.5–30 seconds and at most 24 camera positions.');}
+};
+el('clearTour').onclick=()=>{shots=[];stopTour();};
+el('playTour').onclick=()=>{
+  if(tourFrame){stopTour();return;}
+  if(!scene || shots.length<2)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){status('Camera motion is disabled by reduced motion preferences.');return;}
+  interrupt();
+  const start=performance.now(), duration=shots.slice(0,-1).reduce((n,s)=>n+s.seconds,0);
+  el('playTour').textContent='Stop sequence';
+  function move(now){
+    const t=(now-start)/1000,c=shotAt(shots,t),{w,h}=fittedSize();
+    camera={zoom:c.zoom,x:c.panX*w,y:c.panY*h};orientation={yaw:c.yaw,pitch:c.pitch};
+    if(preset.experience.layout==='spatial' && world.hidden)render();else draw();
+    if(t<duration)tourFrame=requestAnimationFrame(move);else stopTour();
+  }
+  tourFrame=requestAnimationFrame(move);
+};
 el('exportWorkspace').onclick=()=>{
   try{
-    const {w,h}=scene?fittedSize():{w:1,h:1};
     const text=serializeWorkspace({schema:'ozma.workspace/v1',preset,comparison:el('compare').value||null,
-      camera:{zoom:camera.zoom,panX:camera.x/w,panY:camera.y/h,yaw:orientation.yaw%(2*Math.PI),pitch:orientation.pitch}});
+      camera:frameCamera(),...(shots.length?{shots}:{})});
     download('workspace.json','application/json',text);
   }catch{status('Check the preset name and fit the camera before exporting.');}
 };
@@ -280,7 +333,7 @@ fileHandler('importWorkspace',async file=>{
     if(id!==presetId)return;
     if(!scene){status('Open a graph before restoring a workspace.');return;}
     interrupt();drag=undefined;el('compare').value=next.comparison??'';
-    setPreset(next.preset);
+    shots=next.shots??[];setPreset(next.preset);
     const {w,h}=fittedSize(),c=next.camera;
     camera={zoom:c.zoom,x:c.panX*w,y:c.panY*h};orientation={yaw:c.yaw,pitch:c.pitch};
     render();status('Workspace restored.');
@@ -295,7 +348,7 @@ el('example').onclick=()=>open(async()=> (await fetch('../examples/observatory.j
 el('clear').onclick=clear;
 el('reset').onclick=()=>{presetId++;setPreset(structuredClone(defaults));status('Preset reset.');};
 el('name').oninput=e=>{preset.name=e.target.value;};
-for(const key of controls) el(key).onchange=e=>{preset.experience[key]=e.target.value;fit();render();};
+for(const key of controls) el(key).onchange=e=>{stopTour();preset.experience[key]=e.target.value;fit();render();};
 el('search').oninput=()=>{inspect();draw();};
 el('play').onclick=()=>{
   if(timer){stop();return;}
@@ -304,7 +357,7 @@ el('play').onclick=()=>{
   timer=setInterval(()=>{if(index===frames.length-1)stop();else setFrame(index+1);},1000);
 };
 el('scrub').oninput=e=>{stop();setFrame(e.target.valueAsNumber);};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(events)clear();else stop();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopTour();if(events)clear();else stop();}});
 window.addEventListener('pagehide',()=>{if(events)clear();});
 el('fit').onclick=()=>{interrupt();fit();render();};
 for(const [key,factor] of [['zoomIn',1.4],['zoomOut',1/1.4]]) el(key).onclick=()=>{
@@ -314,14 +367,14 @@ canvas.onpointerdown=e=>{interrupt();canvas.setPointerCapture(e.pointerId);drag=
 canvas.onpointermove=e=>{
   if(!drag)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(preset.experience.layout==='spatial'&&!e.shiftKey){orientation={yaw:drag.angle.yaw+dx*.01,pitch:Math.min(1.56,Math.max(-1.56,drag.angle.pitch-dy*.01))};render();}
+  if((!world.hidden || preset.experience.layout==='spatial')&&!e.shiftKey){orientation={yaw:drag.angle.yaw+dx*.01,pitch:Math.min(1.56,Math.max(-1.56,drag.angle.pitch-dy*.01))};if(world.hidden)render();else draw();}
   else{camera.x=drag.origin.x+dx;camera.y=drag.origin.y+dy;draw();}
 };
 canvas.onpointercancel=()=>drag=undefined;
 canvas.onpointerup=e=>{
   if(drag && Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<5){
     const box=canvas.getBoundingClientRect();
-    primaryPick??=pickIndex(positions,preset.experience.style==='tiles');
+    primaryPick??=pickIndex(positions,world.hidden && preset.experience.style==='tiles');
     selected=primaryPick(e.clientX-box.left,e.clientY-box.top)?.node.id??'';
     inspect();draw();
   }

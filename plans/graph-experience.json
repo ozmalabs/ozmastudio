@@ -26,7 +26,14 @@
   "G27": {"needs": ["G26"], "work": "Batch graph links and index screen picks", "check": ["node", "--test", "tests/gpu.test.mjs", "tests/workspace-format.test.mjs"]},
   "G28": {"needs": ["G25"], "work": "Order cycle-safe dependency ranks by neighbor position", "check": ["node", "--test", "tests/dependencies.test.mjs"]},
   "G29": {"needs": ["G27","G28"], "work": "Exchange comparison workspaces without graph data", "check": ["node", "--test", "tests/workspace-format.test.mjs"]},
-  "G4": {"needs": ["G29"], "work": "Verify all program and host-independent tests", "check": ["npm", "test"]},
+  "G30": {"needs": ["G29"], "work": "Retain WebGL buffers through camera movement", "check": ["node", "--test", "tests/gpu.test.mjs"]},
+  "G31": {"needs": ["G30"], "work": "Update changed buffer ranges", "check": ["node", "--test", "tests/gpu.test.mjs"]},
+  "G32": {"needs": ["G29"], "work": "Animate observed activity on visible links", "check": ["node", "--test", "tests/choreography.test.mjs"]},
+  "G33": {"needs": ["G29"], "work": "Present a companion display", "check": ["node", "--test", "tests/workspace.test.mjs"]},
+  "G34": {"needs": ["G32"], "work": "Resume bounded same-generation observations", "check": ["node", "--test", "tests/live.test.mjs", "tests/subscription.test.mjs"]},
+  "G35": {"needs": ["G33"], "work": "Author camera sequences in a workspace", "check": ["node", "--test", "tests/choreography.test.mjs"]},
+  "G36": {"needs": ["G31","G34","G35"], "work": "Render depth-tested lit spheres and composite a 3D stage", "check": ["node", "--test", "tests/world.test.mjs"]},
+  "G4": {"needs": ["G36"], "work": "Verify all program and host-independent tests", "check": ["npm", "test"]},
   "G5": {"needs": ["G4"], "work": "Verify Ozagia consumes an exact copy of the Studio distribution", "consumer": true, "check": ["python3", "scripts/studio_graphs.py", "--check"]},
   "G6": {"needs": ["G5"], "work": "Check Ozagia graph adapters and standalone program compatibility", "consumer": true, "check": ["npm", "--prefix", "web", "test", "--", "tests/graph-layout.test.ts", "tests/operations-graph.test.ts"]}
 }

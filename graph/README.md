@@ -1,5 +1,17 @@
 # Studio graph experiences
 
+## Presenting a graph
+
+**Open display** opens a companion window. Move it to another monitor and use the browser's fullscreen shortcut. With **Compare** active the display shows the secondary view; otherwise it mirrors the primary view. The window receives rendered pixels, source and revision text and counts. It clears when the source clears. Keep the controller visible for live monitoring. No display placement permission or network receiver is required.
+
+Use **Add camera** to capture the current position, adjust the view, then add another. The seconds field sets travel time from that camera to the next (0.5–30 seconds). **Play sequence** interpolates up to 24 positions. Playback is explicit, respects reduced motion and stops on manual camera input or source loss. Workspace files can include `shots`; a preset alone omits the sequence. Camera changes describe presentation only.
+
+**Activity flows** adds a short cue on visible links when either endpoint's recorded sequence advances. It also shows newly observed connections. This represents a change near a link; it does not establish traffic direction, volume, or elapsed work. Initial, stale or mismatched samples remain quiet. The Canvas overlay supplies these cues on 2D views, including **GPU graph**.
+
+**3D stage** replaces the primary 2D layout with deterministic spherical placement, perspective, depth-tested lit spheres and links, then a tone mapping and vignette pass. Drag to rotate, Shift-drag to pan. Depth is illustrative. Use the records list for labels. The comparison and SVG use the underlying 2D layouts. Automatic event following is for 2D views. The 3D renderer has its own resource limits and falls back to the underlying view when WebGL2 or the palette is unsupported.
+
+**GPU graph** keeps node and link buffers between pan and zoom redraws. Same-sized changes upload a range from the first to last changed float per buffer. Hosts can opt in with `paintGpu(canvas, scene, options, true, version)` and must advance `version` on in-place changes. `gpuStats(canvas)` reports allocations/uploads, partial writes and bytes submitted since layer creation. Browser checks exercise these counters, depth rendering, camera restoration and clearing a second window.
+
 ## Workspace files and dependency views
 
 Open a graph, select **Dependencies** for either layout and choose **Paths** on the primary view for arrowheads. The dependency layout starts with cycle-safe left-to-right ranks, then orders each column by average neighbor position to reduce crossings. Parallel links retain their identities and may overlap. Choose **Layers** to keep input order within ranks.
@@ -28,7 +40,7 @@ Open the **private URL** printed in the terminal and press **Connect live**. Any
 
 The loopback server samples that one file every second while subscribed. A publisher must atomically replace the file when its admitted graph changes, increase revision, and renew its file modification time at least every 15 seconds. The reader pins source, scope and aperture ID on the first valid observation. Restart the server to change sources. Stale, missing, conflicting, oversized or malformed files cause the view to clear. Hidden tabs disconnect. Reconnect explicitly after returning to a hidden tab. A new connection receives the latest valid observation. Live mode keeps only the latest frame and never writes to the source.
 
-This transport sends whole observations over server-sent events. The publisher may miss events between samples. An unchanged graph produces no new visual or audio signals. See the [Ozagia local publisher](https://github.com/ozmalabs/ozagia/blob/dev/inference-mesh/docs/results/studio-feed.md) for a working source.
+This transport sends whole observations over server-sent events. Each event has a `generation:revision` ID. On automatic reconnect the browser supplies `Last-Event-ID`. An optional sibling `current.json.history` holds up to 32 whole snapshots as JSON lines (10 MiB total). The server checks that the fresh current file matches the last history entry and that revisions are contiguous in one scope and generation. A missing resume point produces a gap notice and the current frame. Explicitly disconnecting starts a new subscription. The browser retains only the latest observation; a burst of recovered snapshots may render as one screen update. The publisher may miss events between samples. See the [Ozagia local publisher](https://github.com/ozmalabs/ozagia/blob/dev/inference-mesh/docs/results/studio-feed.md) for a working source.
 
 ## Standalone workspace
 

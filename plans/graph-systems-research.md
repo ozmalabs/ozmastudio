@@ -27,6 +27,17 @@ This is a review of upstream documentation and repository metadata. No third-par
 
 ## Evaluation plan
 
+### Retained geometry: G30–G31
+
+Repeating the same Firefox/Xvfb test with a stable scene version and retained GPU buffers gave the following submission times. Both runs recorded zero additional vertex upload bytes after initialization. The optional browser test also pans and zooms, checks upload counters, then changes one radius and verifies a partial write.
+
+| Nodes / edges | Canvas median / p95 | Retained hybrid median / p95 |
+| --- | --- | --- |
+| 1,000 / 1,215 | 33 / 37 ms | 6 / 9 ms |
+| 10,000 / 12,144 | 46 / 49 ms | 49 / 63 ms |
+
+These synthetic redraw tests exclude graph mutation, 3D rendering and presentation latency. CPU projection for picking and the Canvas overlay still runs. Retain the Canvas default until representative hardware tests are available.
+
 ### First local measurement: G26–G27
 
 From `graph/` after building, with Playwright and Firefox available, run `STUDIO_TEST_GL=1 xvfb-run -a node bench.mjs --count 1000` and repeat with `10000`. The synthetic fixture has directed ring links, chords and parallel edges. Each renderer gets five warmups and 30 full redraws at 1100 × 700. These values measure JavaScript submission wall time in one Firefox/Xvfb software-rendered environment. They exclude layout, input handling and waiting for presentation.

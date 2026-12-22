@@ -11,8 +11,8 @@ test('local workspace exposes only static code, example and renderer modules',as
   const page=await get('/');
   assert.match(page.headers.get('content-security-policy'),/connect-src 'self'/);
   const html=await page.text();
-  for(const id of ['canvas','open','exportSvg','play','clear','importPreset','records']) assert.ok(html.includes(`id="${id}"`));
-  for(const path of ['/studio/studio.mjs','/studio/studio.css','/dist/index.js']) assert.equal((await get(path)).status,200);
+  for(const id of ['canvas','open','exportSvg','play','clear','importPreset','records','world','present','flows','playTour']) assert.ok(html.includes(`id="${id}"`));
+  for(const path of ['/studio/studio.mjs','/studio/studio.css','/studio/display.mjs','/studio/display.css','/dist/index.js']) assert.equal((await get(path)).status,200);
   for(const path of ['/serve.mjs','/package.json','/.git/config','/dist/../README.md']) assert.equal((await get(path)).status,404);
   assert.equal((await get('/studio/index.html',{method:'POST'})).status,405);
   const [frame]=readDocument(await (await get('/examples/observatory.json')).text());
