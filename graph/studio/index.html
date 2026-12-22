@@ -256,13 +256,26 @@
         <canvas id="particles" aria-hidden="true" hidden></canvas>
         <canvas id="bounds" aria-hidden="true"></canvas>
         <canvas id="pulses" aria-hidden="true"></canvas>
-        <canvas id="secondary" aria-label="Comparison visualization" aria-describedby="secondaryLabel shared">Explore graph data in Records.</canvas>
+        <canvas id="secondWorld" aria-hidden="true" hidden></canvas>
+        <canvas id="secondary" aria-label="Comparison visualization" aria-describedby="secondaryLabel shared secondHint">Explore graph data in Records.</canvas>
         <span class="view-label" id="primaryLabel">Primary</span>
         <span class="view-label" id="secondaryLabel">Comparison</span>
         <div class="zoom" role="group" aria-label="View controls">
           <button id="zoomOut" aria-label="Zoom out" title="Zoom out"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
           <button id="zoomIn" aria-label="Zoom in" title="Zoom in"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
           <button id="fit" title="Fit graph to view"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>Fit</button>
+        </div>
+        <div id="cameraB" class="zoom" role="group" aria-label="Comparison camera" aria-describedby="secondHint">
+          <div class="camera-modes">
+            <label><input id="secondDepth" type="checkbox"> 3D</label>
+            <label><input id="secondOrbit" type="checkbox"> Orbit</label>
+          </div>
+          <div class="camera-buttons">
+            <button id="secondOut" type="button" aria-label="Zoom out comparison" title="Zoom out comparison"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <button id="secondIn" type="button" aria-label="Zoom in comparison" title="Zoom in comparison"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+            <button id="secondFit" type="button" aria-label="Fit comparison to view" title="Fit comparison to view"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>Fit</button>
+          </div>
+          <p id="secondHint">3D: Drag to rotate · Shift-drag to pan</p>
         </div>
       </div>
       <div class="transport" role="group" aria-label="Recording playback">

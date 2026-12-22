@@ -274,10 +274,10 @@ input[type=checkbox] { flex: none; width: 16px; height: 16px; cursor: pointer; }
   min-width: 0; min-height: 0;
   touch-action: none;
 }
-#viewport:not(.comparing) :is(#secondary, .view-label), .view-label:empty { display: none; }
+#viewport:not(.comparing) :is(#secondWorld, #secondary, #cameraB, .view-label), .view-label:empty { display: none; }
 #viewport.comparing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #gpu, #canvas, #world, #particles, #primaryLabel { grid-area: 1 / 1; }
-#gpu, #world, #particles { pointer-events: none; background: transparent; }
+#gpu, #world, #secondWorld, #particles { pointer-events: none; background: transparent; }
 #bounds, #pulses {
   position: absolute;
   grid-area: 1 / 1 / 2 / 2;
@@ -285,7 +285,9 @@ input[type=checkbox] { flex: none; width: 16px; height: 16px; cursor: pointer; }
   background: transparent;
   pointer-events: none;
 }
-#secondary, #secondaryLabel { grid-area: 1 / 2; }
+#secondWorld, #secondary, #secondaryLabel, #cameraB { grid-area: 1 / 2 / 2 / 3; }
+#secondary { background: transparent; pointer-events: auto; cursor: grab; }
+#secondary:active { cursor: grabbing; }
 #viewport.comparing::after {
   content: '';
   position: absolute;
@@ -313,6 +315,7 @@ input[type=checkbox] { flex: none; width: 16px; height: 16px; cursor: pointer; }
 .zoom {
   display: flex;
   position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
   right: 16px;
   bottom: 16px;
   background: #101622f5;
@@ -323,6 +326,18 @@ input[type=checkbox] { flex: none; width: 16px; height: 16px; cursor: pointer; }
 }
 .zoom button { min-width: 36px; min-height: 34px; padding: 6px; border: none; background: transparent; }
 #fit { padding-inline: 10px; color: var(--mint); }
+#cameraB {
+  width: min(300px, 100% - 32px);
+  flex-wrap: wrap;
+  justify-content: space-around;
+  align-items: center;
+  font-size: 13px;
+}
+.camera-modes, .camera-buttons, .camera-modes label { display: flex; align-items: center; }
+.camera-modes label { gap: 5px; padding: 0 7px; min-height: 34px; cursor: pointer; }
+#cameraB input { accent-color: var(--violet); }
+#secondFit { color: var(--violet); }
+#secondHint { flex: 0 0 100%; padding: 2px 4px; text-align: center; color: var(--muted); font-size: 12px; }
 .transport { padding: 12px var(--pad); border-top: 1px solid var(--line); gap: 16px; }
 #play { min-width: 72px; color: var(--mint); }
 #scrub { flex: 1; cursor: pointer; height: 32px; }
@@ -390,7 +405,7 @@ footer { border-top: 1px solid var(--line); padding: 9px var(--pad); background:
   #compare { font-size: 16px; width: 55%; }
   .stage:has(#viewport.comparing) { min-height: 740px; }
   #viewport.comparing { grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr); }
-  #secondary, #secondaryLabel { grid-area: 2 / 1; }
+  #secondWorld, #secondary, #secondaryLabel, #cameraB { grid-area: 2 / 1 / 3 / 2; }
   #viewport.comparing::after { inset: 50% 0 auto; width: auto; height: 1px; }
   .editor { max-height: none; border-top: 1px solid var(--line); }
   #tour { grid-template-columns: repeat(2, minmax(0, 1fr)); }

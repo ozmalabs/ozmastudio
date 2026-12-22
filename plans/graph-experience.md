@@ -43,4 +43,10 @@ G73: a 1,000-node, 999-edge native window benchmark on the local NVIDIA EGL host
 
 G74: `node graph/soak.mjs 7200` supports two hours of synthetic eight-project load, a rotating source outage every 1,200 rounds, recovery assertions and one-minute RSS/heap observations. The DAG runs a short smoke variant. A 120-second run observed 476 complete frames, three clears, one injected outage and one confirmed recovery. Concurrent replacement can still trigger a protective clear after one retry.
 
+G75 verifies completed G74 reports. Run `python3 tools/qualify_endurance.py --studio studio.json --journals journals.json --seconds 7200` against the two JSON outputs. The DAG runs offline fixtures only. The verifier checks sample timing, source withdrawals, recoveries, worker transitions and resource values. A positive result describes these disposable exercises only.
+
+G76 keeps the native context and shader programs alive between frames. The 1,000-node, 999-edge native test under Xvfb measured 32.6 ms median and 35.7 ms p95 over 30 pan updates on the NVIDIA EGL host. This is one local sample including frame transfer into Tk.
+
+G77 adds independent 3D camera movement, zoom and orbit to the comparison display. The workspace includes the optional second pose. The browser workflow checks primary isolation and pose restoration. The portable SDK scene format is unchanged.
+
 For a coordinated change: pass G4, commit Studio, import its distribution with `python3 scripts/studio_graphs.py --update --studio ../ozmastudio` from Ozagia, then run G6 and the browser checks before committing the consumer. The pin and bundled web assets roll back together.

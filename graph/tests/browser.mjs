@@ -120,6 +120,18 @@ try {
     await page.uncheck('#depth');await page.click('#fit');
     await page.locator('#haze').evaluate(e=>{e.value='0.45';e.dispatchEvent(new Event('input'));});
     await page.selectOption('#compare','dependencies');
+    if(requireGL){
+      await page.check('#secondDepth');await page.locator('#secondWorld').waitFor();
+      await page.click('#secondIn');await page.check('#secondOrbit');
+      const before=await page.evaluate(async()=>({...((await import('/studio/studio.mjs')).camera)}));
+      await page.locator('#secondary').scrollIntoViewIfNeeded();
+      const box=await page.locator('#secondary').boundingBox();
+      await page.mouse.move(box.x+box.width*.4,box.y+box.height*.4);await page.mouse.down();
+      await page.mouse.move(box.x+box.width*.6,box.y+box.height*.5);await page.mouse.up();
+      await page.uncheck('#secondOrbit');
+      assert.deepEqual(await page.evaluate(async()=>(await import('/studio/studio.mjs')).camera),before);
+      assert.equal(await page.textContent('#secondaryLabel'),'3D · Camera B');
+    }
     await page.fill('#seconds','0.5');await page.click('#captureShot');await page.click('#zoomIn');await page.click('#captureShot');
     page.once('dialog',d=>d.accept());const workspace=await save('#exportWorkspace');
     assert.equal(JSON.parse(workspace).landmarks[0].name,'Roof');
@@ -130,6 +142,7 @@ try {
     assert.equal(JSON.parse(workspace).environment.haze,.45);
     await page.click('#clearTour');
     assert.equal(JSON.parse(workspace).camera.zoom,1.4);
+    if(requireGL){assert.equal(JSON.parse(workspace).comparisonCamera.zoom,1.4);assert.notEqual(JSON.parse(workspace).comparisonCamera.yaw,0);}
     const {landmarks,...presentation}=JSON.parse(workspace);
     assert.ok(landmarks[0].binding.includes('observatory-example'));
     assert.ok(!JSON.stringify(presentation).includes('observatory-example'));
@@ -137,6 +150,7 @@ try {
     await page.setInputFiles('#importWorkspace',{name:'workspace.json',mimeType:'application/json',buffer:Buffer.from(workspace)});
     await page.getByText('Workspace restored.').waitFor();
     assert.equal(await page.inputValue('#compare'),'dependencies');
+    if(requireGL){await page.locator('#secondWorld').waitFor();await page.click('#secondFit');await page.uncheck('#secondDepth');}
     await page.click('#fit');await page.click('#playTour');
     await page.waitForFunction(()=>document.querySelector('#playTour').textContent==='Play sequence');
     assert.equal(await page.evaluate(async()=>(await import('/studio/studio.mjs')).camera.zoom),1.4);

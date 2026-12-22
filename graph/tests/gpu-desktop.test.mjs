@@ -17,6 +17,20 @@ test('native EGL/GLES3 produces PPM bytes for an admitted graph', t => {
   assert.equal(r.status, 0, r.stderr);
 });
 
+test('persistent renderer redraws without retaining prior graph pixels',t=>{
+  const code=`import native,json
+s=json.loads(${JSON.stringify(JSON.stringify(sample))})
+with native.renderer() as frame:
+    a=frame(s)
+    assert a!=frame(s,(1.,.1,.1))
+    blank=frame({'graph':{'nodes':[],'edges':[]}})
+    assert len(set(zip(*[iter(blank.split(b'\\n',3)[3])]*3)))==1
+    assert a==frame(s)`;
+  const r=spawnSync('python3',['-c',code],{encoding:'utf8',cwd});
+  if(r.status!==0&&/libEGL|libGLES|No EGL devices|EGL initialization|GLES3 config|EGL context/.test(r.stderr))return t.skip('EGL unavailable');
+  assert.equal(r.status,0,r.stderr);
+});
+
 test('GPU desktop smoke displays multiple live frames under xvfb', t => {
   const dir = mkdtempSync(join(tmpdir(), 'ozma-gpu-desktop-'));
   try {

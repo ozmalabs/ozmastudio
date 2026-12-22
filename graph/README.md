@@ -3,12 +3,12 @@
 ## Interactive production controls
 
 1. In 3D, select a record, give it a landmark name, and assign a region path such as `Fleet/West/Inference`. Pin it and enable **Drag** to move the selected sphere at fixed camera depth. Numeric X/Y/Z controls also accept explicit placement. Each axis stops at ±1. The boundary overlay draws padded screen-space hulls for up to four path levels. Other records keep their original positions.
-2. Choose a comparison layout. Open the primary display and the comparison display in separate windows. Both receive rendered pixels and clear when their source disappears. Choose Cut or Fade before recalling a named camera scene. The primary camera and fitted comparison are independent projections of one observation. The optional network relay carries the primary view only.
+2. Choose a comparison layout. Enable 3D in Camera B for an independent perspective. Drag to rotate, Shift-drag to pan, use the comparison zoom buttons or enable Orbit. Reduced motion suspends orbit. Workspace exports save the second pose; orbit stays off on import. The fitted comparison remains available by disabling 3D. Open the two displays in separate windows. Both receive rendered pixels and clear when their source disappears. Choose Cut or Fade before recalling a named camera scene. The optional network relay carries the primary view only.
 3. Enable activity pulses for observed sequence changes or running-count increases. The workspace saves the color, enable flag and duration (100–3000 ms). Initial snapshots stay quiet. Reduced motion and economy quality suppress pulses. Adaptive quality reports median and p95 draw submission time over up to 120 samples.
 4. The worker resource selector offers thread CPU time, process peak RSS, GPU memory and reported input/output tokens when a trusted publisher supplies them. Missing values remain gaps. The last 60 graph revisions are observations of the latest reported value; they are not independent calls to sum. Memory measurements may overlap across workers.
 5. Export or import a [draft authored world](https://github.com/ozmalabs/ozma-sdk/blob/01739e4/docs/authored-world-v1.md) to transfer landmarks, conditional materials and scenes. Landmark names, region paths, IDs and source scope can be private. Only placements matching the active source binding are restored. The standalone view format remains available for sharing just camera and environment.
 
-Run `python3 gpu_desktop.py /path/to/current.json` with Tk and EGL/GLES3 to watch a fresh file in a native GPU-rendered window. Drag to pan and scroll to zoom. The circular layout uses the offscreen renderer and transfers 640×480 PPM frames into Tk; each frame creates a context. Restart for a new generation. `--interval 1000` sets milliseconds between refreshes. `--benchmark` drives 30 pan events, so provide a fresh disposable file. `node tests/motion.mjs` exercises 60 Firefox pointer updates using Playwright and an available display.
+Run `python3 gpu_desktop.py /path/to/current.json` with Tk and EGL/GLES3 to watch a fresh file in a native GPU-rendered window. Drag to pan and scroll to zoom. The circular layout reuses an EGL context, surface, programs and vertex buffer for the window lifetime. It still transfers 640×480 PPM frames into Tk. Restart for a new generation. `--interval 1000` sets milliseconds between refreshes. `--benchmark` drives 30 pan events, so provide a fresh disposable file. `node tests/motion.mjs` exercises 60 Firefox pointer updates using Playwright and an available display.
 
 ## Authoring and live history
 
@@ -78,7 +78,7 @@ With Firefox and Playwright available, `STUDIO_TEST_GL=1 xvfb-run -a node tests/
 
 ## Local live view and comparison
 
-Use **Compare** to view one admitted observation in two layouts. Select a node in either canvas or the records list to highlight its identity in both views. The primary camera remains independent. The secondary view stays fitted; SVG export uses the primary layout. This works with the bundled example and local recordings as well as a live source.
+Use **Compare** to view one admitted observation in two layouts. Select a node in either canvas or the records list to highlight its identity in both views. The secondary view starts fitted and can switch to an independent 3D camera. SVG export uses the primary layout. This works with the bundled example and local recordings as well as a live source.
 
 From `graph/`, after `npm ci --ignore-scripts`, run:
 

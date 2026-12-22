@@ -6,6 +6,9 @@ const canvas = el('canvas');
 const gpu = el('gpu');
 let overrides=new Map(),paintVersion=0;
 const secondary = el('secondary');
+import {SecondCamera} from '../dist/index.js';
+const secondWorld=el('secondWorld'),cameraB=new SecondCamera();
+let secondFrame,secondDrag,ignoreClick=false;
 import {share} from './share.mjs';
 import {bindWorkload,workload,composeSources,FrameBudget,probeGpu,significantEvent,dragAnchor,paintBoundaries,Timeline,parseAuthoredWorld,worldRequirements} from '../dist/index.js';
 const keys=new URLSearchParams(location.hash.slice(1));
@@ -154,6 +157,39 @@ function color(node) {
   const palette=preset.experience.palette;
   return palette && Object.hasOwn(palette,node.state) ? palette[node.state] : '#77d9ff';
 }
+function drawSecond(extra={},fade=false){
+  cancelAnimationFrame(secondFrame);
+  secondaryPick=undefined;
+  const depth=!!comparison&&el('secondDepth').checked;
+  const moving=depth&&el('secondOrbit').checked&&!document.hidden&&!secondDrag&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cameraB.tick(performance.now(),moving);
+  secondWorld.hidden=!depth;
+  if(!comparison){secondMirror([],'No comparison');return;}
+  const options={color,camera:cameraB.camera,selected,highlight:matches,style:secondStyle,quality,particles,...extra};
+  const projected=depth&&paintWorld(secondWorld,comparison.secondary,{...options,style:'stars'},cameraB.angle,environment(),anchors);
+  secondWorld.hidden=!projected;
+  if(projected){
+    secondPositions=projected;
+    if(secondary.width!==1)secondary.width=1;
+    if(moving)secondFrame=requestAnimationFrame(()=>drawSecond());
+  }else secondPositions=paint(secondary,comparison.secondary,{...options,camera:{x:0,y:0,zoom:1}});
+  const label=projected?'3D · Camera B':el('compare').value+(depth?' · Canvas fallback':'');
+  el('secondaryLabel').textContent=label;
+  secondMirror([projected?secondWorld:secondary],`${el('source').textContent} · ${label}`,fade);
+}
+function setSecondMode(){
+  const enabled=el('secondDepth').checked;
+  for(const id of ['secondIn','secondOut','secondFit','secondOrbit'])el(id).disabled=!enabled;
+  if(!enabled){el('secondOrbit').checked=false;releaseWorld(secondWorld);secondWorld.width=1;}
+  drawSecond();
+}
+el('secondDepth').onchange=setSecondMode;
+el('secondOrbit').onchange=()=>drawSecond();
+el('secondFit').onclick=()=>{cameraB.reset();drawSecond();};
+for(const [id,k] of [['secondIn',1.4],['secondOut',1/1.4]])el(id).onclick=()=>{cameraB.zoom(k);drawSecond();};
+document.addEventListener('visibilitychange',()=>drawSecond());
+secondWorld.addEventListener('webglcontextlost',e=>{e.preventDefault();drawSecond();});
+secondWorld.addEventListener('webglcontextrestored',()=>drawSecond());
 function draw(extra={}) {
   if(!scene) return;
   const started=performance.now();
@@ -171,7 +207,7 @@ function draw(extra={}) {
     positions=depthMarks;
     const ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
   }else positions=paint(canvas,scene,{...options,overlayOnly:accelerated,linksPainted:accelerated});
-  if(comparison) secondPositions=paint(secondary,comparison.secondary,{color,camera:{zoom:1,x:0,y:0},selected,highlight:matches,style:secondStyle,quality,particles,...extra});
+  drawSecond(extra,fadeNext);
   const layers=depthMarks?[world]:accelerated?[gpu,canvas]:[canvas];
   el('bounds').hidden=!el('showBounds').checked||!anchors.size;
   if(!el('bounds').hidden){
@@ -182,7 +218,6 @@ function draw(extra={}) {
   sharing.send(layers);
   mirror(layers,
     `${el('source').textContent} · ${depthMarks?'3D':preset.experience.layout} · ${el('stats').textContent}`,fadeNext);
-  secondMirror(comparison?[secondary]:[],comparison?`${el('source').textContent} · ${el('compare').value}`:'No comparison',fadeNext);
   fadeNext=false;
   if(el('adaptive').checked){
     const ms=performance.now()-started;
@@ -252,7 +287,11 @@ function render() {
   el('primaryLabel').textContent=preset.experience.layout;
   el('secondaryLabel').textContent=other;
   el('shared').textContent=comparison?`${comparison.shared.size} shared records`:'';
-  if(!comparison){secondPositions=[];secondary.getContext('2d').clearRect(0,0,secondary.width,secondary.height);}
+  el('cameraB').hidden=!comparison;
+  if(!comparison){
+    secondDrag=undefined;secondPositions=[];secondary.width=1;cancelAnimationFrame(secondFrame);
+    secondWorld.hidden=true;releaseWorld(secondWorld);secondWorld.width=1;
+  }
   el('stats').textContent=scene?`${scene.marks.length} nodes · ${scene.links.length} links`:'No graph';
   el('source').textContent=snapshot?`${snapshot.source} · revision ${snapshot.revision}`:'No source';
   const ap=snapshot?.aperture;
@@ -345,6 +384,7 @@ function setPreset(next) {
   ruleControls();paletteControls();fit();render();
 }
 function dropData() {
+  cameraB.reset();el('secondDepth').checked=el('secondOrbit').checked=false;
   timeline.clear();fadeNext=false;
   trends.clear();landmarks=[];el('landmarkName').value='';el('landmarkRegion').value='';el('landmarks').replaceChildren();
   sharing.end();
@@ -411,9 +451,22 @@ el('locate').onclick=()=>{
   }
   draw();
 };
+secondary.onpointerdown=e=>{
+  ignoreClick=false;if(secondWorld.hidden)return;
+  secondary.setPointerCapture(e.pointerId);secondDrag={id:e.pointerId,x:e.clientX,y:e.clientY};
+};
+secondary.onpointermove=e=>{
+  if(secondDrag?.id!==e.pointerId)return;
+  const dx=e.clientX-secondDrag.x,dy=e.clientY-secondDrag.y;
+  if(!ignoreClick&&Math.hypot(dx,dy)<4)return;
+  ignoreClick=true;secondDrag.x=e.clientX;secondDrag.y=e.clientY;
+  cameraB.move(dx,dy,e.shiftKey);drawSecond();
+};
+secondary.onpointerup=secondary.onpointercancel=e=>{if(secondDrag?.id===e.pointerId){secondDrag=undefined;drawSecond();}};
 secondary.onclick=e=>{
+  if(ignoreClick){ignoreClick=false;return;}
   const box=secondary.getBoundingClientRect();
-  secondaryPick??=pickIndex(secondPositions,secondStyle==='tiles');
+  secondaryPick??=pickIndex(secondPositions,secondWorld.hidden&&secondStyle==='tiles');
   selected=secondaryPick(e.clientX-box.left,e.clientY-box.top)?.node.id??'';
   inspect();draw();
 };
@@ -584,6 +637,7 @@ el('exportWorkspace').onclick=()=>{
   if(landmarks.length && !confirm('Include landmark names, record IDs and source scope in the workspace?'))return;
   try{
     const text=serializeWorkspace({schema:'ozma.workspace/v1',preset,comparison:el('compare').value||null,
+      ...(comparison&&el('secondDepth').checked?{comparisonCamera:{...cameraB.angle,zoom:cameraB.camera.zoom,panX:cameraB.camera.x/Math.max(1,secondary.clientWidth),panY:cameraB.camera.y/Math.max(1,secondary.clientHeight)}}:{}),
       timeline:{enabled:el('pulseEnabled').checked,duration:el('pulseDuration').valueAsNumber,color:el('pulseColor').value},
       camera:frameCamera(),environment:environment(),...(shots.length?{shots}:{}),...(landmarks.length?{landmarks}:{}),
       ...(cuts.length?{scenes:cuts}:{}),...(conditions.length?{behaviors:conditions}:{})});
@@ -602,6 +656,12 @@ fileHandler('importWorkspace',async file=>{
     for(const [key,value] of Object.entries(next.environment??{background:'#050c17',light:1,haze:0}))el(key).value=String(value);
     landmarks=(next.landmarks??[]).filter(l=>l.binding===binding());cuts=next.scenes??[];conditions=next.behaviors??[];authoring();
     shots=next.shots??[];setPreset(next.preset);
+    cameraB.reset();el('secondOrbit').checked=false;el('secondDepth').checked=!!next.comparisonCamera;
+    if(next.comparisonCamera){
+      const b=next.comparisonCamera;Object.assign(cameraB.angle,{yaw:b.yaw,pitch:b.pitch});
+      Object.assign(cameraB.camera,{zoom:b.zoom,x:b.panX*secondary.clientWidth,y:b.panY*secondary.clientHeight});
+    }
+    setSecondMode();
     const {w,h}=fittedSize(),c=next.camera;
     camera={zoom:c.zoom,x:c.panX*w,y:c.panY*h};orientation={yaw:c.yaw,pitch:c.pitch};
     render();status('Workspace restored.');
@@ -662,5 +722,7 @@ canvas.onpointerup=e=>{
   drag=undefined;
 };
 new ResizeObserver(()=>draw()).observe(canvas);
+new ResizeObserver(()=>{if(comparison)drawSecond();}).observe(secondary);
+setSecondMode();
 setPreset(preset);
 if(liveKey)clear();else el('example').click();

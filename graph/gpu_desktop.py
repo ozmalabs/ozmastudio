@@ -8,7 +8,8 @@ import terminal
 
 
 class GpuDesktop:
-    def __init__(self, path, interval=1000):
+    def __init__(self, path, render, interval=1000):
+        self.render = render
         import tkinter as tk
         self.photo = tk.PhotoImage
         self.path, self.interval = path, interval
@@ -63,7 +64,7 @@ class GpuDesktop:
             content = repr(snapshot)
             if self.pinned is not None and (key != self.pinned or snapshot['revision'] < self.revision or (snapshot['revision'] == self.revision and content != self.content)):
                 raise ValueError('snapshot regression')
-            ppm = native.render_bytes(snapshot, self.camera)
+            ppm = self.render(snapshot, self.camera)
             self.image = self.photo(data=ppm, format='PPM')
             self.label.configure(image=self.image, text='')
             self.pinned, self.revision, self.content = key, snapshot['revision'], content
@@ -87,7 +88,15 @@ def main(argv=None):
     if not 100 <= args.interval <= 5000:
         parser.error('interval must be 100–5000 ms')
     try:
-        app = GpuDesktop(args.snapshot, args.interval)
+        with native.renderer() as render:
+            return present(args, render)
+    except Exception as exc:
+        print(f'gpu desktop: {exc}', file=sys.stderr)
+        return 1
+
+def present(args, render):
+    app = GpuDesktop(args.snapshot, render, args.interval)
+    try:
         if args.benchmark:
             import json
             import time
@@ -108,20 +117,18 @@ def main(argv=None):
             if app.camera[1] == 0:
                 raise RuntimeError('input did not move camera')
             print(json.dumps({'frames': len(times), 'medianMs': statistics.median(times), 'p95Ms': sorted(times)[28]}))
-            app.root.destroy()
         elif args.smoke:
             app.root.update()
             app.refresh()
             app.root.update()
             if app.image is None or app.frames < 2:
                 raise RuntimeError('GPU frame unavailable')
-            app.root.destroy()
         else:
             app.run()
         return 0
-    except Exception as exc:
-        print(f'gpu desktop: {exc}', file=sys.stderr)
-        return 1
+    finally:
+        if args.smoke or args.benchmark:
+            app.root.destroy()
 
 
 if __name__ == '__main__':

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Render an admitted graph snapshot to a PPM using a headless EGL/GLES3 context."""
 import ctypes as c
+from contextlib import contextmanager
 import os
 import sys
 from pathlib import Path
@@ -12,7 +13,9 @@ from terminal import read_snapshot
 W, H = 640, 480
 
 
-def render_bytes(snapshot, camera=(1., 0., 0.)):
+@contextmanager
+def renderer():
+    """One thread-owned EGL surface and shader pair for a sequence of frames."""
     egl, gl = c.CDLL('libEGL.so.1'), c.CDLL('libGLESv2.so.2')
     P, I, S = c.c_void_p, c.c_int, c.c_char_p
 
@@ -54,37 +57,52 @@ def render_bytes(snapshot, camera=(1., 0., 0.)):
             call('LinkProgram',prog); valid=I(); fn(gl,'glGetProgramiv',None,I,I,P)(prog,0x8B82,c.byref(valid)); check(valid.value,'GLES shader link')
             return prog
         edgeprog, nodeprog = program(fs), program(fsnode)
-        nodes=snapshot['graph']['nodes']; index={n['id']:i for i,n in enumerate(nodes)}
-        positions=[]
-        import math
-        zoom,pan_x,pan_y=camera
-        for i in range(len(nodes)):
-            a=2*math.pi*i/max(1,len(nodes)); positions.append((pan_x+.78*zoom*math.cos(a),pan_y+.78*zoom*math.sin(a)))
-        edges=[]
-        for e in snapshot['graph']['edges']: edges.extend((*positions[index[e['source']]],*positions[index[e['target']]]))
+        buffer=I()
+        fn(gl,'glGenBuffers',None,I,P)(1,c.byref(buffer))
+        call('BindBuffer',0x8892,buffer.value)
         def draw(prog, data, mode, color, size):
             call('UseProgram',prog); call('Uniform4f',fn(gl,'glGetUniformLocation',I,I,S)(prog,b'color'),*map(c.c_float,color)); call('Uniform1f',fn(gl,'glGetUniformLocation',I,I,S)(prog,b'size'),c.c_float(size))
             buf=(c.c_float*len(data))(*data)
-            fn(gl,'glVertexAttribPointer',None,I,I,I,I,I,P)(0,2,0x1406,0,0,c.cast(buf,P))
+            fn(gl,'glBufferData',None,I,c.c_ssize_t,P,I)(0x8892,c.sizeof(buf),buf,0x88E0)
+            fn(gl,'glVertexAttribPointer',None,I,I,I,I,I,P)(0,2,0x1406,0,0,None)
             call('EnableVertexAttribArray',0); call('DrawArrays',mode,0,len(data)//2)
-        call('Viewport',0,0,W,H); call('ClearColor',c.c_float(.035),c.c_float(.055),c.c_float(.09),c.c_float(1)); call('Clear',0x4000)
-        draw(edgeprog,edges,1,(.25,.38,.48,1),1); draw(nodeprog,[v for p in positions for v in p],0,(.2,.85,.72,1),14)
-        pixels=(c.c_ubyte*(W*H*4))(); fn(gl,'glReadPixels',None,I,I,I,I,I,I,P)(0,0,W,H,0x1908,0x1401,pixels)
-        check(fn(gl,'glGetError',I)()==0,'GLES rendering failed')
+        call('Viewport',0,0,W,H); call('ClearColor',c.c_float(.035),c.c_float(.055),c.c_float(.09),c.c_float(1))
+        pixels=(c.c_ubyte*(W*H*4))()
         rgb=bytearray(W*H*3)
-        raw=bytes(pixels)
-        for y in range(H-1,-1,-1):
-            start=y*W*4
-            dest=(H-1-y)*W*3
-            for channel in range(3):
-                rgb[dest+channel:dest+W*3:3]=raw[start+channel:start+W*4:4]
-        return f'P6\n{W} {H}\n255\n'.encode() + rgb
+        def frame(snapshot, camera=(1.,0.,0.)):
+            import math
+            nodes=snapshot['graph']['nodes']; index={n['id']:i for i,n in enumerate(nodes)}
+            positions=[]
+            zoom,pan_x,pan_y=camera
+            for i in range(len(nodes)):
+                a=2*math.pi*i/len(nodes)
+                positions.append((pan_x+.78*zoom*math.cos(a),pan_y+.78*zoom*math.sin(a)))
+            edges=[]
+            for e in snapshot['graph']['edges']:
+                edges.extend((*positions[index[e['source']]],*positions[index[e['target']]]))
+            call('Clear',0x4000)
+            if edges: draw(edgeprog,edges,1,(.25,.38,.48,1),1)
+            if positions: draw(nodeprog,[v for p in positions for v in p],0,(.2,.85,.72,1),14)
+            fn(gl,'glReadPixels',None,I,I,I,I,I,I,P)(0,0,W,H,0x1908,0x1401,pixels)
+            check(fn(gl,'glGetError',I)()==0,'GLES rendering failed')
+            raw=bytes(pixels)
+            for y in range(H-1,-1,-1):
+                start=y*W*4
+                dest=(H-1-y)*W*3
+                for channel in range(3):
+                    rgb[dest+channel:dest+W*3:3]=raw[start+channel:start+W*4:4]
+            return f'P6\n{W} {H}\n255\n'.encode() + rgb
+        yield frame
     finally:
         fn(egl,'eglMakeCurrent',I,P,P,P,P)(display,None,None,None)
         if surface: fn(egl,'eglDestroySurface',I,P,P)(display,surface)
         if context: fn(egl,'eglDestroyContext',I,P,P)(display,context)
         fn(egl,'eglTerminate',I,P)(display)
 
+
+def render_bytes(snapshot, camera=(1.,0.,0.)):
+    with renderer() as frame:
+        return frame(snapshot,camera)
 
 def render(snapshot, output):
     data = render_bytes(snapshot)
