@@ -1,4 +1,5 @@
 import type { Graph, Node, Edge } from './model.js';
+import {resourceFields,type Resources} from './model.js';
 
 export type Snapshot = {
   source: string;
@@ -22,7 +23,7 @@ const hasOnly = (value: Record<string, unknown>, allowed: readonly string[]) =>
   Object.keys(value).every(key => allowed.includes(key));
 
 function safeNode(value: unknown): Node {
-  if (!record(value) || !hasOnly(value, ['id', 'label', 'kind', 'state', 'group', 'seq', 'detail', 'metrics']) ||
+  if (!record(value) || !hasOnly(value, ['id', 'label', 'kind', 'state', 'group', 'seq', 'detail', 'metrics','resources']) ||
       !text(value.id) || typeof value.label !== 'string' || typeof value.kind !== 'string' ||
       (value.state !== undefined && typeof value.state !== 'string') ||
       (value.group !== undefined && typeof value.group !== 'string') ||
@@ -33,6 +34,11 @@ function safeNode(value: unknown): Node {
   if (value.state !== undefined) result.state = value.state;
   if (value.group !== undefined) result.group = value.group;
   if (value.seq !== undefined) result.seq = value.seq;
+  if(value.resources!==undefined){
+    const r=value.resources;
+    if(value.kind!=='worker'||!record(r)||!hasOnly(r,resourceFields)||!resourceFields.every(k=>Object.hasOwn(r,k)&&(r[k]===null||safeCount(r[k]))))throw Error('Invalid worker resources');
+    result.resources={...r} as Resources;
+  }
   if (value.metrics !== undefined) {
     if (!record(value.metrics) || !hasOnly(value.metrics, ['running', 'queued', 'attempts']) ||
         !safeCount(value.metrics.running) || !safeCount(value.metrics.queued) || !safeCount(value.metrics.attempts) ||

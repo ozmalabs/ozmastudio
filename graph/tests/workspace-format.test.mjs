@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseWorkspace,serializeWorkspace,pickIndex,parseWorldView} from '../dist/index.js';
+import {parseWorkspace,serializeWorkspace,pickIndex,parseWorldView,parseAuthoredWorld,worldRequirements} from '../dist/index.js';
 const workspace={schema:'ozma.workspace/v1',comparison:'dependencies',
   preset:{schema:'ozma.graph-preset/v1',name:'Watch',experience:{schema:'ozma.experience/v1',layout:'spatial',style:'stars'}},
   camera:{zoom:2,panX:.1,panY:-.3,yaw:1,pitch:-.2}};
@@ -16,6 +16,11 @@ test('cuts, regions and positions survive export with closed world capabilities'
   const cut={name:'Operations',view,layout:'orbit',comparison:null,depth:true};
   const pin={name:'East',region:'Production',binding:'demo',id:'a',x:0,y:.25,z:-1};
   const authored={...workspace,scenes:[cut],landmarks:[pin]};
+  const envelope={schema:'org.ozma.authored-world/1',revision:1,required:[...worldRequirements],materials:[],scenes:[cut],landmarks:[pin]};
+  assert.deepEqual(parseAuthoredWorld(envelope,new Set(worldRequirements)),envelope);
+  assert.throws(()=>parseAuthoredWorld(envelope,new Set()));
+  assert.throws(()=>parseAuthoredWorld({...envelope,scenes:[{...cut,layout:'unknown'}]},new Set(worldRequirements)));
+  assert.throws(()=>serializeWorkspace({...authored,timeline:{enabled:true,duration:5000,color:'#000000'}}));
   assert.deepEqual(parseWorkspace(serializeWorkspace(authored)),authored);
   assert.throws(()=>parseWorldView(view,new Set(['camera/v1'])));
   for(const patch of [{scenes:[cut,cut]},{scenes:[{...cut,depth:1}]},{landmarks:[{...pin,x:2}]},{landmarks:[{...pin,execute:true}]}])assert.throws(()=>serializeWorkspace({...authored,...patch}));

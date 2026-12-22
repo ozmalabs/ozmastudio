@@ -1,9 +1,10 @@
 // A same-origin presentation window gets painted pixels only. No graph, key or URL is sent.
 export function presentation(button,redraw,status){
   let child,surface;
+  const original=button.textContent;
   function close(){
     if(child && !child.closed)child.close();
-    child=surface=undefined;button.textContent='Open display';
+    child=surface=undefined;button.textContent=original;
   }
   button.onclick=()=>{
     if(child && !child.closed){close();return;}
@@ -16,17 +17,19 @@ export function presentation(button,redraw,status){
     doc.head.append(css);
     surface=doc.createElement('canvas');surface.setAttribute('aria-label','Studio presentation');doc.body.append(surface);
     child.addEventListener('resize',redraw);
-    child.addEventListener('pagehide',()=>{child=surface=undefined;button.textContent='Open display';},{once:true});
-    button.textContent='Close display';redraw();
+    child.addEventListener('pagehide',()=>{child=surface=undefined;button.textContent=original;},{once:true});
+    button.textContent=original.replace('Open','Close');redraw();
   };
   window.addEventListener('pagehide',close);
-  return (layers,label)=>{
+  return (layers,label,fade=false)=>{
     if(!child || child.closed || !surface)return;
     try{
       const w=child.innerWidth,h=child.innerHeight;
       if(surface.width!==w)surface.width=w;
       if(surface.height!==h)surface.height=h;
       const ctx=surface.getContext('2d');
+      if(!layers.length)surface.getAnimations().forEach(a=>a.cancel());
+      if(fade)surface.animate([{opacity:0},{opacity:1}],{duration:350});
       ctx.fillStyle='#050c17';ctx.fillRect(0,0,w,h);
       for(const layer of layers){
         if(!layer.width || !layer.height)continue;

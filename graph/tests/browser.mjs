@@ -94,6 +94,7 @@ try {
     };
     const preset=await save('#exportPreset');
     await page.fill('#sceneName','Orbit desk');await page.click('#saveScene');
+    await page.selectOption('#transition','fade');await page.check('#pulseEnabled');
     await page.selectOption('#layout','matrix');await page.locator('#scenes button').first().click();
     assert.equal(await page.inputValue('#layout'),'spatial');
     await page.click('#addCondition');await page.locator('#conditions button').waitFor();
@@ -104,12 +105,25 @@ try {
     await page.selectOption('#detailLevel','regions');await page.locator('#records button').filter({hasText:'Outer deck'}).first().waitFor();
     await page.selectOption('#detailLevel','records');
     await page.locator('#landmarks button').first().click();
+    if(requireGL&&width===1440){
+      await page.check('#dragPin');await page.locator('#canvas').scrollIntoViewIfNeeded();
+      const box=await page.locator('#canvas').boundingBox();
+      await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
+      await page.mouse.move(box.x+box.width/2+28,box.y+box.height/2+10);await page.mouse.up();
+      assert.ok(Number(await page.inputValue('#anchorX'))!==0);
+      assert.ok(await page.locator('#bounds').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x)));
+    }
+    page.once('dialog',d=>d.accept());const authored=await save('#exportWorld');
+    assert.equal(JSON.parse(authored).schema,'org.ozma.authored-world/1');
+    await page.setInputFiles('#importWorld',{name:'authored.json',mimeType:'application/json',buffer:Buffer.from(authored)});
+    await page.getByText('World restored · 1 matching landmarks.').waitFor();
     await page.uncheck('#depth');await page.click('#fit');
     await page.locator('#haze').evaluate(e=>{e.value='0.45';e.dispatchEvent(new Event('input'));});
     await page.selectOption('#compare','dependencies');
     await page.fill('#seconds','0.5');await page.click('#captureShot');await page.click('#zoomIn');await page.click('#captureShot');
     page.once('dialog',d=>d.accept());const workspace=await save('#exportWorkspace');
     assert.equal(JSON.parse(workspace).landmarks[0].name,'Roof');
+    assert.equal(JSON.parse(workspace).timeline.enabled,true);
     assert.equal(JSON.parse(workspace).scenes[0].name,'Orbit desk');
     assert.equal(JSON.parse(workspace).behaviors.length,1);
     assert.equal(JSON.parse(workspace).shots.length,2);
@@ -183,12 +197,16 @@ try {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     assert.deepEqual(requests,[]);
     await page.click('#example');await page.getByText('Example · Observatory').waitFor();
+    await page.selectOption('#compare','layers');
     const popup=page.waitForEvent('popup');await page.click('#present');const display=await popup;
+    const popup2=page.waitForEvent('popup');await page.click('#secondReceiver');const display2=await popup2;
+    const secondPixels=()=>display2.locator('canvas').evaluate(c=>c.toDataURL());const comparison=await secondPixels();
     await display.locator('canvas').waitFor({timeout:4000});
     assert.equal(await display.evaluate(()=>window.opener===null),true);
     const pixels=()=>display.locator('canvas').evaluate(c=>c.toDataURL());
     const image=await pixels();await page.click('#clear');assert.notEqual(await pixels(),image);
-    await display.close();
+    assert.notEqual(comparison,image);assert.notEqual(await secondPixels(),comparison);
+    await display2.close();await display.close();
     await page.close();console.log(`Studio browser workflow passed at ${width}px`);
   }
   const relay=await workspaceServer({display:true});
@@ -210,6 +228,7 @@ try {
   const multi=await workspaceServer({livePath:[livePath,other],intervalMs:100});
   try{
     const workers=Array.from({length:256},(_,i)=>({id:`worker-${i}`,kind:'worker',label:`Fixture ${i}`,state:'running',group:`fleet-${i%8}`,metrics:{running:1,queued:0,attempts:1}}));
+    workers[0].resources={thread_cpu_ns:32,process_peak_rss_bytes:345,gpu_memory_bytes:null,input_tokens:12,output_tokens:4};
     await writeFile(livePath,JSON.stringify(snapshot));
     await writeFile(other,JSON.stringify({...snapshot,source:'synthetic-fleet',graph:{nodes:workers,edges:[]}}));
     await new Promise(resolve=>multi.listen(0,'127.0.0.1',resolve));
@@ -217,9 +236,12 @@ try {
     await page.getByText('Connected',{exact:true}).waitFor();assert.match(await page.textContent('#metrics'),/256 running/);
     await page.fill('#search','Fixture 0');await page.locator('#records button').first().click();
     assert.match(await page.textContent('#trendText'),/1 observations/);
+    await page.selectOption('#resourceMetric','input_tokens');assert.match(await page.textContent('#resourceText'),/12 · 1 observations/);
+    await page.check('#pulseEnabled');workers[0].metrics={running:2,queued:0,attempts:2};workers[0].resources.input_tokens=22;
     await writeFile(other,JSON.stringify({...next,source:'synthetic-fleet',graph:{nodes:workers,edges:[]}}));
     await page.getByText('universe · revision 2',{exact:true}).waitFor();
     assert.match(await page.textContent('#trendText'),/2 observations/);
+    assert.match(await page.textContent('#resourceText'),/22 · 2 observations/);await page.locator('#pulses').waitFor();
     await page.selectOption('#detailLevel','auto');assert.equal(await page.textContent('#regionStatus'),'2 regions');
     await writeFile(livePath,JSON.stringify(next));await page.getByText('universe · revision 3',{exact:true}).waitFor();
     await rm(other);await page.getByText('Waiting',{exact:true}).waitFor();assert.equal(await page.textContent('#metrics'),'');

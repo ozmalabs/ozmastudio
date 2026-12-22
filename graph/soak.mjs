@@ -14,6 +14,8 @@ const paths=Array.from({length:8},(_,i)=>join(dir,`${i}.json`));
 const app=await workspaceServer({livePath:paths,intervalMs:100});
 const started=performance.now();
 let rounds=0,frames=0,clears=0,recovery=false,previous=0,peak=0;
+let faults=0,recoveries=0,missing=false,awaitingRecovery=false;
+const samples=[];
 const controller=new AbortController();
 async function publish(index,revision){
   const file=paths[index];
@@ -36,13 +38,17 @@ async function observe(){
     pending+=chunk;
     while(pending.includes('\n\n')){
       const end=pending.indexOf('\n\n'),message=pending.slice(0,end);pending=pending.slice(end+2);
-      if(message.includes('event: clear')){clears++;continue;}
+      if(message.includes('event: clear')){clears++;if(missing)awaitingRecovery=true;continue;}
       if(!message.includes('event: snapshot'))continue;
       const snapshot=admit(JSON.parse(message.split('data: ')[1]));
       assert.equal(snapshot.graph.nodes.length,256);assert.equal(snapshot.graph.edges.length,248);
       assert.ok(snapshot.revision>=previous);previous=snapshot.revision;
       if(clears)recovery=true;
+      if(awaitingRecovery&&!missing){recoveries++;awaitingRecovery=false;}
       frames++;peak=Math.max(peak,process.memoryUsage().rss);
+      if(!samples.length||performance.now()-started-samples.at(-1).elapsed>=60000){
+        const {rss,heapUsed}=process.memoryUsage();samples.push({elapsed:Math.round(performance.now()-started),rss,heapUsed,frames,clears});
+      }
     }
   }
 }
@@ -53,10 +59,14 @@ try{
   const stream=observe().catch(e=>{if(!controller.signal.aborted)failure=e;});
   while(performance.now()-started<seconds*1000){
     if(failure)throw failure;
-    if(rounds===4){await rm(paths[0]);await delay(500);}
+    if(rounds%1200===4 && performance.now()-started<seconds*1000-1800){
+      missing=true;await rm(paths[faults%paths.length]);faults++;await delay(600);
+      assert.ok(awaitingRecovery,'source loss was not observed');missing=false;
+    }
     await Promise.all(paths.map((_,i)=>publish(i,rounds+2)));rounds++;await delay(250);
   }
   controller.abort();await stream;if(failure)throw failure;
   assert.ok(frames>=rounds*.8 && recovery && clears,'insufficient observation or recovery');
-  console.log(JSON.stringify({synthetic:true,seconds,projects:8,workers:256,rounds,frames,clears,recovery,peakRssBytes:peak}));
+  assert.equal(recoveries,faults);
+  console.log(JSON.stringify({synthetic:true,seconds,projects:8,workers:256,rounds,frames,clears,recovery,faults,recoveries,peakRssBytes:peak,samples}));
 }finally{controller.abort();app.stopFeed();app.close();await rm(dir,{recursive:true,force:true});}

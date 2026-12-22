@@ -76,6 +76,11 @@
           <label class="file">Import view<input id="importView" type="file" accept=".json,application/json" aria-label="Import SDK view JSON"></label>
           <button id="exportView" type="button" aria-label="Export SDK view JSON">Export view</button>
         </div>
+        <p>World · JSON</p>
+        <div class="workspace-actions">
+          <label class="file">Import world<input id="importWorld" type="file" accept=".json,application/json"></label>
+          <button id="exportWorld" type="button">Export world</button>
+        </div>
       </section>
       <section>
         <h3>Composition</h3>
@@ -117,8 +122,9 @@
         <label><input id="gpuEnabled" type="checkbox" aria-describedby="renderer"> GPU graph</label>
         <span id="renderer" role="status"></span>
         <label><input id="animateParticles" type="checkbox"> GPU particles</label>
-        <label><input id="adaptive" type="checkbox" aria-describedby="quality"> Adaptive quality</label>
+        <label><input id="adaptive" type="checkbox" aria-describedby="quality frameStats"> Adaptive quality</label>
         <span id="quality"></span>
+        <output id="frameStats" for="adaptive" aria-live="off"></output>
         <label><input id="depth" type="checkbox"> 3D stage</label>
         <div class="appearance" role="group" aria-label="3D appearance">
           <label for="background">Background</label>
@@ -128,14 +134,26 @@
           <label for="haze">Haze</label>
           <input id="haze" type="range" min="0" max="1" step="0.05" value="0">
         </div>
+        <label><input id="showBounds" type="checkbox" checked> Show region bounds</label>
         <label><input id="workload" type="checkbox"> Workload colors</label>
         <label><input id="priority" type="checkbox"> Prioritize failures</label>
         <label><input id="follow" type="checkbox"> Follow changes</label>
         <label><input id="flows" type="checkbox" aria-describedby="flowHelp"> Activity flows</label>
         <p id="flowHelp">Flows show observed changes, not throughput.</p>
+        <label><input id="pulseEnabled" type="checkbox"> Activity pulses</label>
+        <div class="appearance" role="group" aria-label="Pulse appearance">
+          <label for="pulseDuration">Duration (ms)</label>
+          <input id="pulseDuration" type="number" min="100" max="3000" value="900">
+          <label for="pulseColor">Color</label>
+          <input id="pulseColor" type="color" value="#81efcf">
+        </div>
         <button id="present" type="button" title="Open display in a separate window" aria-description="Opens a separate window">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5H4v15h15v-6M13 3h8v8M21 3 10 14"/></svg>
           Open display
+        </button>
+        <button id="secondReceiver" type="button" title="Open comparison in a separate window" aria-description="Opens a separate window">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5H4v15h15v-6M13 3h8v8M21 3 10 14"/></svg>
+          Open comparison display
         </button>
         <button id="receiver" type="button" aria-controls="receiverUrl" title="Create a temporary local viewer URL">Display link</button>
         <input id="receiverUrl" type="text" hidden readonly aria-label="Temporary local viewer URL" autocomplete="off" spellcheck="false">
@@ -173,13 +191,15 @@
           <label for="landmarkName">Landmark name</label>
           <input id="landmarkName" type="text" autocomplete="off">
           <label for="landmarkRegion">Region (optional)</label>
-          <input id="landmarkRegion" type="text" maxlength="80" autocomplete="off">
+          <input id="landmarkRegion" type="text" maxlength="80" autocomplete="off" aria-describedby="regionHelp">
+          <p id="regionHelp">Region paths can have up to 4 levels, e.g. Fleet/West.</p>
           <div class="rule-fields coordinates">
             <label>X<input id="anchorX" type="number" min="-1" max="1" step="0.05" value="0"></label>
             <label>Y<input id="anchorY" type="number" min="-1" max="1" step="0.05" value="0"></label>
             <label>Z<input id="anchorZ" type="number" min="-1" max="1" step="0.05" value="0"></label>
           </div>
           <button id="pin" type="button">Pin landmark</button>
+          <label class="drag-pin"><input id="dragPin" type="checkbox"> Drag the selected pinned entity in 3D</label>
           <div id="landmarks" class="saved-items"></div>
         </fieldset>
         <fieldset class="authoring">
@@ -198,6 +218,8 @@
         </div>
         <label for="seconds">Seconds</label>
         <input id="seconds" type="number" min="0.5" max="30" value="3" step="0.5">
+        <label for="transition">Transition</label>
+        <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option></select>
         <button id="captureShot" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Add camera</button>
         <button id="playTour" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></svg>Play sequence</button>
         <button id="clearTour" class="quiet" type="button">Clear sequence</button>
@@ -232,6 +254,8 @@
         <canvas id="canvas" aria-label="Graph visualization" aria-describedby="stats">Explore graph data in Records.</canvas>
         <canvas id="world" aria-hidden="true" hidden></canvas>
         <canvas id="particles" aria-hidden="true" hidden></canvas>
+        <canvas id="bounds" aria-hidden="true"></canvas>
+        <canvas id="pulses" aria-hidden="true"></canvas>
         <canvas id="secondary" aria-label="Comparison visualization" aria-describedby="secondaryLabel shared">Explore graph data in Records.</canvas>
         <span class="view-label" id="primaryLabel">Primary</span>
         <span class="view-label" id="secondaryLabel">Comparison</span>
@@ -262,6 +286,16 @@
         <pre id="inspector">Select a record to inspect it.</pre>
         <canvas id="trend" width="300" height="80" role="img" aria-label="Workload history" aria-describedby="trendText"></canvas>
         <p id="trendText"></p>
+        <label for="resourceMetric">Worker resources</label>
+        <select id="resourceMetric">
+          <option value="thread_cpu_ns">Thread CPU time (ns)</option>
+          <option value="process_peak_rss_bytes">Process peak RSS (bytes)</option>
+          <option value="gpu_memory_bytes">GPU memory (bytes)</option>
+          <option value="input_tokens">Input tokens</option>
+          <option value="output_tokens">Output tokens</option>
+        </select>
+        <canvas id="resourceChart" width="300" height="80" role="img" aria-label="Worker resource history" aria-describedby="resourceText"></canvas>
+        <p id="resourceText"></p>
       </section>
     </aside>
   </main>

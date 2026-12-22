@@ -61,7 +61,17 @@
   "G62": {"needs":["G60"],"work":"Validate portable world views","check":["node","--test","tests/workspace-format.test.mjs"]},
   "G63": {"needs":["G58"],"work":"Exercise GPU camera motion where available","check":["node","--test","tests/bench-gpu.test.mjs"]},
   "G64": {"needs":["G59","G61","G62","G63"],"work":"Smoke test source churn and recovery","check":["node","soak.mjs","5"]},
-  "G4": {"needs": ["G64"], "work": "Verify all program and host-independent tests", "check": ["npm", "test"]},
+  "G65": {"needs":["G64"],"work":"Check consistent reads alongside incremental producer tests","check":["node","--test","tests/multi-live.test.mjs"]},
+  "G66": {"needs":["G65"],"work":"Validate worker measurement history","check":["node","--test","tests/trends.test.mjs","tests/timeline.test.mjs"]},
+  "G67": {"needs":["G64"],"work":"Invert camera projection for pinned landmarks","check":["node","--test","tests/timeline.test.mjs"]},
+  "G68": {"needs":["G67"],"work":"Build nested region boundaries","check":["node","--test","tests/boundaries.test.mjs"]},
+  "G69": {"needs":["G65"],"work":"Exercise live EGL desktop frames","check":["node","--test","tests/gpu-desktop.test.mjs"]},
+  "G70": {"needs":["G68"],"work":"Check comparison outputs alongside Firefox dual display tests","check":["node","--test","tests/workspace-format.test.mjs"]},
+  "G71": {"needs":["G66"],"work":"Verify observed pulse transitions","check":["node","--test","tests/timeline.test.mjs"]},
+  "G72": {"needs":["G70","G71"],"work":"Check authored world composition and closed fields","check":["node","--test","tests/workspace-format.test.mjs"]},
+  "G73": {"needs":["G69","G70"],"work":"Exercise adaptive drawing budgets","check":["node","--test","tests/budget.test.mjs"]},
+  "G74": {"needs":["G72","G73"],"work":"Inject a source outage and verify recovery and memory samples","check":["node","soak.mjs","6"]},
+  "G4": {"needs": ["G74"], "work": "Verify all program and host-independent tests", "check": ["npm", "test"]},
   "G5": {"needs": ["G4"], "work": "Verify Ozagia consumes an exact copy of the Studio distribution", "consumer": true, "check": ["python3", "scripts/studio_graphs.py", "--check"]},
   "G6": {"needs": ["G5"], "work": "Check Ozagia graph adapters and standalone program compatibility", "consumer": true, "check": ["npm", "--prefix", "web", "test", "--", "tests/graph-layout.test.ts", "tests/operations-graph.test.ts"]}
 }

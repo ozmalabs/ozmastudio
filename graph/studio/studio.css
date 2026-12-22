@@ -165,22 +165,26 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
   border-left: 1px solid var(--edge);
 }
 .appearance label { margin: 0; }
-#background { order: 0; justify-self: end; width: 100%; }
+.appearance input[type=color] { order: 0; width: 100%; }
+#pulseDuration { width: 100%; padding-inline: 5px; }
 .appearance input[type=range] { width: 100%; height: 28px; cursor: pointer; }
 .experience h3 { margin-bottom: 8px; }
 .experience label { font-size: 13px; color: #c4ccdc; }
-.experience > label, .experience summary {
+.experience > label, .experience summary, .drag-pin {
   display: flex;
   align-items: center;
   gap: 9px;
   min-height: 34px;
   cursor: pointer;
 }
-.experience input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; }
-#sourcesHelp, #renderer, #quality, #ruleHelp, #flowHelp, #shotCount { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-#renderer:not(:empty), #quality:not(:empty), #flowHelp { display: block; margin: -3px 0 5px 25px; }
-#present, #receiver, #receiverUrl { width: 100%; margin-top: 8px; }
-#present svg { color: var(--violet); }
+input[type=checkbox] { flex: none; width: 16px; height: 16px; cursor: pointer; }
+.drag-pin { margin-top: 8px; }
+#sourcesHelp, #renderer, #quality, #frameStats, #regionHelp, #ruleHelp, #flowHelp, #shotCount { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+#renderer:not(:empty), #quality:not(:empty), #frameStats:not(:empty), #flowHelp { display: block; margin: -3px 0 5px 25px; }
+#regionHelp { margin-top: 5px; }
+#frameStats { font-variant-numeric: tabular-nums; }
+#present, #secondReceiver, #receiver, #receiverUrl { width: 100%; margin-top: 8px; }
+#present svg, #secondReceiver svg { color: var(--violet); }
 .experience details { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
 .experience summary { font-weight: 550; font-size: 13px; }
 .experience summary::after {
@@ -274,6 +278,13 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
 #viewport.comparing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #gpu, #canvas, #world, #particles, #primaryLabel { grid-area: 1 / 1; }
 #gpu, #world, #particles { pointer-events: none; background: transparent; }
+#bounds, #pulses {
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0;
+  background: transparent;
+  pointer-events: none;
+}
 #secondary, #secondaryLabel { grid-area: 1 / 2; }
 #viewport.comparing::after {
   content: '';
@@ -325,8 +336,10 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
 #locate { font-size: 12px; padding-inline: 4px; }
 .details { overflow: auto; overflow-wrap: anywhere; }
 .details > * { flex: none; }
-#trend { width: 100%; height: 72px; margin-top: 10px; border-radius: 6px; background: var(--field); }
-#trendText { margin-top: 5px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#trend, #resourceChart { width: 100%; height: 72px; margin-top: 10px; border-radius: 6px; background: var(--field); }
+#trendText, #resourceText { margin-top: 5px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.details label[for=resourceMetric] { padding-top: 12px; border-top: 1px solid var(--line); font-weight: 600; }
+#resourceMetric { padding-inline: 6px; }
 #records { overflow: auto; overflow-wrap: anywhere; }
 #records { margin: -5px; padding: 5px; }
 #records button {
@@ -389,7 +402,7 @@ footer { border-top: 1px solid var(--line); padding: 9px var(--pad); background:
   #shared { margin-left: 0; }
   #stats { text-align: left; }
   input[type=text], input[type=search], input[type=number], select { font-size: 16px; }
-  .experience > label, .experience summary, .rule-fields input { min-height: 42px; }
+  .experience > label, .experience summary, .drag-pin, .rule-fields input { min-height: 42px; }
   .appearance input { min-height: 38px; }
   button, .file, select { min-height: 42px; }
 }

@@ -1,4 +1,5 @@
 import { admit, type Snapshot } from './aperture.js';
+import type {Resources} from './model.js';
 
 type Sample = { revision: number; running: number; queued: number; attempts: number };
 type Stream = { source: string; id: string; scope: string; generation: number };
@@ -8,6 +9,7 @@ export class Trends {
   private stream?: Stream;
   private revision?: number;
   private values = new Map<string, Sample[]>();
+  private usage=new Map<string,Array<Resources & {revision:number}>>();
 
   accept(input: Snapshot): void {
     let snapshot: Snapshot;
@@ -22,6 +24,15 @@ export class Trends {
       return;
     }
 
+    const retained=new Set<string>();
+    for(const n of snapshot.graph.nodes)if(n.resources){
+      retained.add(n.id);
+      const rows=this.usage.get(n.id)??[];
+      rows.push({...n.resources,revision:snapshot.revision});
+      if(rows.length>60)rows.shift();
+      this.usage.set(n.id,rows);
+    }
+    for(const id of this.usage.keys())if(!retained.has(id))this.usage.delete(id);
     const current = new Map(snapshot.graph.nodes.filter(n => n.kind === 'worker' && n.metrics).map(n => [n.id, n.metrics!]));
     for (const id of this.values.keys()) if (!current.has(id)) this.values.delete(id);
     for (const [id, metrics] of current) {
@@ -36,7 +47,8 @@ export class Trends {
 
   series(id: string): Sample[] { return (this.values.get(id) ?? []).map(sample => ({ ...sample })); }
 
-  clear(): void { this.stream = undefined; this.revision = undefined; this.values.clear(); }
+  resources(id:string){return (this.usage.get(id)??[]).map(r=>({...r}));}
+  clear(): void { this.stream = undefined; this.revision = undefined; this.values.clear();this.usage.clear(); }
 
   private sameStream(a: Stream, b: Stream): boolean {
     return a.source === b.source && a.id === b.id && a.scope === b.scope && a.generation === b.generation;

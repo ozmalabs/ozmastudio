@@ -1,5 +1,15 @@
 # Studio graph experiences
 
+## Interactive production controls
+
+1. In 3D, select a record, give it a landmark name, and assign a region path such as `Fleet/West/Inference`. Pin it and enable **Drag** to move the selected sphere at fixed camera depth. Numeric X/Y/Z controls also accept explicit placement. Each axis stops at ±1. The boundary overlay draws padded screen-space hulls for up to four path levels. Other records keep their original positions.
+2. Choose a comparison layout. Open the primary display and the comparison display in separate windows. Both receive rendered pixels and clear when their source disappears. Choose Cut or Fade before recalling a named camera scene. The primary camera and fitted comparison are independent projections of one observation. The optional network relay carries the primary view only.
+3. Enable activity pulses for observed sequence changes or running-count increases. The workspace saves the color, enable flag and duration (100–3000 ms). Initial snapshots stay quiet. Reduced motion and economy quality suppress pulses. Adaptive quality reports median and p95 draw submission time over up to 120 samples.
+4. The worker resource selector offers thread CPU time, process peak RSS, GPU memory and reported input/output tokens when a trusted publisher supplies them. Missing values remain gaps. The last 60 graph revisions are observations of the latest reported value; they are not independent calls to sum. Memory measurements may overlap across workers.
+5. Export or import a [draft authored world](https://github.com/ozmalabs/ozma-sdk/blob/01739e4/docs/authored-world-v1.md) to transfer landmarks, conditional materials and scenes. Landmark names, region paths, IDs and source scope can be private. Only placements matching the active source binding are restored. The standalone view format remains available for sharing just camera and environment.
+
+Run `python3 gpu_desktop.py /path/to/current.json` with Tk and EGL/GLES3 to watch a fresh file in a native GPU-rendered window. Drag to pan and scroll to zoom. The circular layout uses the offscreen renderer and transfers 640×480 PPM frames into Tk; each frame creates a context. Restart for a new generation. `--interval 1000` sets milliseconds between refreshes. `--benchmark` drives 30 pan events, so provide a fresh disposable file. `node tests/motion.mjs` exercises 60 Firefox pointer updates using Playwright and an available display.
+
 ## Authoring and live history
 
 Select a measured worker to inspect up to 60 observations of running and queued counts. Columns represent observed revisions, with no interpolation. Losing the feed clears history. **Mark rules** accepts up to 16 conditions on measured running, queued or attempt counts. The first matching threshold sets the color and scales the radius. Rules have no execution effects.
@@ -42,7 +52,7 @@ The optional Firefox test exercises a 256-worker synthetic projection alongside 
 
 ## Presenting a graph
 
-**Open display** opens a companion window. Move it to another monitor and use the browser's fullscreen shortcut. With **Compare** active the display shows the secondary view; otherwise it mirrors the primary view. The window receives rendered pixels, source and revision text and counts. It clears when the source clears. Keep the controller visible for live monitoring. No display placement permission or network receiver is required.
+**Open display** opens a primary companion window. Move it to another monitor and use the browser's fullscreen shortcut. With **Compare** active, **Open comparison display** adds the secondary view in a separate window. The windows receive rendered pixels and presentation labels. They clear when the source clears. Keep the controller visible for live monitoring. No display placement permission or network receiver is required.
 
 Use **Add camera** to capture the current position, adjust the view, then add another. The seconds field sets travel time from that camera to the next (0.5–30 seconds). **Play sequence** interpolates up to 24 positions. Playback is explicit, respects reduced motion and stops on manual camera input or source loss. Workspace files can include `shots`; a preset alone omits the sequence. Camera changes describe presentation only.
 

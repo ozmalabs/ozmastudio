@@ -37,4 +37,10 @@ G63: `python3 graph/bench_gpu.py` uses the planar Studio shaders, 10,000 synthet
 
 G64: after building, `node graph/soak.mjs 300` exercised eight synthetic sources and 256 workers for five minutes. One run observed 1,191 publishing rounds, 1,191 complete frames, 28 clear events and recovery, with peak sampled process RSS 117,088,256 bytes. Concurrent file replacement can also cause a clear. The DAG runs a five-second smoke check. Use longer runs for endurance testing; production capacity remains unqualified.
 
+G65–G72 cover concurrent publication, worker resource histories, direct placement, nested world boundaries, native GPU display, dual presentation windows, event pulses and authored-world interchange. Run Ozagia's cursor, events, feed and worker resource tests separately. Test the SDK draft with `node graph/tests/sdk-interop.mjs /path/to/ozma-sdk` and Firefox with the optional browser suite.
+
+G73: a 1,000-node, 999-edge native window benchmark on the local NVIDIA EGL host measured 36.3 ms median and 40.3 ms p95 across 30 drag events, including scheduling, GPU readback and Tk updates under Xvfb. Firefox reported llvmpipe. Its separate 60-event test measured 5 ms median and p95 from pointer dispatch to the next animation callback. Neither test measures physical display scanout.
+
+G74: `node graph/soak.mjs 7200` supports two hours of synthetic eight-project load, a rotating source outage every 1,200 rounds, recovery assertions and one-minute RSS/heap observations. The DAG runs a short smoke variant. A 120-second run observed 476 complete frames, three clears, one injected outage and one confirmed recovery. Concurrent replacement can still trigger a protective clear after one retry.
+
 For a coordinated change: pass G4, commit Studio, import its distribution with `python3 scripts/studio_graphs.py --update --studio ../ozmastudio` from Ozagia, then run G6 and the browser checks before committing the consumer. The pin and bundled web assets roll back together.

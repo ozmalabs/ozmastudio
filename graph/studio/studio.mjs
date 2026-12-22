@@ -7,7 +7,7 @@ const gpu = el('gpu');
 let overrides=new Map(),paintVersion=0;
 const secondary = el('secondary');
 import {share} from './share.mjs';
-import {bindWorkload,workload,composeSources,QualityController,probeGpu,significantEvent} from '../dist/index.js';
+import {bindWorkload,workload,composeSources,FrameBudget,probeGpu,significantEvent,dragAnchor,paintBoundaries,Timeline,parseAuthoredWorld,worldRequirements} from '../dist/index.js';
 const keys=new URLSearchParams(location.hash.slice(1));
 const key=name=>/^[a-f0-9]{64}$/.test(keys.get(name))?keys.get(name):null;
 const liveKey=key('live');
@@ -35,6 +35,35 @@ const world=el('world');
 import {regions,projectWorld,paintParticles,releaseParticles} from '../dist/index.js';
 import {Trends,applyBehaviors,parseBehaviors,parseWorldView} from '../dist/index.js';
 const trends=new Trends(),caps=new Set(['camera/v1','environment/v1']);
+const timeline=new Timeline();
+let pulseFrame,fadeNext=false;
+function observe(snapshot){trends.accept(snapshot);timeline.observe(snapshot,performance.now());}
+function overlay(id){
+  const layer=el(id),box=canvas.getBoundingClientRect();
+  layer.width=Math.max(1,Math.round(box.width));layer.height=Math.max(1,Math.round(box.height));
+  return layer;
+}
+function pulse(){
+  cancelAnimationFrame(pulseFrame);
+  const layer=el('pulses'),now=performance.now();
+  layer.hidden=!scene||!el('pulseEnabled').checked||quality==='economy'||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches||!timeline.active(now);
+  if(layer.hidden)return;
+  overlay('pulses');timeline.paint(layer,positions,now,el('pulseDuration').valueAsNumber,el('pulseColor').value);
+  pulseFrame=requestAnimationFrame(pulse);
+}
+for(const id of ['showBounds','pulseEnabled','pulseColor','pulseDuration'])el(id).onchange=()=>draw();
+document.addEventListener('visibilitychange',pulse);
+function resources(){
+  const chart=el('resourceChart'),ctx=chart.getContext('2d'),select=el('resourceMetric');
+  const values=trends.resources(selected).map(r=>r[select.value]);
+  ctx.clearRect(0,0,chart.width,chart.height);
+  chart.hidden=!values.some(v=>v!==null);
+  el('resourceText').textContent=values.length?`${select.selectedOptions[0].textContent}: ${values.at(-1)??'unavailable'} · ${values.length} observations`:'';
+  if(chart.hidden)return;
+  const scale=(chart.height-3)/Math.max(1,...values),step=chart.width/values.length;
+  ctx.fillStyle='#9eb9ff';values.forEach((v,i)=>{if(v!==null)ctx.fillRect(i*step,chart.height,step-1,-Math.max(1,v*scale));});
+}
+el('resourceMetric').onchange=resources;
 let landmarks=[],cuts=[],conditions=[],anchors=new Map();
 function binding(){
   const s=frames[index]?.snapshot;
@@ -72,11 +101,12 @@ el('animateParticles').onchange=()=>draw();
 emitter.addEventListener('webglcontextrestored',()=>draw());
 document.addEventListener('visibilitychange',()=>animateParticles());
 const mirror=presentation(el('present'),()=>{if(scene)draw();else mirror([],'No source');},status);
+const secondMirror=presentation(el('secondReceiver'),()=>draw(),status);
 const sharing=share(key('display'),el('receiver'),el('receiverUrl'),()=>draw(),status);
-const governor=new QualityController();
+const governor=new FrameBudget();
 let quality='full',particles,capability='',qualityTime=-Infinity;
 el('adaptive').onchange=()=>{
-  governor.reset();quality='full';qualityTime=-Infinity;
+  governor.reset();quality='full';qualityTime=-Infinity;el('frameStats').textContent='';
   if(el('adaptive').checked){
     const limits=probeGpu(gpu);
     capability=limits.available?`WebGL2 · texture ${limits.maxTextureSize}px · point ${limits.maxPointSize}px`:'Canvas only';
@@ -142,21 +172,29 @@ function draw(extra={}) {
     const ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
   }else positions=paint(canvas,scene,{...options,overlayOnly:accelerated,linksPainted:accelerated});
   if(comparison) secondPositions=paint(secondary,comparison.secondary,{color,camera:{zoom:1,x:0,y:0},selected,highlight:matches,style:secondStyle,quality,particles,...extra});
-  const layers=comparison?[secondary]:depthMarks?[world]:accelerated?[gpu,canvas]:[canvas];
-  animateParticles();if(!comparison && !emitter.hidden)layers.push(emitter);
+  const layers=depthMarks?[world]:accelerated?[gpu,canvas]:[canvas];
+  el('bounds').hidden=!el('showBounds').checked||!anchors.size;
+  if(!el('bounds').hidden){
+    paintBoundaries(overlay('bounds'),positions,new Map([...anchors].map(([id,l])=>[id,l.region])));layers.push(el('bounds'));
+  }
+  pulse();if(!el('pulses').hidden)layers.push(el('pulses'));
+  animateParticles();if(!emitter.hidden)layers.push(emitter);
   sharing.send(layers);
   mirror(layers,
-    `${el('source').textContent} · ${comparison?el('compare').value:depthMarks?'3D':preset.experience.layout} · ${el('stats').textContent}`);
+    `${el('source').textContent} · ${depthMarks?'3D':preset.experience.layout} · ${el('stats').textContent}`,fadeNext);
+  secondMirror(comparison?[secondary]:[],comparison?`${el('source').textContent} · ${el('compare').value}`:'No comparison',fadeNext);
+  fadeNext=false;
   if(el('adaptive').checked){
     const ms=performance.now()-started;
-    quality=governor.sample(ms);
+    governor.sample(ms);const report=governor.report();quality=report.quality;
+    el('frameStats').textContent=`${report.samples} draws · median ${report.medianMs.toFixed(1)} ms · p95 ${report.p95Ms.toFixed(1)} ms`;
     if(started-qualityTime>500){qualityTime=started;el('quality').textContent=`${capability} · ${quality} overlay · ${ms.toFixed(1)} ms draw`;}
   }
 }
 function inspect() {
   const node=scene?.marks.find(m=>m.node.id===selected)?.node;
   if(!node) selected='';
-  historyChart(node);el('pin').disabled=!node;
+  historyChart(node);resources();el('pin').disabled=!node;
   el('locate').disabled=!node;
   el('enterRegion').disabled=!regionView?.members?.has(selected);
   el('inspector').textContent=node ? [node.label,node.kind,node.state,node.group,
@@ -224,9 +262,11 @@ function render() {
   el('play').disabled=el('scrub').disabled=frames.length<2;
   el('exportSvg').disabled=!scene;
   el('receiver').disabled=!scene;
+  el('secondReceiver').disabled=!comparison && !el('secondReceiver').textContent.includes('Close');
   el('bindCounts').disabled=!!events || frames.length!==1;
   inspect();
   if(scene) draw(); else {
+    cancelAnimationFrame(pulseFrame);el('bounds').width=el('pulses').width=1;secondMirror([],'No source');
     cancelAnimationFrame(particleFrame);emitter.hidden=true;releaseParticles(emitter);emitter.width=1;
     mirror([],'No source');world.hidden=true;releaseWorld(world);world.width=1;
     gpu.hidden=true;releaseGpu(gpu);gpu.width=1;el('renderer').textContent='';
@@ -236,7 +276,7 @@ function render() {
 function setFrame(next) {
   const before=frames[index]?.snapshot, forward=next===index+1;
   if(!forward){trends.clear();for(let i=Math.max(0,next-59);i<next;i++)trends.accept(frames[i].snapshot);}
-  trends.accept(frames[next].snapshot);index=next;render();
+  if(!forward)timeline.clear();observe(frames[next].snapshot);index=next;render();
   if(!forward || !before) return;
   const after=frames[index].snapshot;
   animate(before,after);
@@ -305,6 +345,7 @@ function setPreset(next) {
   ruleControls();paletteControls();fit();render();
 }
 function dropData() {
+  timeline.clear();fadeNext=false;
   trends.clear();landmarks=[];el('landmarkName').value='';el('landmarkRegion').value='';el('landmarks').replaceChildren();
   sharing.end();
   stopTour();
@@ -333,7 +374,7 @@ el('connect').onclick=()=>{
         before.aperture.scope===next.aperture.scope && before.aperture.generation===next.aperture.generation;
       if(same && next.revision<=before.revision)throw Error();
       if(!same) dropData();
-      frames=[{at:Date.now(),snapshot:next}];trends.accept(next);paletteControls();render();
+      frames=[{at:Date.now(),snapshot:next}];observe(next);paletteControls();render();
       if(same)animate(before,next);
       el('connection').textContent='Connected';status(`${liveGap?'History gap · ':''}Local observation · ${new Date().toLocaleTimeString()}`);
     }catch{clear();status('Invalid observation. Reconnect to refresh.');}
@@ -381,7 +422,7 @@ async function open(read,label) {
   try {
     const text=await read(); if(loadId!==id) return;
     const next=readDocument(text); if(!next.length) throw Error();
-    frames=next;trends.accept(frames[0].snapshot);paletteControls();render();status(label);
+    frames=next;observe(frames[0].snapshot);paletteControls();render();status(label);
   }catch{if(loadId===id){clear();status('Could not load graph. Check format, revisions, scope and 10 MiB limit.');}}
 }
 function fileHandler(id,action) {
@@ -443,6 +484,8 @@ function authoring(){
   for(const cut of cuts)button('scenes',cut.name,()=>{
     if(!scene)return;
     preset.experience.layout=cut.layout;el('layout').value=cut.layout;el('compare').value=cut.comparison??'';
+    fadeNext=el('transition').value==='fade'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(fadeNext)el('viewport').animate([{opacity:0},{opacity:1}],{duration:350});
     el('depth').checked=cut.depth;recall(cut.view);status(`Scene: ${cut.name}`);
   });
   for(const l of landmarks){
@@ -480,6 +523,24 @@ el('pin').onclick=()=>{
   landmarks=landmarks.filter(l=>l.id!==selected);landmarks.push({name,region:el('landmarkRegion').value.trim(),id:selected,binding:binding(),x,y,z});
   el('landmarkName').value='';el('depth').checked=true;authoring();render();el('locate').click();
 };
+const worldCaps=new Set(worldRequirements);
+el('exportWorld').onclick=()=>{
+  if(landmarks.length&&!confirm('Export landmark names, region names, record IDs and source scope?'))return;
+  try{
+    const doc=parseAuthoredWorld({schema:'org.ozma.authored-world/1',revision:1,required:[...worldCaps],landmarks,materials:conditions,scenes:cuts},worldCaps);
+    download('authored-world.json','application/json',JSON.stringify(doc));
+  }catch{status('World exceeds supported limits.');}
+};
+fileHandler('importWorld',async file=>{
+  const id=++presetId,source=binding();
+  try{
+    if(file.size>1200*1024||!source)throw Error();
+    const doc=parseAuthoredWorld(JSON.parse(await file.text()),worldCaps);
+    if(id!==presetId||source!==binding())return;
+    interrupt();drag=undefined;landmarks=doc.landmarks.filter(l=>l.binding===source);conditions=doc.materials;cuts=doc.scenes;
+    authoring();render();status(`World restored · ${landmarks.length} matching landmarks.`);
+  }catch{if(id===presetId)status('Open a graph and choose a valid authored world.');}
+});
 el('exportView').onclick=()=>{
   try{download('world-view.json','application/json',JSON.stringify(currentView()));}
   catch{status('Fit the camera before exporting.');}
@@ -523,6 +584,7 @@ el('exportWorkspace').onclick=()=>{
   if(landmarks.length && !confirm('Include landmark names, record IDs and source scope in the workspace?'))return;
   try{
     const text=serializeWorkspace({schema:'ozma.workspace/v1',preset,comparison:el('compare').value||null,
+      timeline:{enabled:el('pulseEnabled').checked,duration:el('pulseDuration').valueAsNumber,color:el('pulseColor').value},
       camera:frameCamera(),environment:environment(),...(shots.length?{shots}:{}),...(landmarks.length?{landmarks}:{}),
       ...(cuts.length?{scenes:cuts}:{}),...(conditions.length?{behaviors:conditions}:{})});
     download('workspace.json','application/json',text);
@@ -536,6 +598,7 @@ fileHandler('importWorkspace',async file=>{
     if(id!==presetId)return;
     if(!scene){status('Open a graph before restoring a workspace.');return;}
     interrupt();drag=undefined;el('compare').value=next.comparison??'';
+    el('pulseEnabled').checked=next.timeline?.enabled??false;el('pulseDuration').value=next.timeline?.duration??900;el('pulseColor').value=next.timeline?.color??'#81efcf';
     for(const [key,value] of Object.entries(next.environment??{background:'#050c17',light:1,haze:0}))el(key).value=String(value);
     landmarks=(next.landmarks??[]).filter(l=>l.binding===binding());cuts=next.scenes??[];conditions=next.behaviors??[];authoring();
     shots=next.shots??[];setPreset(next.preset);
@@ -569,14 +632,26 @@ for(const [key,factor] of [['zoomIn',1.4],['zoomOut',1/1.4]]) el(key).onclick=()
   interrupt();camera.zoom=Math.min(100,Math.max(1,camera.zoom*factor));
   if(el('detailLevel').value==='auto')render();else draw();
 };
-canvas.onpointerdown=e=>{interrupt();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,origin:{...camera},angle:{...orientation}};};
+canvas.onpointerdown=e=>{
+  interrupt();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,origin:{...camera},angle:{...orientation}};
+  const box=canvas.getBoundingClientRect();
+  if(!world.hidden&&el('dragPin').checked&&anchors.has(selected)&&pickIndex(positions)(e.clientX-box.left,e.clientY-box.top)?.node.id===selected){
+    drag.pin=anchors.get(selected);drag.start={...drag.pin};
+  }
+};
 canvas.onpointermove=e=>{
   if(!drag)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(drag.pin){
+    const {width,height}=canvas.getBoundingClientRect();if(!width||!height)return;
+    const p=dragAnchor(drag.start,dx,dy,width,height,drag.origin.zoom,drag.angle);
+    Object.assign(drag.pin,p);for(const axis of ['x','y','z'])el('anchor'+axis.toUpperCase()).value=p[axis].toFixed(4);
+    draw();return;
+  }
   if((!world.hidden || preset.experience.layout==='spatial')&&!e.shiftKey){orientation={yaw:drag.angle.yaw+dx*.01,pitch:Math.min(1.56,Math.max(-1.56,drag.angle.pitch-dy*.01))};if(world.hidden)render();else draw();}
   else{camera.x=drag.origin.x+dx;camera.y=drag.origin.y+dy;draw();}
 };
-canvas.onpointercancel=()=>drag=undefined;
+canvas.onpointercancel=()=>{if(drag?.pin){Object.assign(drag.pin,drag.start);draw();}drag=undefined;};
 canvas.onpointerup=e=>{
   if(drag && Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<5){
     const box=canvas.getBoundingClientRect();

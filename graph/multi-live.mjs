@@ -41,7 +41,7 @@ export function createMultiFeed(paths, { intervalMs = 1000 } = {}) {
       return { snapshot, content: JSON.stringify(snapshot), info: opened };
     } finally { await handle?.close().catch(() => {}); }
   };
-  const poll = async () => {
+  const poll = async (retry=true) => {
     if (closed || reading || !clients.size) return;
     reading = true;
     try {
@@ -71,7 +71,13 @@ export function createMultiFeed(paths, { intervalMs = 1000 } = {}) {
         if (client.key === revision) continue;
         send(res, 'snapshot', composite, `${gen}:${revision}`); client.key = revision;
       }
-    } catch { clear(); }
+    } catch(error) {
+      if(retry && error.message==='changed'){
+        reading=false;
+        return await poll(false);
+      }
+      clear();
+    }
     finally { reading = false; }
   };
   const start = () => { if (!timer && !closed) { timer = setInterval(() => void poll(), intervalMs); timer.unref?.(); void poll(); } };

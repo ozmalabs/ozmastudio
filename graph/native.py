@@ -12,7 +12,7 @@ from terminal import read_snapshot
 W, H = 640, 480
 
 
-def render(snapshot, output):
+def render_bytes(snapshot, camera=(1., 0., 0.)):
     egl, gl = c.CDLL('libEGL.so.1'), c.CDLL('libGLESv2.so.2')
     P, I, S = c.c_void_p, c.c_int, c.c_char_p
 
@@ -57,8 +57,9 @@ def render(snapshot, output):
         nodes=snapshot['graph']['nodes']; index={n['id']:i for i,n in enumerate(nodes)}
         positions=[]
         import math
+        zoom,pan_x,pan_y=camera
         for i in range(len(nodes)):
-            a=2*math.pi*i/max(1,len(nodes)); positions.append((.78*math.cos(a),.78*math.sin(a)))
+            a=2*math.pi*i/max(1,len(nodes)); positions.append((pan_x+.78*zoom*math.cos(a),pan_y+.78*zoom*math.sin(a)))
         edges=[]
         for e in snapshot['graph']['edges']: edges.extend((*positions[index[e['source']]],*positions[index[e['target']]]))
         def draw(prog, data, mode, color, size):
@@ -70,17 +71,26 @@ def render(snapshot, output):
         draw(edgeprog,edges,1,(.25,.38,.48,1),1); draw(nodeprog,[v for p in positions for v in p],0,(.2,.85,.72,1),14)
         pixels=(c.c_ubyte*(W*H*4))(); fn(gl,'glReadPixels',None,I,I,I,I,I,I,P)(0,0,W,H,0x1908,0x1401,pixels)
         check(fn(gl,'glGetError',I)()==0,'GLES rendering failed')
-        rgb=bytearray()
+        rgb=bytearray(W*H*3)
+        raw=bytes(pixels)
         for y in range(H-1,-1,-1):
             start=y*W*4
-            for x in range(W): rgb.extend(pixels[start+x*4:start+x*4+3])
-        fd = os.open(output, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        with os.fdopen(fd,'wb') as f: f.write(f'P6\n{W} {H}\n255\n'.encode()); f.write(rgb)
+            dest=(H-1-y)*W*3
+            for channel in range(3):
+                rgb[dest+channel:dest+W*3:3]=raw[start+channel:start+W*4:4]
+        return f'P6\n{W} {H}\n255\n'.encode() + rgb
     finally:
         fn(egl,'eglMakeCurrent',I,P,P,P,P)(display,None,None,None)
         if surface: fn(egl,'eglDestroySurface',I,P,P)(display,surface)
         if context: fn(egl,'eglDestroyContext',I,P,P)(display,context)
         fn(egl,'eglTerminate',I,P)(display)
+
+
+def render(snapshot, output):
+    data = render_bytes(snapshot)
+    fd = os.open(output, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, 'wb') as f:
+        f.write(data)
 
 
 def main():

@@ -19,6 +19,18 @@ export function worldAnchor(id:string):{x:number;y:number;z:number}{
   return {x:r*Math.cos(a),y,z:r*Math.sin(a)};
 }
 const authored=new Map<string,{x:number;y:number;z:number}>();
+/** Invert the projection at constant camera depth; stop at the authored cube. */
+export function dragAnchor(origin:{x:number;y:number;z:number},dx:number,dy:number,width:number,height:number,zoom:number,angle:Angle){
+  const sy=Math.sin(angle.yaw),cy=Math.cos(angle.yaw),sp=Math.sin(angle.pitch),cp=Math.cos(angle.pitch);
+  const depth=3+sp*origin.y+cp*(cy*origin.z-sy*origin.x);
+  const scale=depth/(Math.min(width,height)*1.32*zoom);
+  if(!Number.isFinite(scale)||scale<=0||!Number.isFinite(dx)||!Number.isFinite(dy))throw Error('Invalid drag');
+  const delta={x:(cy*dx-sy*sp*dy)*scale,y:-cp*dy*scale,z:(sy*dx+cy*sp*dy)*scale};
+  let fraction=1;
+  for(const k of ['x','y','z'] as const)if(delta[k])fraction=Math.min(fraction,(Math.sign(delta[k])-origin[k])/delta[k]);
+  const move=(k:keyof typeof delta)=>Math.max(-1,Math.min(1,origin[k]+fraction*delta[k]));
+  return {x:move('x'),y:move('y'),z:move('z')};
+}
 export function setWorldAnchor(id:string,position:{x:number;y:number;z:number}|null){
   if(!id)throw Error('id');
   if(position===null){authored.delete(id);return;}
