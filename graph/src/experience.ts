@@ -1,18 +1,19 @@
 import { orbit, layers, matrix } from './layout.js';
+import { spatial } from './spatial.js';
 import type { Graph, Node, Options, Scene } from './model.js';
 import { validate } from './model.js';
 
 /** Portable, serializable instructions for composing a graph view. */
 export type Experience = {
   schema: 'ozma.experience/v1';
-  layout: 'orbit' | 'layers' | 'matrix';
+  layout: 'orbit' | 'layers' | 'matrix' | 'spatial';
   nodeKinds?: string[];
   style: 'stars' | 'tiles' | 'paths';
   grouping?: 'group' | 'kind' | 'state' | 'none';
   palette?: Record<string, string>;
 };
 
-const layouts = { orbit, layers, matrix } as const;
+const layouts = { orbit, layers, matrix, spatial } as const;
 const styles = new Set(['stars', 'tiles', 'paths']);
 const groupings = new Set(['group', 'kind', 'state', 'none']);
 
@@ -27,7 +28,7 @@ function check(experience: Experience): void {
 }
 
 /** Resolve a portable experience into geometry. Style and palette remain declarative paint hints. */
-export function compose(graph: Graph, experience: Experience, options: Options): Scene {
+export function compose(graph: Graph, experience: Experience, options: Options, camera?: Parameters<typeof spatial>[2]): Scene {
   check(experience);
   validate(graph);
   const kinds = experience.nodeKinds && new Set(experience.nodeKinds);
@@ -36,5 +37,6 @@ export function compose(graph: Graph, experience: Experience, options: Options):
   const filtered: Graph = { nodes, edges: graph.edges.filter(edge => ids.has(edge.source) && ids.has(edge.target)) };
   const grouping = experience.grouping ?? 'group';
   const groupBy = grouping === 'none' ? () => '' : grouping === 'group' ? (node: Node) => node.group ?? '' : (node: Node) => node[grouping] ?? '';
+  if (experience.layout === 'spatial') return spatial(filtered, { ...options, groupBy }, camera);
   return layouts[experience.layout](filtered, { ...options, groupBy });
 }

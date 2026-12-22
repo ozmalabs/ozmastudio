@@ -15,4 +15,6 @@ Studio owns the experience document, layout, rendering and change semantics. A h
 
 G7 (bounded history), G8 (observed transitions) and G9 (neighborhood focus) extend G3 independently. G12 adds offline recording replay after G7, G11 adds link animation after G8, and G10 adds graph aggregation after G9. All three branches join at G4. IDs track delivery history; the dependency edges determine execution order.
 
+G13 projects graph geometry through a camera. G14 adjusts aggregation as the user zooms. G15 validates portable presets after the spatial and recording gates. G4 checks that the same presentation document can run against independent data and contains no source authority. The actual snapshot is always supplied by the host.
+
 For a coordinated change: pass G4, commit Studio, import its distribution with `python3 scripts/studio_graphs.py --update --studio ../ozmastudio` from Ozagia, then run G6 and the browser checks before committing the consumer. The pin and bundled web assets roll back together.

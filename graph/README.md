@@ -1,5 +1,17 @@
 # Studio graph experiences
 
+## Spatial camera, semantic zoom and presets
+
+`compose(graph, experience, viewport, {yaw, pitch, distance})` supports `layout: 'spatial'`. Angles are radians; the camera defaults to distance 3. It projects groups onto a sphere and returns the same 2D scene contract as the planar layouts. Rotation changes observation geometry only. Geometry is deterministic and does not imply physical location.
+
+`semanticLevel(count, zoom, previous)` chooses detail, type groups or project-independent group overview. At 1× the initial thresholds are 40 and 160 nodes. Pass the previous level for a 10% deadband. `semanticGraph` returns the aggregate or `null` at detail. Apply it after disclosure and filtering.
+
+A portable preset wraps the experience in `{"schema":"ozma.graph-preset/v1","name":"My view","experience":...}`. Use `parsePreset` and `serializePreset` to validate local files. Both file hosts accept a preset instead of a plain experience. Hosts must retain control of required filters and grants.
+
+```sh
+node render.mjs examples/observatory.json examples/spatial.json > globe.svg
+```
+
 ## Scale, motion and portable recordings
 
 - `aggregate(graph, 'group-state')` preserves node membership, per-state counts and counts of internal and directed external links. Other keys: `group`, `kind`, `state`, `group-kind`. Keep the returned maps with the scene for drill-down. Group membership and arbitrary identifiers are scoped to the input aperture.
@@ -18,7 +30,7 @@ node replay.mjs recording.json examples/orbit.json 0 > first.svg
 
 `transitions(previous, current)` reports at most one change per visible ID, prioritizing appearance, state change, sequence increase, then new connection. `focus(snapshot.graph, id, hops, maxNodes)` restricts geometry to a bidirectional neighborhood, preserving directed links between retained nodes. `truncated` means the view omits data for either depth or capacity reasons. Neither function calls the data source.
 
-Try three visualizations of the same example observatory after building. Run from `graph/`:
+Try the other three visualizations of the same example observatory after building. Run from `graph/`:
 
 ```sh
 npm ci --ignore-scripts
