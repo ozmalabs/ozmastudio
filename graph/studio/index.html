@@ -26,6 +26,13 @@
       </label>
       <button id="example">Load example</button>
     </div>
+    <div class="live-source">
+      <button id="connect" aria-describedby="localOnly">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>
+        Connect live
+      </button>
+      <span id="localOnly">Local source only</span>
+    </div>
     <div class="actions exports">
       <button id="exportPreset">Export preset</button>
       <button id="exportSvg">
@@ -75,11 +82,26 @@
 
     <section class="stage" aria-label="Graph preview">
       <div class="source-bar">
-        <div><h2 id="source">No data loaded</h2><p id="coverage"></p></div>
+        <div class="source-info">
+          <h2 id="source">No data loaded</h2>
+          <span id="connection" role="status"></span>
+          <p id="coverage"></p>
+        </div>
+        <div class="comparison">
+          <label for="compare"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg>Compare</label>
+          <select id="compare">
+            <option value="">Single view</option>
+            <option value="orbit">Orbit</option><option value="layers">Layers</option>
+            <option value="spatial">Spatial</option><option value="matrix">Matrix</option>
+          </select>
+        </div>
         <button id="clear" class="quiet" title="Unload graph data">Clear</button>
       </div>
       <div id="viewport">
         <canvas id="canvas" aria-label="Graph visualization" aria-describedby="stats">Explore graph data in Records.</canvas>
+        <canvas id="secondary" aria-label="Comparison visualization" aria-describedby="secondaryLabel shared">Explore graph data in Records.</canvas>
+        <span class="view-label" id="primaryLabel">Primary</span>
+        <span class="view-label" id="secondaryLabel">Comparison</span>
         <div class="zoom" role="group" aria-label="View controls">
           <button id="zoomOut" aria-label="Zoom out" title="Zoom out"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
           <button id="zoomIn" aria-label="Zoom in" title="Zoom in"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
@@ -107,6 +129,7 @@
   </main>
   <footer>
     <p id="status" role="status">Open a JSON snapshot or recording, or load the example.</p>
+    <p id="shared"></p>
     <p id="stats"></p>
   </footer>
 </body>

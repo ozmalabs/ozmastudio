@@ -1,5 +1,21 @@
 # Studio graph experiences
 
+## Local live view and comparison
+
+Use **Compare** to view one admitted observation in two layouts. Select a node in either canvas or the records list to highlight its identity in both views. The primary camera remains independent. The secondary view stays fitted; SVG export uses the primary layout. This works with the bundled example and local recordings as well as a live source.
+
+From `graph/`, after `npm ci --ignore-scripts`, run:
+
+```sh
+npm run studio -- --live /absolute/path/to/current.json
+```
+
+Open the **private URL** printed in the terminal and press **Connect live**. Anyone with access to this machine and the link can read that projection; do not share the link or forward the port. The fragment is removed on opening. Reopen the terminal link after a page reload. No source is exposed by default. Use only on a trusted single-user system with an owner-controlled file and directory.
+
+The loopback server samples that one file every second while subscribed. A publisher must atomically replace the file when its admitted graph changes, increase revision, and renew its file modification time at least every 15 seconds. The reader pins source, scope and aperture ID on the first valid observation. Restart the server to change sources. Stale, missing, conflicting, oversized or malformed files cause the view to clear. Hidden tabs disconnect. Reconnect explicitly after returning to a hidden tab. A new connection receives the latest valid observation. Live mode keeps only the latest frame and never writes to the source.
+
+This transport sends whole observations over server-sent events. The publisher may miss events between samples. An unchanged graph produces no new visual or audio signals. See the [Ozagia local publisher](https://github.com/ozmalabs/ozagia/blob/dev/inference-mesh/docs/results/studio-feed.md) for a working source.
+
 ## Standalone workspace
 
 From `graph/` run `npm ci --ignore-scripts` and `npm run studio`, then visit `http://127.0.0.1:4178/` (override with `PORT`). The loopback server only serves the workspace, compiled modules and bundled example. Selected files stay in the browser. No Ozagia installation, credentials or cloud service is needed.

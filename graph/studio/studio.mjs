@@ -1,7 +1,11 @@
-import {compose, cues, newLinks, paint, parsePreset, readDocument, renderSvg, serializePreset, transitions} from '../dist/index.js';
+import {admit, compareViews, compose, cues, newLinks, paint, parsePreset, readDocument, renderSvg, serializePreset, transitions} from '../dist/index.js';
 
 const el = id => document.getElementById(id);
 const canvas = el('canvas');
+const secondary = el('secondary');
+const liveKey = /^#live=([a-f0-9]{64})$/.exec(location.hash)?.[1];
+if(liveKey) history.replaceState(null,'',location.pathname);
+let events, comparison, secondPositions=[], secondStyle;
 const controls = ['layout','style','grouping'];
 const defaults = {schema:'ozma.graph-preset/v1', name:'Observatory',experience:{
   schema:'ozma.experience/v1',layout:'orbit',style:'stars',grouping:'group',
@@ -54,6 +58,7 @@ function color(node) {
 function draw(extra={}) {
   if(!scene) return;
   positions=paint(canvas,scene,{color,camera,selected,highlight:matches,style:preset.experience.style,...extra});
+  if(comparison) secondPositions=paint(secondary,comparison.secondary,{color,camera:{zoom:1,x:0,y:0},selected,highlight:matches,style:secondStyle,...extra});
 }
 function inspect() {
   const node=scene?.marks.find(m=>m.node.id===selected)?.node;
@@ -75,12 +80,21 @@ function inspect() {
 function render() {
   cancelAnimationFrame(animation);
   const snapshot=frames[index]?.snapshot;
-  scene=snapshot?compose(snapshot.graph,preset.experience,{width:1100,height:720},orientation):undefined;
+  const other=el('compare').value;
+  const options={width:other?760:1100,height:720};
+  secondStyle=other==='matrix'?'tiles':other==='layers'?'paths':'stars';
+  comparison=snapshot && other ? compareViews(snapshot,preset.experience,{...preset.experience,layout:other,style:secondStyle},options,orientation):undefined;
+  scene=comparison?.primary ?? (snapshot?compose(snapshot.graph,preset.experience,options,orientation):undefined);
+  el('viewport').classList.toggle('comparing',!!comparison);
+  el('primaryLabel').textContent=preset.experience.layout;
+  el('secondaryLabel').textContent=other;
+  el('shared').textContent=comparison?`${comparison.shared.size} shared records`:'';
+  if(!comparison){secondPositions=[];secondary.getContext('2d').clearRect(0,0,secondary.width,secondary.height);}
   el('stats').textContent=scene?`${scene.marks.length} nodes · ${scene.links.length} links`:'No graph';
   el('source').textContent=snapshot?`${snapshot.source} · revision ${snapshot.revision}`:'No source';
   const ap=snapshot?.aperture;
   el('coverage').textContent=ap?`${ap.stale?'STALE · ':''}${ap.scope} · omitted: ${ap.omittedNodes??'?'} nodes / ${ap.omittedEdges??'?'} links`:'—';
-  el('position').textContent=frames.length?`${index+1} / ${frames.length}`:'0 / 0';
+  el('position').textContent=events?'Live source':frames.length?`${index+1} / ${frames.length}`:'0 / 0';
   el('scrub').max=String(Math.max(0,frames.length-1)); el('scrub').value=String(index);
   el('play').disabled=el('scrub').disabled=frames.length<2;
   el('exportSvg').disabled=!scene;
@@ -92,6 +106,9 @@ function setFrame(next) {
   index=next;render();
   if(!forward || !before) return;
   const after=frames[index].snapshot;
+  animate(before,after);
+}
+function animate(before,after) {
   playCues(before,after);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const changed=new Set(transitions(before,after).map(e=>e.id));
@@ -120,9 +137,53 @@ function setPreset(next) {
   for(const key of controls) el(key).value=next.experience[key]??'group';
   paletteControls();fit();render();
 }
-function clear() {
-  loadId++;stop();frames=[];index=0;selected='';el('search').value='';fit();paletteControls();render();status('Graph cleared.');
+function dropData() {
+  loadId++;stop();frames=[];index=0;selected='';drag=undefined;el('search').value='';fit();paletteControls();render();
 }
+function clear() {
+  events?.close();events=undefined;dropData();status('Graph cleared.');
+  el('connect').textContent='Connect live';el('connection').textContent=liveKey?'Disconnected':'';
+}
+el('connect').hidden=!liveKey;
+el('connect').onclick=()=>{
+  if(events){clear();return;}
+  if(!liveKey)return;
+  clear();
+  const stream=new EventSource(`/events/${liveKey}`);events=stream;
+  el('connect').textContent='Disconnect';el('connection').textContent='Connecting…';
+  status('Waiting for a local snapshot.');
+  stream.addEventListener('snapshot',event=>{
+    if(events!==stream)return;
+    try {
+      const next=admit(JSON.parse(event.data));
+      const before=frames[0]?.snapshot;
+      if(next.aperture.stale)throw Error();
+      const same=before && before.source===next.source && before.aperture.id===next.aperture.id &&
+        before.aperture.scope===next.aperture.scope && before.aperture.generation===next.aperture.generation;
+      if(same && next.revision<=before.revision)throw Error();
+      if(!same) dropData();
+      frames=[{at:Date.now(),snapshot:next}];paletteControls();render();
+      if(same)animate(before,next);
+      el('connection').textContent='Connected';status(`Local observation · ${new Date().toLocaleTimeString()}`);
+    }catch{clear();status('Invalid observation. Reconnect to refresh.');}
+  });
+  stream.addEventListener('clear',()=>{
+    if(events!==stream)return;
+    dropData();el('connection').textContent='Waiting';status('Source unavailable. Previous data cleared.');
+  });
+  stream.onerror=()=>{
+    if(events!==stream)return;
+    if(stream.readyState===EventSource.CLOSED)clear();
+    else {dropData();el('connection').textContent='Reconnecting…';}
+    status('Connection lost. Previous data cleared.');
+  };
+};
+el('compare').onchange=()=>{fit();render();};
+secondary.onclick=e=>{
+  const box=secondary.getBoundingClientRect();
+  selected=secondPositions.findLast(m=>Math.hypot(m.x+box.left-e.clientX,m.y+box.top-e.clientY)<=Math.max(9,m.r))?.node.id??'';
+  inspect();draw();
+};
 async function open(read,label) {
   clear();const id=loadId;
   try {
@@ -162,7 +223,8 @@ el('play').onclick=()=>{
   timer=setInterval(()=>{if(index===frames.length-1)stop();else setFrame(index+1);},1000);
 };
 el('scrub').oninput=e=>{stop();setFrame(e.target.valueAsNumber);};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(events)clear();else stop();}});
+window.addEventListener('pagehide',()=>{if(events)clear();});
 el('fit').onclick=()=>{fit();render();};
 for(const [key,factor] of [['zoomIn',1.4],['zoomOut',1/1.4]]) el(key).onclick=()=>{
   camera.zoom=Math.min(100,Math.max(1,camera.zoom*factor));draw();
@@ -185,4 +247,4 @@ canvas.onpointerup=e=>{
 };
 new ResizeObserver(()=>draw()).observe(canvas);
 setPreset(preset);
-el('example').click();
+if(liveKey)clear();else el('example').click();

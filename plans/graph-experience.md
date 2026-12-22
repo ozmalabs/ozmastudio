@@ -19,4 +19,6 @@ G13 projects graph geometry through a camera. G14 adjusts aggregation as the use
 
 G16 validates atomic deltas, G17 maps observed transitions to opt-in cues, G18 reads bounded files and G19 exercises the standalone workspace's static asset and data boundaries. Use `graph/tests/browser.mjs` separately for real interaction checks. G19 joins the earlier authoring and semantic zoom branches before G4.
 
+G20 adds opt-in loopback subscriptions to a private owner projection. G21 composes two independent layouts with shared identity. Both depend on the G19 workspace and feed G4. The optional Firefox check exercises live update, paired views and removal of the publisher file.
+
 For a coordinated change: pass G4, commit Studio, import its distribution with `python3 scripts/studio_graphs.py --update --studio ../ozmastudio` from Ozagia, then run G6 and the browser checks before committing the consumer. The pin and bundled web assets roll back together.
