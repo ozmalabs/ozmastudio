@@ -71,6 +71,11 @@
             Export
           </button>
         </div>
+        <p>SDK view · JSON</p>
+        <div class="workspace-actions">
+          <label class="file">Import view<input id="importView" type="file" accept=".json,application/json" aria-label="Import SDK view JSON"></label>
+          <button id="exportView" type="button" aria-label="Export SDK view JSON">Export view</button>
+        </div>
       </section>
       <section>
         <h3>Composition</h3>
@@ -145,7 +150,46 @@
             <label>Scale (×)<input id="ruleScale" type="number" min="0.5" max="2" step="0.1" value="1"></label>
           </div>
           <button id="addRule" type="button">Add rule</button>
+          <fieldset class="authoring">
+            <legend>Workload styling</legend>
+            <div class="rule-fields">
+              <label>Metric<select id="metric">
+                <option value="running">Running</option>
+                <option value="queued">Queued</option>
+                <option value="attempts">Attempts</option>
+              </select></label>
+              <label>Threshold<input id="threshold" type="number" min="1" max="1000000" value="1"></label>
+              <label>Color<input id="conditionColor" type="color" value="#b9a5ff"></label>
+              <label>Scale (×)<input id="conditionScale" type="number" min="0.5" max="2" step="0.1" value="1.4"></label>
+            </div>
+            <button id="addCondition" type="button">Add condition</button>
+            <div id="conditions" class="saved-items"></div>
+          </fieldset>
         </details>
+      </section>
+      <section aria-label="Landmarks and camera scenes">
+        <fieldset class="authoring">
+          <legend>Landmarks</legend>
+          <label for="landmarkName">Landmark name</label>
+          <input id="landmarkName" type="text" autocomplete="off">
+          <label for="landmarkRegion">Region (optional)</label>
+          <input id="landmarkRegion" type="text" maxlength="80" autocomplete="off">
+          <div class="rule-fields coordinates">
+            <label>X<input id="anchorX" type="number" min="-1" max="1" step="0.05" value="0"></label>
+            <label>Y<input id="anchorY" type="number" min="-1" max="1" step="0.05" value="0"></label>
+            <label>Z<input id="anchorZ" type="number" min="-1" max="1" step="0.05" value="0"></label>
+          </div>
+          <button id="pin" type="button">Pin landmark</button>
+          <div id="landmarks" class="saved-items"></div>
+        </fieldset>
+        <fieldset class="authoring">
+          <legend>Camera scenes</legend>
+          <label for="sceneName">Scene name</label>
+          <input id="sceneName" type="text" autocomplete="off">
+          <button id="saveScene" type="button">Save scene</button>
+          <div id="scenes" class="saved-items"></div>
+          <button id="clearScenes" class="quiet" type="button">Clear scenes</button>
+        </fieldset>
       </section>
       <section id="tour" aria-labelledby="tourTitle">
         <div class="heading">
@@ -216,6 +260,8 @@
           <button id="locate" class="quiet" type="button">Center selection</button>
         </div>
         <pre id="inspector">Select a record to inspect it.</pre>
+        <canvas id="trend" width="300" height="80" role="img" aria-label="Workload history" aria-describedby="trendText"></canvas>
+        <p id="trendText"></p>
       </section>
     </aside>
   </main>

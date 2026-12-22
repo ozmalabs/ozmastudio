@@ -33,6 +33,27 @@ el('play').after(sound);
 const status = text => {el('status').textContent=text;};
 const world=el('world');
 import {regions,projectWorld,paintParticles,releaseParticles} from '../dist/index.js';
+import {Trends,applyBehaviors,parseBehaviors,parseWorldView} from '../dist/index.js';
+const trends=new Trends(),caps=new Set(['camera/v1','environment/v1']);
+let landmarks=[],cuts=[],conditions=[],anchors=new Map();
+function binding(){
+  const s=frames[index]?.snapshot;
+  return s?JSON.stringify([s.source,s.aperture.id,s.aperture.scope,s.aperture.generation]):'';
+}
+function historyChart(node){
+  const chart=el('trend'),ctx=chart.getContext('2d');
+  ctx.clearRect(0,0,chart.width,chart.height);
+  const series=node?.kind==='worker'?trends.series(node.id):[];
+  chart.hidden=!series.length;
+  el('trendText').textContent=series.length?`${series.length} observations · running (mint) / queued (amber) · revisions ${series[0].revision}–${series.at(-1).revision}`:'';
+  if(!series.length)return;
+  const max=Math.max(1,...series.map(s=>s.running+s.queued)),step=chart.width/series.length;
+  for(const [i,s] of series.entries()){
+    const unit=(chart.height-4)/max;
+    ctx.fillStyle='#65ecdf';ctx.fillRect(i*step,chart.height-s.running*unit,step-1,s.running*unit);
+    ctx.fillStyle='#ffbf64';ctx.fillRect(i*step,chart.height-(s.running+s.queued)*unit,step-1,s.queued*unit);
+  }
+}
 const emitter=el('particles');
 let particleFrame,regionView;
 const environment=()=>({background:el('background').value,light:el('light').valueAsNumber,haze:el('haze').valueAsNumber});
@@ -108,7 +129,7 @@ function draw(extra={}) {
   const started=performance.now();
   const options={color,camera,selected,highlight:matches,style:preset.experience.style,quality,particles,...extra};
   world.hidden=!el('depth').checked;
-  const depthMarks=world.hidden?null:paintWorld(world,scene,options,orientation,environment());
+  const depthMarks=world.hidden?null:paintWorld(world,scene,options,orientation,environment(),anchors);
   world.hidden=!depthMarks;
   gpu.hidden=!!depthMarks || !el('gpuEnabled').checked;
   const accelerated=!gpu.hidden && paintGpu(gpu,scene,options,true,paintVersion)!==null;
@@ -135,6 +156,7 @@ function draw(extra={}) {
 function inspect() {
   const node=scene?.marks.find(m=>m.node.id===selected)?.node;
   if(!node) selected='';
+  historyChart(node);el('pin').disabled=!node;
   el('locate').disabled=!node;
   el('enterRegion').disabled=!regionView?.members?.has(selected);
   el('inspector').textContent=node ? [node.label,node.kind,node.state,node.group,
@@ -156,7 +178,11 @@ function render() {
   primaryPick=secondaryPick=undefined;
   cancelAnimationFrame(animation);
   const original=frames[index]?.snapshot;
-  regionView=original?regions(original.graph,preset.experience.nodeKinds,el('detailLevel').value,camera.zoom,regionView?.level,regionView?.entered):undefined;
+  anchors=new Map(landmarks.filter(l=>l.binding===binding()).map(l=>[l.id,l]));
+  const graph=original && anchors.size?{...original.graph,nodes:original.graph.nodes.map(n=>{
+    const region=anchors.get(n.id)?.region;return region?{...n,group:region}:n;
+  })}:original?.graph;
+  regionView=original?regions(graph,preset.experience.nodeKinds,el('detailLevel').value,camera.zoom,regionView?.level,regionView?.entered):undefined;
   const snapshot=original?{...original,graph:regionView.graph}:undefined;
   const view={...preset.experience,nodeKinds:undefined};
   el('leaveRegion').disabled=!regionView?.entered;
@@ -178,6 +204,11 @@ function render() {
     const styled=applyMaterials(scene,preset.materials);
     scene=styled.scene;for(const [id,tint] of styled.colors)overrides.set(id,tint);
     if(comparison)comparison.secondary=applyMaterials(comparison.secondary,preset.materials).scene;
+  }
+  if(scene && conditions.length){
+    const styled=applyBehaviors(scene,conditions);scene=styled.scene;
+    for(const [id,tint] of styled.colors)overrides.set(id,tint);
+    if(comparison)comparison.secondary=applyBehaviors(comparison.secondary,conditions).scene;
   }
   el('viewport').classList.toggle('comparing',!!comparison);
   el('primaryLabel').textContent=preset.experience.layout;
@@ -204,7 +235,8 @@ function render() {
 }
 function setFrame(next) {
   const before=frames[index]?.snapshot, forward=next===index+1;
-  index=next;render();
+  if(!forward){trends.clear();for(let i=Math.max(0,next-59);i<next;i++)trends.accept(frames[i].snapshot);}
+  trends.accept(frames[next].snapshot);index=next;render();
   if(!forward || !before) return;
   const after=frames[index].snapshot;
   animate(before,after);
@@ -273,6 +305,7 @@ function setPreset(next) {
   ruleControls();paletteControls();fit();render();
 }
 function dropData() {
+  trends.clear();landmarks=[];el('landmarkName').value='';el('landmarkRegion').value='';el('landmarks').replaceChildren();
   sharing.end();
   stopTour();
   loadId++;stop();frames=[];index=0;selected='';drag=undefined;el('search').value='';fit();paletteControls();render();
@@ -300,7 +333,7 @@ el('connect').onclick=()=>{
         before.aperture.scope===next.aperture.scope && before.aperture.generation===next.aperture.generation;
       if(same && next.revision<=before.revision)throw Error();
       if(!same) dropData();
-      frames=[{at:Date.now(),snapshot:next}];paletteControls();render();
+      frames=[{at:Date.now(),snapshot:next}];trends.accept(next);paletteControls();render();
       if(same)animate(before,next);
       el('connection').textContent='Connected';status(`${liveGap?'History gap · ':''}Local observation · ${new Date().toLocaleTimeString()}`);
     }catch{clear();status('Invalid observation. Reconnect to refresh.');}
@@ -332,7 +365,7 @@ el('locate').onclick=()=>{
   interrupt();const {width,height}=canvas.getBoundingClientRect();
   if(world.hidden)camera=targetCamera(scene,selected,width,height,camera.zoom)??camera;
   else{
-    const m=projectWorld(scene,width,height,{x:0,y:0,zoom:1},orientation).find(m=>m.node.id===selected);
+    const m=projectWorld(scene,width,height,{x:0,y:0,zoom:1},orientation,environment(),anchors).find(m=>m.node.id===selected);
     if(m){camera.x=(width/2-m.x)*camera.zoom;camera.y=(height/2-m.y)*camera.zoom;}
   }
   draw();
@@ -348,7 +381,7 @@ async function open(read,label) {
   try {
     const text=await read(); if(loadId!==id) return;
     const next=readDocument(text); if(!next.length) throw Error();
-    frames=next;paletteControls();render();status(label);
+    frames=next;trends.accept(frames[0].snapshot);paletteControls();render();status(label);
   }catch{if(loadId===id){clear();status('Could not load graph. Check format, revisions, scope and 10 MiB limit.');}}
 }
 function fileHandler(id,action) {
@@ -362,7 +395,7 @@ fileHandler('bindCounts',async file=>{
     const value=JSON.parse(await file.text());
     if(events || frames[0]!==base)return;
     const snapshot=bindWorkload(base.snapshot,value,new Set(['workload-counts/v1']));
-    frames=[{...base,snapshot}];render();status('Workload bound to the current snapshot.');
+    frames=[{...base,snapshot}];trends.clear();trends.accept(snapshot);render();status('Workload bound to the current snapshot.');
   }catch{if(frames[0]===base)status('Workload rejected. Check revision, visible IDs and counts.');}
 });
 el('sources').onchange=async event=>{
@@ -372,7 +405,7 @@ el('sources').onchange=async event=>{
     if(files.length<2 || files.length>8 || files.reduce((n,f)=>n+f.size,0)>10*1024*1024)throw Error();
     const inputs=await Promise.all(files.map(async f=>JSON.parse(await f.text())));
     if(id!==loadId)return;
-    frames=[{at:0,snapshot:composeSources(inputs)}];paletteControls();render();status(`Composed ${files.length} local snapshots.`);
+    frames=[{at:0,snapshot:composeSources(inputs)}];trends.accept(frames[0].snapshot);paletteControls();render();status(`Composed ${files.length} local snapshots.`);
   }catch{if(id===loadId){clear();status('Choose 2–8 distinct fresh snapshots totalling at most 10 MiB and 10,000 nodes plus links.');}}
 };
 fileHandler('importPreset',async file=>{
@@ -393,6 +426,73 @@ function frameCamera(){
   const {w,h}=scene?fittedSize():{w:1,h:1};
   return {zoom:camera.zoom,panX:camera.x/w,panY:camera.y/h,yaw:orientation.yaw%(2*Math.PI),pitch:orientation.pitch};
 }
+function currentView(){
+  return parseWorldView({schema:'org.ozma.world-view/1',revision:1,required:[...caps],camera:frameCamera(),environment:environment()},caps);
+}
+function recall(view){
+  interrupt();drag=undefined;
+  for(const [key,value] of Object.entries(view.environment))el(key).value=String(value);
+  orientation={yaw:view.camera.yaw,pitch:view.camera.pitch};camera={zoom:view.camera.zoom,x:0,y:0};render();
+  const {w,h}=fittedSize();camera.x=view.camera.panX*w;camera.y=view.camera.panY*h;draw();
+}
+function button(parent,text,action){
+  const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=action;el(parent).append(b);
+}
+function authoring(){
+  for(const id of ['scenes','landmarks','conditions'])el(id).replaceChildren();
+  for(const cut of cuts)button('scenes',cut.name,()=>{
+    if(!scene)return;
+    preset.experience.layout=cut.layout;el('layout').value=cut.layout;el('compare').value=cut.comparison??'';
+    el('depth').checked=cut.depth;recall(cut.view);status(`Scene: ${cut.name}`);
+  });
+  for(const l of landmarks){
+    button('landmarks',l.name,()=>{
+      if(l.binding!==binding() || !scene?.marks.some(m=>m.node.id===l.id)){status('Landmark is outside this view.');return;}
+      selected=l.id;el('depth').checked=true;render();el('locate').click();
+    });
+    button('landmarks',`Remove ${l.name}`,()=>{landmarks=landmarks.filter(x=>x!==l);authoring();render();});
+  }
+  for(const rule of conditions)button('conditions',`Remove · ${rule.metric} ≥ ${rule.threshold} · ${rule.color} · ${rule.scale}×`,()=>{
+    conditions=conditions.filter(x=>x!==rule);authoring();render();
+  });
+}
+el('addCondition').onclick=()=>{
+  try{conditions=parseBehaviors([...conditions,{metric:el('metric').value,threshold:el('threshold').valueAsNumber,
+    color:el('conditionColor').value,scale:el('conditionScale').valueAsNumber}]);}
+  catch{status('Check the threshold and scale. Maximum 16 conditions.');return;}
+  authoring();render();status('Condition added. First matching condition wins.');
+};
+el('saveScene').onclick=()=>{
+  const name=el('sceneName').value.trim();
+  if(!scene || !name || name.length>80 || cuts.length>=12 || cuts.some(c=>c.name===name)){status('Use a unique name of 1–80 characters. Maximum 12 scenes.');return;}
+  try{cuts.push({name,view:currentView(),layout:el('layout').value,comparison:el('compare').value||null,depth:el('depth').checked});}
+  catch{status('Fit the camera before saving.');return;}
+  authoring();el('sceneName').value='';
+};
+el('clearScenes').onclick=()=>{cuts=[];authoring();};
+el('pin').onclick=()=>{
+  const name=el('landmarkName').value.trim();
+  const [x,y,z]=['anchorX','anchorY','anchorZ'].map(id=>el(id).valueAsNumber);
+  if(!selected || !name || name.length>80 || landmarks.length>=64 || landmarks.some(l=>l.name===name) ||
+    selected.length>4096 || binding().length>4096 || ![x,y,z].every(v=>Number.isFinite(v)&&Math.abs(v)<=1)){
+    status('Choose a unique name and coordinates from −1 to 1. Maximum 64 landmarks.');return;
+  }
+  landmarks=landmarks.filter(l=>l.id!==selected);landmarks.push({name,region:el('landmarkRegion').value.trim(),id:selected,binding:binding(),x,y,z});
+  el('landmarkName').value='';el('depth').checked=true;authoring();render();el('locate').click();
+};
+el('exportView').onclick=()=>{
+  try{download('world-view.json','application/json',JSON.stringify(currentView()));}
+  catch{status('Fit the camera before exporting.');}
+};
+fileHandler('importView',async file=>{
+  const id=++presetId;
+  try{
+    if(file.size>16384)throw Error();
+    const next=parseWorldView(JSON.parse(await file.text()),caps);
+    if(id!==presetId || !scene)return;
+    recall(next);status('World view restored.');
+  }catch{if(id===presetId)status('Invalid world view. Previous view retained.');}
+});
 function stopTour(){
   cancelAnimationFrame(tourFrame);tourFrame=undefined;
   el('playTour').textContent='Play sequence';el('shotCount').textContent=`${shots.length} / 24`;
@@ -420,9 +520,11 @@ el('playTour').onclick=()=>{
   tourFrame=requestAnimationFrame(move);
 };
 el('exportWorkspace').onclick=()=>{
+  if(landmarks.length && !confirm('Include landmark names, record IDs and source scope in the workspace?'))return;
   try{
     const text=serializeWorkspace({schema:'ozma.workspace/v1',preset,comparison:el('compare').value||null,
-      camera:frameCamera(),environment:environment(),...(shots.length?{shots}:{})});
+      camera:frameCamera(),environment:environment(),...(shots.length?{shots}:{}),...(landmarks.length?{landmarks}:{}),
+      ...(cuts.length?{scenes:cuts}:{}),...(conditions.length?{behaviors:conditions}:{})});
     download('workspace.json','application/json',text);
   }catch{status('Check the preset name and fit the camera before exporting.');}
 };
@@ -435,6 +537,7 @@ fileHandler('importWorkspace',async file=>{
     if(!scene){status('Open a graph before restoring a workspace.');return;}
     interrupt();drag=undefined;el('compare').value=next.comparison??'';
     for(const [key,value] of Object.entries(next.environment??{background:'#050c17',light:1,haze:0}))el(key).value=String(value);
+    landmarks=(next.landmarks??[]).filter(l=>l.binding===binding());cuts=next.scenes??[];conditions=next.behaviors??[];authoring();
     shots=next.shots??[];setPreset(next.preset);
     const {w,h}=fittedSize(),c=next.camera;
     camera={zoom:c.zoom,x:c.panX*w,y:c.panY*h};orientation={yaw:c.yaw,pitch:c.pitch};

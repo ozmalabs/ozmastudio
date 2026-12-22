@@ -1,5 +1,15 @@
 # Studio graph experiences
 
+## Authoring and live history
+
+Select a measured worker to inspect up to 60 observations of running and queued counts. Columns represent observed revisions, with no interpolation. Losing the feed clears history. **Mark rules** accepts up to 16 conditions on measured running, queued or attempt counts. The first matching threshold sets the color and scales the radius. Rules have no execution effects.
+
+Select a record, name a landmark and set X, Y and Z between −1 and 1. Optionally assign a region, then pin it. Switch to Regions to see the new grouping. The 3D stage uses instanced sphere impostors with depth and workload rim lighting. Workspace exports can store 64 placements. **Treat landmark workspaces as private**: confirmation includes names, region labels, IDs and source bindings. Reopen the same source and generation before restoring positions.
+
+Save up to 12 named camera scenes and click a name to switch the primary layout, comparison, depth, camera and environment. Use Export view for just the camera and environment. The [SDK draft](https://github.com/ozmalabs/ozma-sdk/blob/904fd62/docs/world-view-v1.md) requires camera and environment capabilities. Run `node tests/sdk-interop.mjs /path/to/ozma-sdk` after building to check both profiles.
+
+For a separate desktop window, run `python3 desktop.py /path/to/snapshot.json --watch` with Tk installed. Drag to pan, scroll to zoom and click to select. This CPU canvas watches one source; restart after a generation change. Omit `--watch` for an offline snapshot. For the Ozagia journal sequence view, start `python -m ozagia.studio_events --root OWNER --project ID` and open `OWNER/.ozagia/studio/events/ID.json` as a live file.
+
 ## Live worlds and navigation
 
 Run `npm run studio -- --live /absolute/a.json --live /absolute/b.json` from `graph/` after installing dependencies. Repeat `--live` for up to eight distinct owner-projected files. Keep the private controller URL local. Use only sources with a common permitted audience. The server concurrently samples each file and publishes the complete set with a local revision. It rechecks files before delivery, pins source identities and rejects stale, regressing or conflicting revisions. If any input is lost both views clear. A publisher generation change resets comparison history. Inputs are independently sampled; this is not an atomic transaction across owners. Multi-source mode resumes at the latest complete view. Use the single-source feed for history replay.

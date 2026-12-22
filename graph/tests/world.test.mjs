@@ -26,6 +26,14 @@ test('anchors are deterministic and unaffected by node insertion/removal',()=>{
   setWorldAnchor('stable',{x:0,y:0,z:0});
   assert.equal(p(lone).x,400);setWorldAnchor('stable',null);
 });
+test('per-scene anchors override authored and deterministic anchors',()=>{
+  const node={id:'anchored'},s={...scene,marks:[{node,x:0,y:0,r:6}]};
+  setWorldAnchor('anchored',{x:1,y:0,z:0});
+  const local=new Map([['anchored',{x:0,y:0,z:0}]]);
+  assert.equal(projectWorld(s,800,600,camera,angle,undefined,local)[0].x,400);
+  assert.notEqual(projectWorld(s,800,600,camera,angle)[0].x,400);
+  setWorldAnchor('anchored',null);
+});
 test('environment parsing enforces supported ranges',()=>{
   assert.deepEqual(parseEnvironment({background:'#123abc',light:2,haze:1}),{background:'#123abc',light:2,haze:1});
   for(const value of [{background:'red',light:1,haze:0},{background:'#ffffff',light:3,haze:0},{background:'#ffffff',light:1,haze:-1}])assert.throws(()=>parseEnvironment(value));

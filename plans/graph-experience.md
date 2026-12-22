@@ -31,4 +31,10 @@ G37–G44 extend the publisher, workload presentation, direction, offline compos
 
 G45–G54 add owner-side journal and provider measurements, complete live-source sets, GPU particles, persistent world anchors, regional navigation, environment controls, native offscreen output, SDK registration and a bounded fleet exercise. The DAG checks Studio's side of these interfaces. Run the independent Ozagia cursor, provider and review tests, `scripts/qualify_studio_fleet.py --workers 256`, the SDK language suites and the optional Firefox and EGL checks for cross-host evidence. No production capacity or SDK lifecycle approval is implied.
 
+G55–G62 connect a linked-event journal projection to Studio, chart worker history, add region landmarks and instanced materials, present a native Tk window, and support named scene cuts, measured conditions and portable SDK world views. Check the producer separately with `pytest tests/test_studio_events.py` in Ozagia. Run the Firefox workflow for actual instanced rendering, landmark grouping and view switching.
+
+G63: `python3 graph/bench_gpu.py` uses the planar Studio shaders, 10,000 synthetic points and 60 synchronous camera updates at 800×600. On a GTX 1660 SUPER one run measured 0.059 ms median and 0.071 ms p95. This excludes browser scheduling, graph layout, display and input latency.
+
+G64: after building, `node graph/soak.mjs 300` exercised eight synthetic sources and 256 workers for five minutes. One run observed 1,191 publishing rounds, 1,191 complete frames, 28 clear events and recovery, with peak sampled process RSS 117,088,256 bytes. Concurrent file replacement can also cause a clear. The DAG runs a five-second smoke check. Use longer runs for endurance testing; production capacity remains unqualified.
+
 For a coordinated change: pass G4, commit Studio, import its distribution with `python3 scripts/studio_graphs.py --update --studio ../ozmastudio` from Ozagia, then run G6 and the browser checks before committing the consumer. The pin and bundled web assets roll back together.

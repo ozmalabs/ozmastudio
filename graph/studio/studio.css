@@ -124,6 +124,7 @@ aside section + section { border-top: 1px solid var(--line); }
 .workspace-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .workspace-actions > * { padding-inline: 4px; gap: 5px; }
 .workspace-actions svg { width: 16px; height: 16px; color: var(--violet); }
+.workspace-actions + p { margin-top: 14px; }
 .heading, .source-bar, footer { justify-content: space-between; }
 #stateColors { display: grid; gap: 10px; }
 #stateColors label {
@@ -200,7 +201,26 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
 .rule-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rule-fields input, #addRule { width: 100%; }
 .rule-fields input { display: block; margin-top: 5px; height: 37px; padding-inline: 7px; }
-#ruleColor { padding: 4px; }
+#ruleColor, #conditionColor { padding: 4px; }
+
+.authoring { min-width: 0; margin: 0; border: 0; padding: 0; }
+.authoring:not(:first-child) { margin-top: 18px; }
+.authoring legend { padding: 0; font-weight: 600; }
+.authoring label { font-size: 13px; color: #c4ccdc; }
+.authoring label[for], .authoring .rule-fields { margin-top: 8px; }
+.authoring > button { width: 100%; margin-top: 8px; }
+.authoring > button:not(.quiet) { color: var(--mint); }
+.authoring select { display: block; margin-top: 5px; padding-inline: 5px; }
+.coordinates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.saved-items:not(:empty) { display: grid; gap: 6px; margin-top: 8px; }
+.saved-items button { display: block; text-align: left; overflow-wrap: anywhere; font-size: 12px; }
+#conditions button:hover, #clearScenes:enabled:hover { color: #ffb5b5; }
+.editor { container-type: inline-size; }
+@container (max-width: 290px) {
+  .authoring .rule-fields { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .authoring .rule-fields label { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center; }
+  .authoring .rule-fields :is(input, select) { margin: 0; order: 0; }
+}
 
 #tour {
   display: grid;
@@ -303,7 +323,11 @@ input::-webkit-color-swatch { border: none; border-radius: 4px; }
 .details .heading { flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .details h3 { margin: 0; }
 #locate { font-size: 12px; padding-inline: 4px; }
-#records, #inspector { overflow: auto; overflow-wrap: anywhere; }
+.details { overflow: auto; overflow-wrap: anywhere; }
+.details > * { flex: none; }
+#trend { width: 100%; height: 72px; margin-top: 10px; border-radius: 6px; background: var(--field); }
+#trendText { margin-top: 5px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#records { overflow: auto; overflow-wrap: anywhere; }
 #records { margin: -5px; padding: 5px; }
 #records button {
   display: block;

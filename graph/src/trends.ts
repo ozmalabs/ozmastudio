@@ -1,0 +1,44 @@
+import { admit, type Snapshot } from './aperture.js';
+
+type Sample = { revision: number; running: number; queued: number; attempts: number };
+type Stream = { source: string; id: string; scope: string; generation: number };
+
+/** Keeps bounded metric observations for currently visible, measured workers. */
+export class Trends {
+  private stream?: Stream;
+  private revision?: number;
+  private values = new Map<string, Sample[]>();
+
+  accept(input: Snapshot): void {
+    let snapshot: Snapshot;
+    try { snapshot = admit(input); }
+    catch (error) { this.clear(); throw error; }
+
+    if (snapshot.aperture.stale) { this.clear(); return; }
+    const stream: Stream = { source: snapshot.source, id: snapshot.aperture.id, scope: snapshot.aperture.scope, generation: snapshot.aperture.generation };
+    if (this.stream && !this.sameStream(this.stream, stream)) this.clear();
+    if (this.revision !== undefined && snapshot.revision <= this.revision) {
+      if (snapshot.revision < this.revision) this.clear();
+      return;
+    }
+
+    const current = new Map(snapshot.graph.nodes.filter(n => n.kind === 'worker' && n.metrics).map(n => [n.id, n.metrics!]));
+    for (const id of this.values.keys()) if (!current.has(id)) this.values.delete(id);
+    for (const [id, metrics] of current) {
+      const samples = this.values.get(id) ?? [];
+      samples.push({ revision: snapshot.revision, running: metrics.running, queued: metrics.queued, attempts: metrics.attempts });
+      if (samples.length > 60) samples.shift();
+      this.values.set(id, samples);
+    }
+    this.stream = stream;
+    this.revision = snapshot.revision;
+  }
+
+  series(id: string): Sample[] { return (this.values.get(id) ?? []).map(sample => ({ ...sample })); }
+
+  clear(): void { this.stream = undefined; this.revision = undefined; this.values.clear(); }
+
+  private sameStream(a: Stream, b: Stream): boolean {
+    return a.source === b.source && a.id === b.id && a.scope === b.scope && a.generation === b.generation;
+  }
+}
