@@ -84,10 +84,30 @@ impl CubeInstance {
     }
 }
 
+/// A flat-lit world triangle produced by a level importer.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Triangle {
+    pub points: [[f32; 3]; 3],
+    pub color: [f32; 3],
+    pub emissive: f32,
+}
+
+impl Triangle {
+    pub fn new(points: [[f32; 3]; 3], color: [u8; 3], emissive: f32) -> Self {
+        let channel = |v: u8| (v as f32 / 255.0).powf(2.2);
+        Self {
+            points,
+            color: [channel(color[0]), channel(color[1]), channel(color[2])],
+            emissive,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FrameView {
     pub camera: Camera,
     pub cubes: Vec<CubeInstance>,
+    pub triangles: Vec<Triangle>,
     pub health: i32,
     pub ammo: u32,
     pub cells: u8,

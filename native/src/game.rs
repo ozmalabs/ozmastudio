@@ -689,6 +689,7 @@ impl Game {
                 fov_y_deg: 76.0,
             },
             cubes,
+            triangles: Vec::new(),
             health: self.health,
             ammo: self.ammo,
             cells: self.cells,

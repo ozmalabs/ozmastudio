@@ -51,11 +51,20 @@ struct HudRect {
     color: [f32; 4],
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct TriangleVertex {
+    position: [f32; 3],
+    color: [f32; 4],
+}
+
 const SHADER: &str = r#"
 struct U { vp: mat4x4<f32>, eye: vec4<f32> };
 @group(0) @binding(0) var<uniform> u: U;
 struct I { @location(0) center: vec3<f32>, @location(1) half: vec3<f32>, @location(2) color: vec4<f32> };
 struct O { @builtin(position) p: vec4<f32>, @location(0) normal: vec3<f32>, @location(1) col: vec4<f32>, @location(2) world: vec3<f32> };
+struct T { @location(0) position: vec3<f32>, @location(1) color: vec4<f32> };
+struct TO { @builtin(position) p: vec4<f32>, @location(0) normal: vec3<f32>, @location(1) col: vec4<f32>, @location(2) world: vec3<f32> };
 @vertex fn vs(@builtin(vertex_index) vi: u32, i: I) -> O {
  var pts = array<vec3<f32>,36>(
  vec3(-1.,-1.,1.),vec3(1.,-1.,1.),vec3(1.,1.,1.),vec3(-1.,-1.,1.),vec3(1.,1.,1.),vec3(-1.,1.,1.),
@@ -66,6 +75,9 @@ struct O { @builtin(position) p: vec4<f32>, @location(0) normal: vec3<f32>, @loc
  vec3(-1.,-1.,-1.),vec3(1.,-1.,-1.),vec3(1.,-1.,1.),vec3(-1.,-1.,-1.),vec3(1.,-1.,1.),vec3(-1.,-1.,1.));
  var ns = array<vec3<f32>,6>(vec3(0.,0.,1.),vec3(0.,0.,-1.),vec3(-1.,0.,0.),vec3(1.,0.,0.),vec3(0.,1.,0.),vec3(0.,-1.,0.));
  var o: O; let world = i.center + pts[vi] * i.half; o.p = u.vp * vec4(world,1.); o.normal=ns[vi/6u]; o.col=i.color; o.world=world; return o;
+}
+@vertex fn tv(v: T) -> TO {
+ var o: TO; o.p=u.vp*vec4(v.position,1.); o.normal=vec3(0.,1.,0.); o.col=v.color; o.world=v.position; return o;
 }
 @fragment fn fs(i: O) -> @location(0) vec4<f32> {
  let light=max(dot(normalize(i.normal),normalize(vec3(-0.4,0.8,-0.3))),0.);
@@ -87,6 +99,7 @@ pub struct Renderer {
     surface: Option<wgpu::Surface<'static>>,
     config: Option<wgpu::SurfaceConfiguration>,
     pipeline: wgpu::RenderPipeline,
+    triangle_pipeline: wgpu::RenderPipeline,
     hud_pipeline: wgpu::RenderPipeline,
     bind: wgpu::BindGroup,
     uniform: wgpu::Buffer,
@@ -187,6 +200,46 @@ impl Renderer {
                 push_constant_ranges: &[],
             });
             let pipeline=device.create_render_pipeline(&wgpu::RenderPipelineDescriptor { label:Some("cube"), layout:Some(&pl), vertex:wgpu::VertexState { module:&module, entry_point:Some("vs"), buffers:&[wgpu::VertexBufferLayout { array_stride:40, step_mode:wgpu::VertexStepMode::Instance, attributes:&wgpu::vertex_attr_array![0=>Float32x3,1=>Float32x3,2=>Float32x4] }], compilation_options:Default::default() }, fragment:Some(wgpu::FragmentState { module:&module, entry_point:Some("fs"), targets:&[Some(wgpu::ColorTargetState { format, blend:None, write_mask:wgpu::ColorWrites::ALL })], compilation_options:Default::default() }), primitive:wgpu::PrimitiveState { cull_mode:None, ..Default::default() }, depth_stencil:Some(wgpu::DepthStencilState { format:wgpu::TextureFormat::Depth32Float, depth_write_enabled:true, depth_compare:wgpu::CompareFunction::Less, stencil:Default::default(), bias:Default::default() }), multisample:Default::default(), multiview:None, cache:None });
+            let triangle_pipeline =
+                device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                    label: Some("triangles"),
+                    layout: Some(&pl),
+                    vertex: wgpu::VertexState {
+                        module: &module,
+                        entry_point: Some("tv"),
+                        buffers: &[wgpu::VertexBufferLayout {
+                            array_stride: 28,
+                            step_mode: wgpu::VertexStepMode::Vertex,
+                            attributes: &wgpu::vertex_attr_array![0=>Float32x3,1=>Float32x4],
+                        }],
+                        compilation_options: Default::default(),
+                    },
+                    fragment: Some(wgpu::FragmentState {
+                        module: &module,
+                        entry_point: Some("fs"),
+                        targets: &[Some(wgpu::ColorTargetState {
+                            format,
+                            blend: None,
+                            write_mask: wgpu::ColorWrites::ALL,
+                        })],
+                        compilation_options: Default::default(),
+                    }),
+                    primitive: wgpu::PrimitiveState {
+                        topology: wgpu::PrimitiveTopology::TriangleList,
+                        cull_mode: None,
+                        ..Default::default()
+                    },
+                    depth_stencil: Some(wgpu::DepthStencilState {
+                        format: wgpu::TextureFormat::Depth32Float,
+                        depth_write_enabled: true,
+                        depth_compare: wgpu::CompareFunction::Less,
+                        stencil: Default::default(),
+                        bias: Default::default(),
+                    }),
+                    multisample: Default::default(),
+                    multiview: None,
+                    cache: None,
+                });
             let hud_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some("hud"),
                 layout: None,
@@ -229,6 +282,7 @@ impl Renderer {
                 surface,
                 config,
                 pipeline,
+                triangle_pipeline,
                 hud_pipeline,
                 bind,
                 uniform,
@@ -401,6 +455,23 @@ impl Renderer {
                 contents: bytemuck::cast_slice(&instances),
                 usage: wgpu::BufferUsages::VERTEX,
             });
+        let triangle_vertices: Vec<_> = view
+            .triangles
+            .iter()
+            .flat_map(|t| {
+                t.points.map(|position| TriangleVertex {
+                    position,
+                    color: [t.color[0], t.color[1], t.color[2], t.emissive],
+                })
+            })
+            .collect();
+        let triangle_buf = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("triangle vertices"),
+                contents: bytemuck::cast_slice(&triangle_vertices),
+                usage: wgpu::BufferUsages::VERTEX,
+            });
         let mut hud = Vec::new();
         let mut text = |x: f32, y: f32, s: f32, msg: &str, color: [f32; 4]| {
             draw_text(&mut hud, w, h, x, y, s, msg, color);
@@ -511,6 +582,12 @@ impl Renderer {
                 p.set_bind_group(0, &self.bind, &[]);
                 p.set_vertex_buffer(0, instance_buf.slice(..));
                 p.draw(0..36, 0..instances.len() as u32);
+            }
+            if !triangle_vertices.is_empty() {
+                p.set_pipeline(&self.triangle_pipeline);
+                p.set_bind_group(0, &self.bind, &[]);
+                p.set_vertex_buffer(0, triangle_buf.slice(..));
+                p.draw(0..triangle_vertices.len() as u32, 0..1);
             }
             if !hud.is_empty() {
                 p.set_pipeline(&self.hud_pipeline);

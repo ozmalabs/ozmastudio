@@ -1,23 +1,29 @@
 use std::process::ExitCode;
 
-use ozma_native::app::{run, Options};
+use ozma_native::app::{run, LevelRequest, Options};
 
-const HELP: &str = "Ozma Native — Rift Station
+const HELP: &str = "Ozma Native — Rift Station and imported 3D levels
 
-USAGE: ozma-native [OPTIONS]
+USAGE: ozma-native [OPTIONS] [LEVEL]
        ozma-native archives FILE...
 
 OPTIONS:
-  --capture PATH           Write a native offscreen PPM frame and exit
-  --benchmark-frames N     Measure N offscreen 1080p frames + readback
-  --smoke N                Exercise the real native window for N frames, then exit
-  --mute                   Start with synthesized audio muted (M toggles it)
-  --seed N                 Deterministic u64 simulation seed
-  -h, --help               Show this help
+  --sector-wad FILE MAP    Play an imported classic sector map (Relay Lock fixture)
+  --bsp FILE              Play an imported Quake BSP29 map (Parallax fixture)
+  --bsp-pak FILE ENTRY    Play a BSP29 entry inside a PAK archive
+  --capture PATH          Write a native offscreen PPM frame and exit
+  --benchmark-frames N    Measure N offscreen 1080p frames + readback
+  --smoke N               Exercise the real native window for N frames, then exit
+  --mute                  Start with synthesized audio muted (M toggles it)
+  --seed N                Deterministic u64 simulation seed
+  -h, --help              Show this help
 
 CONTROLS: mouse look; WASD move; ←/→ turn; Shift sprint; Space jump;
-          left click fire; E use lift switch; P pause; R restart; M mute;
+          left click fire; E use / interact; P pause; R restart; M mute;
           Ctrl+Q quit. Right click also jumps. Escape pauses via focus release.
+
+Original level fixtures are CC0 and live in native/fixtures/. Open a locally
+authorised WAD/BSP for inspection/play; no commercial assets are bundled.
 ";
 
 fn value<T: std::str::FromStr>(
@@ -52,6 +58,50 @@ fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             "--mute" => options.mute = true,
+            "--sector-wad" => {
+                let path = match value::<String>(&args, &mut index, "--sector-wad") {
+                    Ok(v) => v,
+                    Err(e) => {
+                        eprintln!("{e}");
+                        return ExitCode::from(2);
+                    }
+                };
+                let map = match value::<String>(&args, &mut index, "--sector-wad MAP") {
+                    Ok(v) => v,
+                    Err(e) => {
+                        eprintln!("{e}");
+                        return ExitCode::from(2);
+                    }
+                };
+                options.level = Some(LevelRequest::SectorWad { path, map });
+            }
+            "--bsp" => {
+                let path = match value::<String>(&args, &mut index, "--bsp") {
+                    Ok(v) => v,
+                    Err(e) => {
+                        eprintln!("{e}");
+                        return ExitCode::from(2);
+                    }
+                };
+                options.level = Some(LevelRequest::BspFile { path });
+            }
+            "--bsp-pak" => {
+                let path = match value::<String>(&args, &mut index, "--bsp-pak") {
+                    Ok(v) => v,
+                    Err(e) => {
+                        eprintln!("{e}");
+                        return ExitCode::from(2);
+                    }
+                };
+                let entry = match value::<String>(&args, &mut index, "--bsp-pak ENTRY") {
+                    Ok(v) => v,
+                    Err(e) => {
+                        eprintln!("{e}");
+                        return ExitCode::from(2);
+                    }
+                };
+                options.level = Some(LevelRequest::BspPak { path, entry });
+            }
             "--capture" => {
                 options.capture = Some(match value(&args, &mut index, "--capture") {
                     Ok(v) => v,

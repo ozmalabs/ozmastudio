@@ -11,11 +11,19 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{CursorGrabMode, Window, WindowId};
 
 use crate::audio::AudioEngine;
-use crate::game::Game;
+use crate::game::{AudioCue, Game};
+use crate::level_game::LevelGame;
 use crate::render::Renderer;
-use crate::types::{Phase, PlayerInput, RuntimeStats};
+use crate::types::{FrameView, Phase, PlayerInput, RuntimeStats};
 
 pub const TICK: f32 = 1.0 / 60.0;
+
+#[derive(Clone, Debug)]
+pub enum LevelRequest {
+    SectorWad { path: String, map: String },
+    BspFile { path: String },
+    BspPak { path: String, entry: String },
+}
 
 pub struct Options {
     pub capture: Option<String>,
@@ -23,6 +31,7 @@ pub struct Options {
     pub benchmark_frames: Option<u32>,
     pub mute: bool,
     pub seed: u64,
+    pub level: Option<LevelRequest>,
 }
 
 impl Default for Options {
@@ -33,6 +42,73 @@ impl Default for Options {
             benchmark_frames: None,
             mute: false,
             seed: 0x5253_5441_5449_4f4e,
+            level: None,
+        }
+    }
+}
+
+/// Either the original Rift Station encounter or an imported level session.
+enum Session {
+    Rift(Game),
+    Level(LevelGame),
+}
+
+impl Session {
+    fn new(options: &Options) -> Result<Self, String> {
+        let Some(request) = &options.level else {
+            return Ok(Self::Rift(Game::new(options.seed)));
+        };
+        let game = match request {
+            LevelRequest::SectorWad { path, map } => {
+                LevelGame::from_sector_wad(path, map, options.seed)?
+            }
+            LevelRequest::BspFile { path } => LevelGame::from_bsp_file(path, options.seed)?,
+            LevelRequest::BspPak { path, entry } => {
+                LevelGame::from_bsp_pak(path, entry, options.seed)?
+            }
+        };
+        Ok(Self::Level(game))
+    }
+    fn title(&self) -> String {
+        match self {
+            Self::Rift(_) => "Rift Station".into(),
+            Self::Level(game) => game.title(),
+        }
+    }
+    fn phase(&self) -> Phase {
+        match self {
+            Self::Rift(game) => game.phase(),
+            Self::Level(game) => game.phase(),
+        }
+    }
+    fn stats(&self) -> RuntimeStats {
+        match self {
+            Self::Rift(game) => game.stats(),
+            Self::Level(game) => game.stats(),
+        }
+    }
+    fn view(&self) -> FrameView {
+        match self {
+            Self::Rift(game) => game.view(),
+            Self::Level(game) => game.view(),
+        }
+    }
+    fn step(&mut self, input: PlayerInput, dt: f32) {
+        match self {
+            Self::Rift(game) => game.step(input, dt),
+            Self::Level(game) => game.step(input, dt),
+        }
+    }
+    fn reset(&mut self, seed: u64) {
+        match self {
+            Self::Rift(game) => game.reset(seed),
+            Self::Level(game) => game.reset(seed),
+        }
+    }
+    fn take_audio(&mut self) -> Vec<AudioCue> {
+        match self {
+            Self::Rift(game) => game.take_audio(),
+            Self::Level(game) => game.take_audio(),
         }
     }
 }
@@ -40,7 +116,7 @@ impl Default for Options {
 struct App {
     renderer: Option<Renderer>,
     window: Option<Arc<Window>>,
-    game: Game,
+    game: Session,
     audio: AudioEngine,
     held: HashSet<KeyCode>,
     fire_button: bool,
@@ -60,13 +136,13 @@ struct App {
 }
 
 impl App {
-    fn new(options: &Options) -> Self {
-        let game = Game::new(options.seed);
+    fn new(options: &Options) -> Result<Self, String> {
+        let game = Session::new(options)?;
         let previous = game.stats();
         let mut audio = AudioEngine::new();
         audio.set_muted(options.mute);
         let audio_name = audio.device_name();
-        Self {
+        Ok(Self {
             renderer: None,
             window: None,
             game,
@@ -86,7 +162,7 @@ impl App {
             previous,
             failure: None,
             audio_name,
-        }
+        })
     }
 
     fn capture_cursor(&self) {
@@ -220,7 +296,7 @@ impl ApplicationHandler for App {
             return;
         }
         let attributes = Window::default_attributes()
-            .with_title("Ozma Native  /  Rift Station")
+            .with_title(format!("Ozma Native  /  {}", self.game.title()))
             .with_inner_size(LogicalSize::new(1100.0, 720.0))
             .with_min_inner_size(LogicalSize::new(640.0, 400.0));
         match event_loop.create_window(attributes) {
@@ -384,14 +460,14 @@ pub fn run(options: Options) -> Result<(), String> {
         }
     }
     if let Some(frames) = options.benchmark_frames {
-        return benchmark(options.seed, frames);
+        return benchmark(&options, frames);
     }
     if let Some(path) = options.capture.as_deref() {
-        return capture(options.seed, path);
+        return capture(&options, path);
     }
     let event_loop = EventLoop::new().map_err(|e| format!("event loop: {e}"))?;
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = App::new(&options);
+    let mut app = App::new(&options)?;
     event_loop
         .run_app(&mut app)
         .map_err(|e| format!("native loop: {e}"))?;
@@ -407,6 +483,7 @@ pub fn run(options: Options) -> Result<(), String> {
         serde_json::json!({
             "renderer": app.renderer.as_ref().map(Renderer::adapter_name),
             "audio": app.audio_name,
+            "title": app.game.title(),
             "frames": app.frames,
             "stats": app.previous,
             "phase": format!("{:?}", app.game.phase()),
@@ -416,8 +493,8 @@ pub fn run(options: Options) -> Result<(), String> {
     Ok(())
 }
 
-fn capture(seed: u64, path: &str) -> Result<(), String> {
-    let game = Game::new(seed);
+fn capture(options: &Options, path: &str) -> Result<(), String> {
+    let game = Session::new(options)?;
     let mut renderer = Renderer::new_headless()?;
     let (w, h) = (1280, 720);
     renderer.resize(w, h);
@@ -437,16 +514,16 @@ fn capture(seed: u64, path: &str) -> Result<(), String> {
     std::fs::write(path, ppm).map_err(|e| format!("write capture: {e}"))?;
     println!(
         "{}",
-        serde_json::json!({"capture": path, "width": w, "height": h, "renderer": renderer.adapter_name()})
+        serde_json::json!({"capture": path, "width": w, "height": h, "renderer": renderer.adapter_name(), "title": game.title()})
     );
     Ok(())
 }
 
-fn benchmark(seed: u64, frames: u32) -> Result<(), String> {
+fn benchmark(options: &Options, frames: u32) -> Result<(), String> {
     if frames == 0 || frames > 10_000 {
         return Err("--benchmark-frames must be 1..10000".into());
     }
-    let mut game = Game::new(seed);
+    let mut game = Session::new(options)?;
     let mut renderer = Renderer::new_headless()?;
     renderer.resize(1920, 1080);
     let mut samples = Vec::with_capacity(frames as usize);

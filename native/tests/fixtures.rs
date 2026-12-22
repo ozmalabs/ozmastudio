@@ -1,4 +1,5 @@
 use ozma_native::archive::{resolve_mounts, Archive, ArchiveKind};
+use ozma_native::bsp::BspMap;
 use std::path::PathBuf;
 
 fn fixture(name: &str) -> PathBuf {
@@ -65,4 +66,30 @@ fn original_pak_fixture_preserves_sorted_paths_and_header_seed() {
     );
     let mounts = resolve_mounts(&[archive]);
     assert_eq!(mounts.len(), 4);
+}
+
+#[test]
+fn original_bsp_fixture_loads_loose_and_from_pak_identically() {
+    let loose_bytes = std::fs::read(fixture("parallax.bsp")).unwrap();
+    let loose = BspMap::from_bytes(&loose_bytes).unwrap();
+    let pak = Archive::open(fixture("parallax.pak")).unwrap();
+    let packed = BspMap::from_pak(&pak, "maps/parallax.bsp").unwrap();
+    assert_eq!(loose.triangles, packed.triangles);
+    assert_eq!(loose.models, vec![(0, 19), (19, 7)]);
+    assert_eq!(loose.triangles_for_model(0).unwrap().len(), 36);
+    assert_eq!(loose.triangles_for_model(1).unwrap().len(), 14);
+    assert_eq!(loose.bounds.unwrap().min, [0., 0., 0.]);
+    assert_eq!(loose.bounds.unwrap().max, [768., 640., 384.]);
+    let spawn = loose.spawn().unwrap();
+    assert_eq!(spawn.0, [96., 48., 24.]);
+    assert!(loose
+        .entities
+        .iter()
+        .any(|entity| entity.get("classname") == Some("func_door")
+            && entity.get("targetname") == Some("rise")));
+    assert!(loose
+        .entities
+        .iter()
+        .any(|entity| entity.get("classname") == Some("trigger_changelevel")));
+    assert!(BspMap::from_pak(&pak, "maps/missing.bsp").is_err());
 }

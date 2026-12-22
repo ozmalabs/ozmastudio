@@ -1,0 +1,75 @@
+use ozma_native::bsp::BspMap;
+
+fn put32(bytes: &mut Vec<u8>, value: u32) {
+    bytes.extend(value.to_le_bytes());
+}
+
+/// Original minimal BSP29: one floor quad, one model, two entities.
+pub fn minimal_bsp() -> Vec<u8> {
+    let mut lumps: Vec<Vec<u8>> = (0..15).map(|_| Vec::new()).collect();
+    lumps[0] = b"{\n\"classname\" \"worldspawn\"\n}\n{\n\"classname\" \"info_player_start\"\n\"origin\" \"1 2 3\"\n\"angle\" \"90\"\n}".to_vec();
+    for vertex in [[0f32, 0., 0.], [10., 0., 0.], [10., 0., 10.], [0., 0., 10.]] {
+        for value in vertex {
+            put32(&mut lumps[3], value.to_bits());
+        }
+    }
+    for edge in [[0u16, 1], [1, 2], [2, 3], [3, 0]] {
+        for value in edge {
+            lumps[12].extend(value.to_le_bytes());
+        }
+    }
+    for index in 0..4 {
+        put32(&mut lumps[13], index);
+    }
+    lumps[6].resize(40, 0); // texinfo: miptex 0
+    lumps[7].resize(28, 0);
+    lumps[7][8..12].copy_from_slice(&0i32.to_le_bytes()); // firstedge
+    lumps[7][12..16].copy_from_slice(&4i32.to_le_bytes()); // numedges
+    lumps[7][16..20].copy_from_slice(&0i32.to_le_bytes()); // texinfo
+    lumps[14].resize(64, 0);
+    lumps[14][56..60].copy_from_slice(&0i32.to_le_bytes()); // firstface
+    lumps[14][60..64].copy_from_slice(&1i32.to_le_bytes()); // numfaces
+    let mut bytes = vec![0; 124];
+    bytes[..4].copy_from_slice(&29i32.to_le_bytes());
+    for (index, lump) in lumps.iter().enumerate() {
+        let offset = bytes.len() as u32;
+        bytes.extend(lump);
+        let position = 4 + index * 8;
+        bytes[position..position + 4].copy_from_slice(&offset.to_le_bytes());
+        bytes[position + 4..position + 8].copy_from_slice(&(lump.len() as u32).to_le_bytes());
+    }
+    bytes
+}
+
+#[test]
+fn parses_faces_entities_and_spawn() {
+    let map = BspMap::from_bytes(&minimal_bsp()).unwrap();
+    assert_eq!(map.to_triangles().len(), 2);
+    assert_eq!(map.triangles_for_model(0).unwrap().len(), 2);
+    assert_eq!(map.spawn().unwrap().0, [1., 2., 3.]);
+    assert!((map.spawn().unwrap().1 - std::f32::consts::FRAC_PI_2).abs() < 1e-6);
+    assert_eq!(map.bounds.unwrap().max, [10., 0., 10.]);
+    assert_eq!(map.find_model(0), Some((0, 1)));
+}
+
+#[test]
+fn rejects_bad_input() {
+    let mut bytes = minimal_bsp();
+    bytes.truncate(12);
+    assert!(BspMap::from_bytes(&bytes).is_err());
+    let mut bytes = minimal_bsp();
+    bytes[..4].copy_from_slice(&30i32.to_le_bytes());
+    assert!(BspMap::from_bytes(&bytes).is_err());
+    let mut bytes = minimal_bsp();
+    bytes[12..16].copy_from_slice(&u32::MAX.to_le_bytes());
+    assert!(BspMap::from_bytes(&bytes).is_err());
+    let mut bytes = minimal_bsp();
+    let faces_offset =
+        u32::from_le_bytes(bytes[4 + 7 * 8..4 + 7 * 8 + 4].try_into().unwrap()) as usize;
+    bytes[faces_offset + 16..faces_offset + 20].copy_from_slice(&5i32.to_le_bytes());
+    assert!(BspMap::from_bytes(&bytes).is_err());
+    let mut bytes = minimal_bsp();
+    let entities_offset = u32::from_le_bytes(bytes[4..8].try_into().unwrap()) as usize;
+    bytes[entities_offset] = b'x';
+    assert!(BspMap::from_bytes(&bytes).is_err());
+}
