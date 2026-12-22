@@ -36,7 +36,7 @@ pub struct ArchiveSummary {
     pub kind: ArchiveKind,
     pub source: String,
     pub entries: usize,
-    pub playable_level: bool,
+    pub map_lumps_complete: bool,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ArchiveError {
@@ -49,6 +49,9 @@ pub enum ArchiveError {
     UnsupportedCompression(u8),
     EntryNotFound(String),
     EntryTooLarge(usize),
+    MissingBase,
+    MultipleBases,
+    InvalidWadRole(usize),
 }
 impl std::fmt::Display for ArchiveError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -62,6 +65,24 @@ pub struct Archive {
     source: PathBuf,
     bytes: Vec<u8>,
     entries: Vec<EntryInfo>,
+    complete_classic_map: bool,
+}
+
+/// Report only directory completeness, never gameplay compatibility.
+fn has_complete_classic_map(entries: &[EntryInfo]) -> bool {
+    const REQUIRED: [&str; 9] = [
+        "VERTEXES", "LINEDEFS", "SIDEDEFS", "SECTORS", "SEGS", "SSECTORS", "NODES", "REJECT",
+        "BLOCKMAP",
+    ];
+    entries.iter().any(|marker| {
+        marker.map_group.is_some()
+            && marker.name == marker.map_group.as_deref().unwrap_or("")
+            && REQUIRED.iter().all(|required| {
+                entries
+                    .iter()
+                    .any(|entry| entry.map_group == marker.map_group && entry.name == *required)
+            })
+    })
 }
 fn u16at(b: &[u8], p: usize) -> u16 {
     u16::from_le_bytes([b[p], b[p + 1]])
@@ -80,9 +101,17 @@ fn checked_range(off: u32, len: u32, total: usize) -> Result<(), ArchiveError> {
 }
 impl Archive {
     pub fn open(path: impl AsRef<Path>) -> Result<Self, ArchiveError> {
+        Self::open_bounded(path, MAX_ARCHIVE_BYTES)
+    }
+
+    /// Same format admission with a caller-supplied byte ceiling for policy tests.
+    pub fn open_bounded(
+        path: impl AsRef<Path>,
+        max_archive_bytes: u64,
+    ) -> Result<Self, ArchiveError> {
         let path = path.as_ref();
         let meta = fs::metadata(path).map_err(|e| ArchiveError::Io(e.to_string()))?;
-        if meta.len() > MAX_ARCHIVE_BYTES {
+        if meta.len() > max_archive_bytes {
             return Err(ArchiveError::TooLarge(meta.len()));
         }
         let b = fs::read(path).map_err(|e| ArchiveError::Io(e.to_string()))?;
@@ -245,22 +274,28 @@ impl Archive {
                 v
             }
         };
+        let complete_classic_map = has_complete_classic_map(&entries);
         Ok(Self {
             kind,
             source: path.to_path_buf(),
             bytes: b,
             entries,
+            complete_classic_map,
         })
     }
     pub fn kind(&self) -> ArchiveKind {
         self.kind
+    }
+    /// Whether this archive declares the DOOM-family base IWAD role.
+    pub fn is_base_iwad(&self) -> bool {
+        self.kind == ArchiveKind::Wad && self.bytes.starts_with(b"IWAD")
     }
     pub fn summary(&self) -> ArchiveSummary {
         ArchiveSummary {
             kind: self.kind,
             source: self.source.display().to_string(),
             entries: self.entries.len(),
-            playable_level: self.kind == ArchiveKind::Wad,
+            map_lumps_complete: self.kind == ArchiveKind::Wad && self.complete_classic_map,
         }
     }
     pub fn list(&self) -> &[EntryInfo] {
@@ -283,7 +318,8 @@ impl Archive {
     }
 }
 
-/// Ordered mounts: first archive has precedence. Duplicate names remain visible and are explained.
+/// Ordered mounts: later archives are overlays and shadow earlier resources.
+/// Duplicate names remain visible and are explained rather than discarded.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MountResolution {
     pub name: String,
@@ -300,11 +336,60 @@ pub fn resolve_mounts(archives: &[Archive]) -> Vec<MountResolution> {
         }
     }
     m.into_iter()
-        .map(|(name, ids)| MountResolution {
-            name,
-            winner: ids[0],
-            shadowed: ids.iter().skip(1).copied().collect(),
-            precedence: "earlier mounted archive wins".into(),
+        .map(|(name, ids)| {
+            let winner = *ids.last().unwrap_or(&0);
+            MountResolution {
+                name,
+                winner,
+                shadowed: ids.iter().copied().filter(|id| *id != winner).collect(),
+                precedence: "later mounted archive wins; overlays shadow earlier resources".into(),
+            }
         })
         .collect()
+}
+/// A validated DOOM-family stack: one IWAD base followed by caller-ordered PWAD overlays.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct WadStack {
+    pub base: usize,
+    pub overlays: Vec<usize>,
+    pub mounts: Vec<MountResolution>,
+}
+/// Validate a local ordered resource set without inventing a missing base archive.
+pub fn resolve_wad_stack(archives: &[Archive]) -> Result<WadStack, ArchiveError> {
+    for (index, archive) in archives.iter().enumerate() {
+        if archive.kind != ArchiveKind::Wad {
+            return Err(ArchiveError::InvalidWadRole(index));
+        }
+    }
+    let bases: Vec<usize> = archives
+        .iter()
+        .enumerate()
+        .filter_map(|(i, a)| a.is_base_iwad().then_some(i))
+        .collect();
+    match bases.as_slice() {
+        [] => return Err(ArchiveError::MissingBase),
+        [base] => {
+            let overlays: Vec<usize> = (0..archives.len()).filter(|i| *i != *base).collect();
+            let mut caller_indices = Vec::with_capacity(archives.len());
+            caller_indices.push(*base);
+            caller_indices.extend(overlays.iter().copied());
+            let ordered: Vec<Archive> = caller_indices
+                .iter()
+                .map(|i| archives[*i].clone())
+                .collect();
+            let mut mounts = resolve_mounts(&ordered);
+            for mount in &mut mounts {
+                mount.winner = caller_indices[mount.winner];
+                for shadowed in &mut mount.shadowed {
+                    *shadowed = caller_indices[*shadowed];
+                }
+            }
+            Ok(WadStack {
+                base: *base,
+                overlays,
+                mounts,
+            })
+        }
+        _ => Err(ArchiveError::MultipleBases),
+    }
 }

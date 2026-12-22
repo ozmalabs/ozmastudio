@@ -1,0 +1,4251 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "generate_sbom.py",
+          "version": "1"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "pkg:cargo/ozma-native@0.1.0",
+      "name": "ozma-native",
+      "version": "0.1.0",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/ozma-native@0.1.0"
+    },
+    "properties": [
+      {
+        "name": "target",
+        "value": "x86_64-unknown-linux-gnu"
+      },
+      {
+        "name": "source",
+        "value": "Cargo.lock via cargo metadata --locked --offline"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ab_glyph@0.2.33",
+      "name": "ab_glyph",
+      "version": "0.2.33",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/ab_glyph@0.2.33",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/alexheretic/ab-glyph"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ab_glyph_rasterizer@0.1.10",
+      "name": "ab_glyph_rasterizer",
+      "version": "0.1.10",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/ab_glyph_rasterizer@0.1.10",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/alexheretic/ab-glyph"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ahash@0.8.17",
+      "name": "ahash",
+      "version": "0.8.17",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/ahash@0.8.17",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tkaitchuck/ahash"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/alsa@0.9.1",
+      "name": "alsa",
+      "version": "0.9.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/alsa@0.9.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/diwic/alsa-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/alsa-sys@0.3.1",
+      "name": "alsa-sys",
+      "version": "0.3.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/alsa-sys@0.3.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/diwic/alsa-sys"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/arrayref@0.3.9",
+      "name": "arrayref",
+      "version": "0.3.9",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "BSD-2-Clause"
+        }
+      ],
+      "purl": "pkg:cargo/arrayref@0.3.9",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/droundy/arrayref"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/arrayvec@0.7.9",
+      "name": "arrayvec",
+      "version": "0.7.9",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/arrayvec@0.7.9",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/bluss/arrayvec"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/as-raw-xcb-connection@1.0.1",
+      "name": "as-raw-xcb-connection",
+      "version": "1.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/as-raw-xcb-connection@1.0.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/psychon/as-raw-xcb-connection"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ash@0.38.0+1.3.281",
+      "name": "ash",
+      "version": "0.38.0+1.3.281",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/ash@0.38.0+1.3.281",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ash-rs/ash"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/autocfg@1.5.2",
+      "name": "autocfg",
+      "version": "1.5.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/autocfg@1.5.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/cuviper/autocfg"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/bit-set@0.8.0",
+      "name": "bit-set",
+      "version": "0.8.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/bit-set@0.8.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/contain-rs/bit-set"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/bit-vec@0.8.0",
+      "name": "bit-vec",
+      "version": "0.8.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/bit-vec@0.8.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/contain-rs/bit-vec"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/bitflags@2.13.2",
+      "name": "bitflags",
+      "version": "2.13.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/bitflags@2.13.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/bitflags/bitflags"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/bytemuck@1.25.2",
+      "name": "bytemuck",
+      "version": "1.25.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Zlib OR Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/bytemuck@1.25.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Lokathor/bytemuck"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/bytemuck_derive@1.12.1",
+      "name": "bytemuck_derive",
+      "version": "1.12.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Zlib OR Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/bytemuck_derive@1.12.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Lokathor/bytemuck"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/calloop@0.13.0",
+      "name": "calloop",
+      "version": "0.13.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/calloop@0.13.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Smithay/calloop"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/calloop-wayland-source@0.3.0",
+      "name": "calloop-wayland-source",
+      "version": "0.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/calloop-wayland-source@0.3.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithay/calloop-wayland-source"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/cc@1.15.0",
+      "name": "cc",
+      "version": "1.15.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/cc@1.15.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/cc-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/cfg-if@1.0.5",
+      "name": "cfg-if",
+      "version": "1.0.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/cfg-if@1.0.5",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/cfg-if"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/cfg_aliases@0.2.2",
+      "name": "cfg_aliases",
+      "version": "0.2.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/cfg_aliases@0.2.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/katharostech/cfg_aliases"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/codespan-reporting@0.11.1",
+      "name": "codespan-reporting",
+      "version": "0.11.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/codespan-reporting@0.11.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/brendanzab/codespan"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/cpal@0.15.3",
+      "name": "cpal",
+      "version": "0.15.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/cpal@0.15.3",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rustaudio/cpal"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/cursor-icon@1.2.0",
+      "name": "cursor-icon",
+      "version": "1.2.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0 OR Zlib"
+        }
+      ],
+      "purl": "pkg:cargo/cursor-icon@1.2.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-windowing/cursor-icon"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/dasp_sample@0.11.0",
+      "name": "dasp_sample",
+      "version": "0.11.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/dasp_sample@0.11.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rustaudio/sample.git"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/dlib@0.5.3",
+      "name": "dlib",
+      "version": "0.5.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/dlib@0.5.3",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/elinorbgr/dlib"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/document-features@0.2.12",
+      "name": "document-features",
+      "version": "0.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/document-features@0.2.12",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/slint-ui/document-features"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/downcast-rs@1.2.1",
+      "name": "downcast-rs",
+      "version": "1.2.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/downcast-rs@1.2.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/marcianx/downcast-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/dpi@0.1.2",
+      "name": "dpi",
+      "version": "0.1.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 AND MIT"
+        }
+      ],
+      "purl": "pkg:cargo/dpi@0.1.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-windowing/winit"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/equivalent@1.0.3",
+      "name": "equivalent",
+      "version": "1.0.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/equivalent@1.0.3",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/indexmap-rs/equivalent"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/errno@0.3.15",
+      "name": "errno",
+      "version": "0.3.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/errno@0.3.15",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/lambda-fairy/rust-errno"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/find-msvc-tools@0.1.18",
+      "name": "find-msvc-tools",
+      "version": "0.1.18",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/find-msvc-tools@0.1.18",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/cc-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/foldhash@0.1.5",
+      "name": "foldhash",
+      "version": "0.1.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Zlib"
+        }
+      ],
+      "purl": "pkg:cargo/foldhash@0.1.5",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/orlp/foldhash"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/gethostname@1.1.0",
+      "name": "gethostname",
+      "version": "1.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/gethostname@1.1.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://codeberg.org/swsnr/gethostname.rs.git"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/getrandom@0.4.4",
+      "name": "getrandom",
+      "version": "0.4.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/getrandom@0.4.4",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-random/getrandom"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/glow@0.16.0",
+      "name": "glow",
+      "version": "0.16.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0 OR Zlib"
+        }
+      ],
+      "purl": "pkg:cargo/glow@0.16.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/grovesNL/glow"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/gpu-alloc@0.6.2",
+      "name": "gpu-alloc",
+      "version": "0.6.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/gpu-alloc@0.6.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/zakarumych/gpu-alloc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/gpu-alloc-types@0.3.1",
+      "name": "gpu-alloc-types",
+      "version": "0.3.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/gpu-alloc-types@0.3.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/zakarumych/gpu-alloc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/gpu-descriptor@0.3.2",
+      "name": "gpu-descriptor",
+      "version": "0.3.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/gpu-descriptor@0.3.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/zakarumych/gpu-descriptor"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/gpu-descriptor-types@0.2.0",
+      "name": "gpu-descriptor-types",
+      "version": "0.2.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/gpu-descriptor-types@0.2.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/zakarumych/gpu-descriptor"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/hashbrown@0.15.5",
+      "name": "hashbrown",
+      "version": "0.15.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/hashbrown@0.15.5",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/hashbrown"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/hashbrown@0.17.2",
+      "name": "hashbrown",
+      "version": "0.17.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/hashbrown@0.17.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/hashbrown"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/heck@0.5.0",
+      "name": "heck",
+      "version": "0.5.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/heck@0.5.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/withoutboats/heck"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/hexf-parse@0.2.1",
+      "name": "hexf-parse",
+      "version": "0.2.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "CC0-1.0"
+        }
+      ],
+      "purl": "pkg:cargo/hexf-parse@0.2.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/lifthrasiir/hexf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/indexmap@2.15.0",
+      "name": "indexmap",
+      "version": "2.15.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/indexmap@2.15.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/indexmap-rs/indexmap"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/itoa@1.0.19",
+      "name": "itoa",
+      "version": "1.0.19",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/itoa@1.0.19",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/itoa"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/jobserver@0.1.36",
+      "name": "jobserver",
+      "version": "0.1.36",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/jobserver@0.1.36",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/jobserver-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/khronos-egl@6.0.0",
+      "name": "khronos-egl",
+      "version": "6.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/khronos-egl@6.0.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/timothee-haudebourg/khronos-egl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/libc@0.2.192",
+      "name": "libc",
+      "version": "0.2.192",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/libc@0.2.192",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/libc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/libloading@0.8.9",
+      "name": "libloading",
+      "version": "0.8.9",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "ISC"
+        }
+      ],
+      "purl": "pkg:cargo/libloading@0.8.9",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/nagisa/rust_libloading/"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/linux-raw-sys@0.12.1",
+      "name": "linux-raw-sys",
+      "version": "0.12.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/linux-raw-sys@0.12.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/sunfishcode/linux-raw-sys"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/linux-raw-sys@0.4.15",
+      "name": "linux-raw-sys",
+      "version": "0.4.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/linux-raw-sys@0.4.15",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/sunfishcode/linux-raw-sys"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/litrs@1.1.0",
+      "name": "litrs",
+      "version": "1.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/litrs@1.1.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/LukasKalbertodt/litrs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/lock_api@0.4.14",
+      "name": "lock_api",
+      "version": "0.4.14",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/lock_api@0.4.14",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Amanieu/parking_lot"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/log@0.4.35",
+      "name": "log",
+      "version": "0.4.35",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/log@0.4.35",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/log"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/memchr@2.8.4",
+      "name": "memchr",
+      "version": "2.8.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Unlicense OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/memchr@2.8.4",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/BurntSushi/memchr"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/memmap2@0.9.12",
+      "name": "memmap2",
+      "version": "0.9.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/memmap2@0.9.12",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RazrFalcon/memmap2-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/naga@24.0.0",
+      "name": "naga",
+      "version": "24.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/naga@24.0.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/gfx-rs/wgpu/tree/trunk/naga"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/num-traits@0.2.19",
+      "name": "num-traits",
+      "version": "0.2.19",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/num-traits@0.2.19",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-num/num-traits"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/once_cell@1.21.4",
+      "name": "once_cell",
+      "version": "1.21.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/once_cell@1.21.4",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/matklad/once_cell"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ordered-float@4.6.0",
+      "name": "ordered-float",
+      "version": "4.6.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/ordered-float@4.6.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/reem/rust-ordered-float"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/owned_ttf_parser@0.25.3",
+      "name": "owned_ttf_parser",
+      "version": "0.25.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/owned_ttf_parser@0.25.3",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/alexheretic/owned-ttf-parser"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/parking_lot@0.12.5",
+      "name": "parking_lot",
+      "version": "0.12.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/parking_lot@0.12.5",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Amanieu/parking_lot"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/parking_lot_core@0.9.12",
+      "name": "parking_lot_core",
+      "version": "0.9.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/parking_lot_core@0.9.12",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Amanieu/parking_lot"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/percent-encoding@2.3.2",
+      "name": "percent-encoding",
+      "version": "2.3.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/percent-encoding@2.3.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/servo/rust-url/"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/pin-project-lite@0.2.19",
+      "name": "pin-project-lite",
+      "version": "0.2.19",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/pin-project-lite@0.2.19",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/taiki-e/pin-project-lite"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/pkg-config@0.3.34",
+      "name": "pkg-config",
+      "version": "0.3.34",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/pkg-config@0.3.34",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/pkg-config-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/polling@3.12.0",
+      "name": "polling",
+      "version": "3.12.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/polling@3.12.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smol-rs/polling"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/proc-macro2@1.0.107",
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/proc-macro2@1.0.107",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/proc-macro2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/profiling@1.0.18",
+      "name": "profiling",
+      "version": "1.0.18",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/profiling@1.0.18",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aclysma/profiling"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/quick-xml@0.41.0",
+      "name": "quick-xml",
+      "version": "0.41.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/quick-xml@0.41.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tafia/quick-xml"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/quote@1.0.47",
+      "name": "quote",
+      "version": "1.0.47",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/quote@1.0.47",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/quote"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/raw-window-handle@0.6.2",
+      "name": "raw-window-handle",
+      "version": "0.6.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0 OR Zlib"
+        }
+      ],
+      "purl": "pkg:cargo/raw-window-handle@0.6.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-windowing/raw-window-handle"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/renderdoc-sys@1.1.0",
+      "name": "renderdoc-sys",
+      "version": "1.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/renderdoc-sys@1.1.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ebkalderon/renderdoc-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/rustc-hash@1.1.0",
+      "name": "rustc-hash",
+      "version": "1.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/rustc-hash@1.1.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang-nursery/rustc-hash"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/rustix@0.38.44",
+      "name": "rustix",
+      "version": "0.38.44",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/rustix@0.38.44",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/bytecodealliance/rustix"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/rustix@1.1.7",
+      "name": "rustix",
+      "version": "1.1.7",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/rustix@1.1.7",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/bytecodealliance/rustix"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/rustversion@1.0.23",
+      "name": "rustversion",
+      "version": "1.0.23",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/rustversion@1.0.23",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/rustversion"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/scoped-tls@1.0.1",
+      "name": "scoped-tls",
+      "version": "1.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/scoped-tls@1.0.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/alexcrichton/scoped-tls"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/scopeguard@1.2.0",
+      "name": "scopeguard",
+      "version": "1.2.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/scopeguard@1.2.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/bluss/scopeguard"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/sctk-adwaita@0.10.1",
+      "name": "sctk-adwaita",
+      "version": "0.10.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/sctk-adwaita@0.10.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/PolyMeilex/sctk-adwaita"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/serde@1.0.230",
+      "name": "serde",
+      "version": "1.0.230",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/serde@1.0.230",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/serde-rs/serde"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/serde_core@1.0.230",
+      "name": "serde_core",
+      "version": "1.0.230",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/serde_core@1.0.230",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/serde-rs/serde"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/serde_derive@1.0.230",
+      "name": "serde_derive",
+      "version": "1.0.230",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/serde_derive@1.0.230",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/serde-rs/serde"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/serde_json@1.0.157",
+      "name": "serde_json",
+      "version": "1.0.157",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/serde_json@1.0.157",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/serde-rs/json"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/shlex@2.0.1",
+      "name": "shlex",
+      "version": "2.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/shlex@2.0.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/comex/rust-shlex"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/slab@0.4.12",
+      "name": "slab",
+      "version": "0.4.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/slab@0.4.12",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tokio-rs/slab"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/smallvec@1.16.7",
+      "name": "smallvec",
+      "version": "1.16.7",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/smallvec@1.16.7",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smallvec/smallvec"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/smithay-client-toolkit@0.19.2",
+      "name": "smithay-client-toolkit",
+      "version": "0.19.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/smithay-client-toolkit@0.19.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithay/client-toolkit"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/smol_str@0.2.2",
+      "name": "smol_str",
+      "version": "0.2.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/smol_str@0.2.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-analyzer/smol_str"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/spirv@0.3.0+sdk-1.3.268.0",
+      "name": "spirv",
+      "version": "0.3.0+sdk-1.3.268.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/spirv@0.3.0+sdk-1.3.268.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/gfx-rs/rspirv"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/static_assertions@1.1.0",
+      "name": "static_assertions",
+      "version": "1.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/static_assertions@1.1.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/nvzqz/static-assertions-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/strict-num@0.1.1",
+      "name": "strict-num",
+      "version": "0.1.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/strict-num@0.1.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RazrFalcon/strict-num"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/strum@0.26.3",
+      "name": "strum",
+      "version": "0.26.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/strum@0.26.3",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Peternator7/strum"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/strum_macros@0.26.4",
+      "name": "strum_macros",
+      "version": "0.26.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/strum_macros@0.26.4",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Peternator7/strum"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/syn@2.0.119",
+      "name": "syn",
+      "version": "2.0.119",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/syn@2.0.119",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/syn"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/syn@3.0.10",
+      "name": "syn",
+      "version": "3.0.10",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/syn@3.0.10",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/syn"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/termcolor@1.4.1",
+      "name": "termcolor",
+      "version": "1.4.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Unlicense OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/termcolor@1.4.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/BurntSushi/termcolor"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/thiserror@1.0.69",
+      "name": "thiserror",
+      "version": "1.0.69",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/thiserror@1.0.69",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/thiserror"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/thiserror@2.0.21",
+      "name": "thiserror",
+      "version": "2.0.21",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/thiserror@2.0.21",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/thiserror"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/thiserror-impl@1.0.69",
+      "name": "thiserror-impl",
+      "version": "1.0.69",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/thiserror-impl@1.0.69",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/thiserror"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/thiserror-impl@2.0.21",
+      "name": "thiserror-impl",
+      "version": "2.0.21",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/thiserror-impl@2.0.21",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/thiserror"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/tiny-skia@0.11.4",
+      "name": "tiny-skia",
+      "version": "0.11.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "purl": "pkg:cargo/tiny-skia@0.11.4",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RazrFalcon/tiny-skia"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/tiny-skia-path@0.11.4",
+      "name": "tiny-skia-path",
+      "version": "0.11.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "purl": "pkg:cargo/tiny-skia-path@0.11.4",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RazrFalcon/tiny-skia/tree/master/path"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/tracing@0.1.45",
+      "name": "tracing",
+      "version": "0.1.45",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/tracing@0.1.45",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tokio-rs/tracing"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/tracing-core@0.1.37",
+      "name": "tracing-core",
+      "version": "0.1.37",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/tracing-core@0.1.37",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tokio-rs/tracing"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ttf-parser@0.25.1",
+      "name": "ttf-parser",
+      "version": "0.25.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/ttf-parser@0.25.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/harfbuzz/ttf-parser"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/unicode-ident@1.0.27",
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "(MIT OR Apache-2.0) AND Unicode-3.0"
+        }
+      ],
+      "purl": "pkg:cargo/unicode-ident@1.0.27",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/unicode-ident"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/unicode-width@0.1.14",
+      "name": "unicode-width",
+      "version": "0.1.14",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/unicode-width@0.1.14",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/unicode-rs/unicode-width"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/unicode-xid@0.2.6",
+      "name": "unicode-xid",
+      "version": "0.2.6",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/unicode-xid@0.2.6",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/unicode-rs/unicode-xid"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/version_check@0.9.5",
+      "name": "version_check",
+      "version": "0.9.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/version_check@0.9.5",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/SergioBenitez/version_check"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wayland-backend@0.3.17",
+      "name": "wayland-backend",
+      "version": "0.3.17",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/wayland-backend@0.3.17",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithay/wayland-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wayland-client@0.31.15",
+      "name": "wayland-client",
+      "version": "0.31.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/wayland-client@0.31.15",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithay/wayland-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wayland-csd-frame@0.3.0",
+      "name": "wayland-csd-frame",
+      "version": "0.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/wayland-csd-frame@0.3.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-windowing/wayland-csd-frame"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wayland-cursor@0.31.14",
+      "name": "wayland-cursor",
+      "version": "0.31.14",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/wayland-cursor@0.31.14",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithay/wayland-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wayland-protocols@0.32.13",
+      "name": "wayland-protocols",
+      "version": "0.32.13",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/wayland-protocols@0.32.13",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithay/wayland-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wayland-protocols-plasma@0.3.12",
+      "name": "wayland-protocols-plasma",
+      "version": "0.3.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/wayland-protocols-plasma@0.3.12",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithay/wayland-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wayland-protocols-wlr@0.3.12",
+      "name": "wayland-protocols-wlr",
+      "version": "0.3.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/wayland-protocols-wlr@0.3.12",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithay/wayland-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wayland-scanner@0.31.11",
+      "name": "wayland-scanner",
+      "version": "0.31.11",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/wayland-scanner@0.31.11",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithay/wayland-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wayland-sys@0.31.11",
+      "name": "wayland-sys",
+      "version": "0.31.11",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/wayland-sys@0.31.11",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithay/wayland-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wgpu@24.0.5",
+      "name": "wgpu",
+      "version": "24.0.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/wgpu@24.0.5",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/gfx-rs/wgpu"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wgpu-core@24.0.5",
+      "name": "wgpu-core",
+      "version": "24.0.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/wgpu-core@24.0.5",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/gfx-rs/wgpu"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wgpu-hal@24.0.4",
+      "name": "wgpu-hal",
+      "version": "24.0.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/wgpu-hal@24.0.4",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/gfx-rs/wgpu"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wgpu-types@24.0.0",
+      "name": "wgpu-types",
+      "version": "24.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/wgpu-types@24.0.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/gfx-rs/wgpu"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/winit@0.30.13",
+      "name": "winit",
+      "version": "0.30.13",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/winit@0.30.13",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-windowing/winit"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/x11-dl@2.21.0",
+      "name": "x11-dl",
+      "version": "2.21.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/x11-dl@2.21.0",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/AltF02/x11-rs.git"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/x11rb@0.13.2",
+      "name": "x11rb",
+      "version": "0.13.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/x11rb@0.13.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/psychon/x11rb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/x11rb-protocol@0.13.2",
+      "name": "x11rb-protocol",
+      "version": "0.13.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/x11rb-protocol@0.13.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/psychon/x11rb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/xcursor@0.3.12",
+      "name": "xcursor",
+      "version": "0.3.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/xcursor@0.3.12",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/esposm03/xcursor-rs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/xkbcommon-dl@0.4.2",
+      "name": "xkbcommon-dl",
+      "version": "0.4.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/xkbcommon-dl@0.4.2",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-windowing/xkbcommon-dl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/xkeysym@0.2.1",
+      "name": "xkeysym",
+      "version": "0.2.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0 OR Zlib"
+        }
+      ],
+      "purl": "pkg:cargo/xkeysym@0.2.1",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/notgull/xkeysym"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/zerocopy@0.8.66",
+      "name": "zerocopy",
+      "version": "0.8.66",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "BSD-2-Clause OR Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/zerocopy@0.8.66",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/google/zerocopy"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/zmij@1.0.23",
+      "name": "zmij",
+      "version": "1.0.23",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "purl": "pkg:cargo/zmij@1.0.23",
+      "properties": [
+        {
+          "name": "ozma-native:direct",
+          "value": "false"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/zmij"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:cargo/ozma-native@0.1.0",
+      "dependsOn": [
+        "pkg:cargo/bytemuck@1.25.2",
+        "pkg:cargo/cpal@0.15.3",
+        "pkg:cargo/serde@1.0.230",
+        "pkg:cargo/serde_json@1.0.157",
+        "pkg:cargo/wgpu@24.0.5",
+        "pkg:cargo/winit@0.30.13"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/ab_glyph@0.2.33",
+      "dependsOn": [
+        "pkg:cargo/ab_glyph_rasterizer@0.1.10",
+        "pkg:cargo/owned_ttf_parser@0.25.3"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/ab_glyph_rasterizer@0.1.10",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/ahash@0.8.17",
+      "dependsOn": [
+        "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/getrandom@0.4.4",
+        "pkg:cargo/once_cell@1.21.4",
+        "pkg:cargo/serde@1.0.230",
+        "pkg:cargo/version_check@0.9.5",
+        "pkg:cargo/zerocopy@0.8.66"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/alsa-sys@0.3.1",
+      "dependsOn": [
+        "pkg:cargo/libc@0.2.192",
+        "pkg:cargo/pkg-config@0.3.34"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/alsa@0.9.1",
+      "dependsOn": [
+        "pkg:cargo/alsa-sys@0.3.1",
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/libc@0.2.192"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrayref@0.3.9",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/arrayvec@0.7.9",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/as-raw-xcb-connection@1.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/ash@0.38.0+1.3.281",
+      "dependsOn": [
+        "pkg:cargo/libloading@0.8.9"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/autocfg@1.5.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/bit-set@0.8.0",
+      "dependsOn": [
+        "pkg:cargo/bit-vec@0.8.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/bit-vec@0.8.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/bitflags@2.13.2",
+      "dependsOn": [
+        "pkg:cargo/serde_core@1.0.230"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/bytemuck@1.25.2",
+      "dependsOn": [
+        "pkg:cargo/bytemuck_derive@1.12.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/bytemuck_derive@1.12.1",
+      "dependsOn": [
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/syn@3.0.10"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/calloop-wayland-source@0.3.0",
+      "dependsOn": [
+        "pkg:cargo/calloop@0.13.0",
+        "pkg:cargo/rustix@0.38.44",
+        "pkg:cargo/wayland-backend@0.3.17",
+        "pkg:cargo/wayland-client@0.31.15"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/calloop@0.13.0",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/log@0.4.35",
+        "pkg:cargo/polling@3.12.0",
+        "pkg:cargo/rustix@0.38.44",
+        "pkg:cargo/slab@0.4.12",
+        "pkg:cargo/thiserror@1.0.69"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/cc@1.15.0",
+      "dependsOn": [
+        "pkg:cargo/find-msvc-tools@0.1.18",
+        "pkg:cargo/jobserver@0.1.36",
+        "pkg:cargo/libc@0.2.192",
+        "pkg:cargo/shlex@2.0.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/cfg-if@1.0.5",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/cfg_aliases@0.2.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/codespan-reporting@0.11.1",
+      "dependsOn": [
+        "pkg:cargo/termcolor@1.4.1",
+        "pkg:cargo/unicode-width@0.1.14"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/cpal@0.15.3",
+      "dependsOn": [
+        "pkg:cargo/alsa@0.9.1",
+        "pkg:cargo/dasp_sample@0.11.0",
+        "pkg:cargo/libc@0.2.192"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/cursor-icon@1.2.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/dasp_sample@0.11.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/dlib@0.5.3",
+      "dependsOn": [
+        "pkg:cargo/libloading@0.8.9"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/document-features@0.2.12",
+      "dependsOn": [
+        "pkg:cargo/litrs@1.1.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/downcast-rs@1.2.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/dpi@0.1.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/equivalent@1.0.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/errno@0.3.15",
+      "dependsOn": [
+        "pkg:cargo/libc@0.2.192"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/find-msvc-tools@0.1.18",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/foldhash@0.1.5",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/gethostname@1.1.0",
+      "dependsOn": [
+        "pkg:cargo/rustix@1.1.7"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/getrandom@0.4.4",
+      "dependsOn": [
+        "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/libc@0.2.192"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/glow@0.16.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/gpu-alloc-types@0.3.1",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/gpu-alloc@0.6.2",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/gpu-alloc-types@0.3.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/gpu-descriptor-types@0.2.0",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/gpu-descriptor@0.3.2",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/gpu-descriptor-types@0.2.0",
+        "pkg:cargo/hashbrown@0.15.5"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/hashbrown@0.15.5",
+      "dependsOn": [
+        "pkg:cargo/foldhash@0.1.5"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/hashbrown@0.17.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/heck@0.5.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/hexf-parse@0.2.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/indexmap@2.15.0",
+      "dependsOn": [
+        "pkg:cargo/equivalent@1.0.3",
+        "pkg:cargo/hashbrown@0.17.2"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/itoa@1.0.19",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/jobserver@0.1.36",
+      "dependsOn": [
+        "pkg:cargo/libc@0.2.192"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/khronos-egl@6.0.0",
+      "dependsOn": [
+        "pkg:cargo/libc@0.2.192",
+        "pkg:cargo/libloading@0.8.9",
+        "pkg:cargo/pkg-config@0.3.34"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/libc@0.2.192",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/libloading@0.8.9",
+      "dependsOn": [
+        "pkg:cargo/cfg-if@1.0.5"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/linux-raw-sys@0.12.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/linux-raw-sys@0.4.15",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/litrs@1.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/lock_api@0.4.14",
+      "dependsOn": [
+        "pkg:cargo/scopeguard@1.2.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/log@0.4.35",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/memchr@2.8.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/memmap2@0.9.12",
+      "dependsOn": [
+        "pkg:cargo/libc@0.2.192"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/naga@24.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrayvec@0.7.9",
+        "pkg:cargo/bit-set@0.8.0",
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/cfg_aliases@0.2.2",
+        "pkg:cargo/codespan-reporting@0.11.1",
+        "pkg:cargo/hexf-parse@0.2.1",
+        "pkg:cargo/indexmap@2.15.0",
+        "pkg:cargo/log@0.4.35",
+        "pkg:cargo/rustc-hash@1.1.0",
+        "pkg:cargo/spirv@0.3.0+sdk-1.3.268.0",
+        "pkg:cargo/strum@0.26.3",
+        "pkg:cargo/termcolor@1.4.1",
+        "pkg:cargo/thiserror@2.0.21",
+        "pkg:cargo/unicode-xid@0.2.6"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/num-traits@0.2.19",
+      "dependsOn": [
+        "pkg:cargo/autocfg@1.5.2"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/once_cell@1.21.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/ordered-float@4.6.0",
+      "dependsOn": [
+        "pkg:cargo/num-traits@0.2.19"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/owned_ttf_parser@0.25.3",
+      "dependsOn": [
+        "pkg:cargo/ttf-parser@0.25.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/parking_lot@0.12.5",
+      "dependsOn": [
+        "pkg:cargo/lock_api@0.4.14",
+        "pkg:cargo/parking_lot_core@0.9.12"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/parking_lot_core@0.9.12",
+      "dependsOn": [
+        "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/libc@0.2.192",
+        "pkg:cargo/smallvec@1.16.7"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/percent-encoding@2.3.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/pin-project-lite@0.2.19",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/pkg-config@0.3.34",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/polling@3.12.0",
+      "dependsOn": [
+        "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/rustix@1.1.7"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/proc-macro2@1.0.107",
+      "dependsOn": [
+        "pkg:cargo/unicode-ident@1.0.27"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/profiling@1.0.18",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/quick-xml@0.41.0",
+      "dependsOn": [
+        "pkg:cargo/memchr@2.8.4"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/quote@1.0.47",
+      "dependsOn": [
+        "pkg:cargo/proc-macro2@1.0.107"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/raw-window-handle@0.6.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/renderdoc-sys@1.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/rustc-hash@1.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/rustix@0.38.44",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/errno@0.3.15",
+        "pkg:cargo/libc@0.2.192",
+        "pkg:cargo/linux-raw-sys@0.4.15"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/rustix@1.1.7",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/errno@0.3.15",
+        "pkg:cargo/libc@0.2.192",
+        "pkg:cargo/linux-raw-sys@0.12.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/rustversion@1.0.23",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/scoped-tls@1.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/scopeguard@1.2.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/sctk-adwaita@0.10.1",
+      "dependsOn": [
+        "pkg:cargo/ab_glyph@0.2.33",
+        "pkg:cargo/log@0.4.35",
+        "pkg:cargo/memmap2@0.9.12",
+        "pkg:cargo/smithay-client-toolkit@0.19.2",
+        "pkg:cargo/tiny-skia@0.11.4"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/serde@1.0.230",
+      "dependsOn": [
+        "pkg:cargo/serde_core@1.0.230",
+        "pkg:cargo/serde_derive@1.0.230"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/serde_core@1.0.230",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/serde_derive@1.0.230",
+      "dependsOn": [
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/syn@3.0.10"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/serde_json@1.0.157",
+      "dependsOn": [
+        "pkg:cargo/itoa@1.0.19",
+        "pkg:cargo/memchr@2.8.4",
+        "pkg:cargo/serde_core@1.0.230",
+        "pkg:cargo/zmij@1.0.23"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/shlex@2.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/slab@0.4.12",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/smallvec@1.16.7",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/smithay-client-toolkit@0.19.2",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/calloop-wayland-source@0.3.0",
+        "pkg:cargo/calloop@0.13.0",
+        "pkg:cargo/cursor-icon@1.2.0",
+        "pkg:cargo/libc@0.2.192",
+        "pkg:cargo/log@0.4.35",
+        "pkg:cargo/memmap2@0.9.12",
+        "pkg:cargo/rustix@0.38.44",
+        "pkg:cargo/thiserror@1.0.69",
+        "pkg:cargo/wayland-backend@0.3.17",
+        "pkg:cargo/wayland-client@0.31.15",
+        "pkg:cargo/wayland-csd-frame@0.3.0",
+        "pkg:cargo/wayland-cursor@0.31.14",
+        "pkg:cargo/wayland-protocols-wlr@0.3.12",
+        "pkg:cargo/wayland-protocols@0.32.13",
+        "pkg:cargo/wayland-scanner@0.31.11",
+        "pkg:cargo/xkeysym@0.2.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/smol_str@0.2.2",
+      "dependsOn": [
+        "pkg:cargo/serde@1.0.230"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/spirv@0.3.0+sdk-1.3.268.0",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/static_assertions@1.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/strict-num@0.1.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/strum@0.26.3",
+      "dependsOn": [
+        "pkg:cargo/strum_macros@0.26.4"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/strum_macros@0.26.4",
+      "dependsOn": [
+        "pkg:cargo/heck@0.5.0",
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/rustversion@1.0.23",
+        "pkg:cargo/syn@2.0.119"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/syn@2.0.119",
+      "dependsOn": [
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/unicode-ident@1.0.27"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/syn@3.0.10",
+      "dependsOn": [
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/unicode-ident@1.0.27"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/termcolor@1.4.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/thiserror-impl@1.0.69",
+      "dependsOn": [
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/syn@2.0.119"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/thiserror-impl@2.0.21",
+      "dependsOn": [
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/syn@3.0.10"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/thiserror@1.0.69",
+      "dependsOn": [
+        "pkg:cargo/thiserror-impl@1.0.69"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/thiserror@2.0.21",
+      "dependsOn": [
+        "pkg:cargo/thiserror-impl@2.0.21"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/tiny-skia-path@0.11.4",
+      "dependsOn": [
+        "pkg:cargo/arrayref@0.3.9",
+        "pkg:cargo/bytemuck@1.25.2",
+        "pkg:cargo/strict-num@0.1.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/tiny-skia@0.11.4",
+      "dependsOn": [
+        "pkg:cargo/arrayref@0.3.9",
+        "pkg:cargo/arrayvec@0.7.9",
+        "pkg:cargo/bytemuck@1.25.2",
+        "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/log@0.4.35",
+        "pkg:cargo/tiny-skia-path@0.11.4"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/tracing-core@0.1.37",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/tracing@0.1.45",
+      "dependsOn": [
+        "pkg:cargo/pin-project-lite@0.2.19",
+        "pkg:cargo/tracing-core@0.1.37"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/ttf-parser@0.25.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/unicode-ident@1.0.27",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/unicode-width@0.1.14",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/unicode-xid@0.2.6",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/version_check@0.9.5",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/wayland-backend@0.3.17",
+      "dependsOn": [
+        "pkg:cargo/cc@1.15.0",
+        "pkg:cargo/downcast-rs@1.2.1",
+        "pkg:cargo/rustix@1.1.7",
+        "pkg:cargo/scoped-tls@1.0.1",
+        "pkg:cargo/smallvec@1.16.7",
+        "pkg:cargo/wayland-sys@0.31.11"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wayland-client@0.31.15",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/rustix@1.1.7",
+        "pkg:cargo/wayland-backend@0.3.17",
+        "pkg:cargo/wayland-scanner@0.31.11"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wayland-csd-frame@0.3.0",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/cursor-icon@1.2.0",
+        "pkg:cargo/wayland-backend@0.3.17"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wayland-cursor@0.31.14",
+      "dependsOn": [
+        "pkg:cargo/rustix@1.1.7",
+        "pkg:cargo/wayland-client@0.31.15",
+        "pkg:cargo/xcursor@0.3.12"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wayland-protocols-plasma@0.3.12",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/wayland-backend@0.3.17",
+        "pkg:cargo/wayland-client@0.31.15",
+        "pkg:cargo/wayland-protocols@0.32.13",
+        "pkg:cargo/wayland-scanner@0.31.11"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wayland-protocols-wlr@0.3.12",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/wayland-backend@0.3.17",
+        "pkg:cargo/wayland-client@0.31.15",
+        "pkg:cargo/wayland-protocols@0.32.13",
+        "pkg:cargo/wayland-scanner@0.31.11"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wayland-protocols@0.32.13",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/wayland-backend@0.3.17",
+        "pkg:cargo/wayland-client@0.31.15",
+        "pkg:cargo/wayland-scanner@0.31.11"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wayland-scanner@0.31.11",
+      "dependsOn": [
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/quick-xml@0.41.0",
+        "pkg:cargo/quote@1.0.47"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wayland-sys@0.31.11",
+      "dependsOn": [
+        "pkg:cargo/dlib@0.5.3",
+        "pkg:cargo/log@0.4.35",
+        "pkg:cargo/once_cell@1.21.4",
+        "pkg:cargo/pkg-config@0.3.34"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wgpu-core@24.0.5",
+      "dependsOn": [
+        "pkg:cargo/arrayvec@0.7.9",
+        "pkg:cargo/bit-vec@0.8.0",
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/cfg_aliases@0.2.2",
+        "pkg:cargo/document-features@0.2.12",
+        "pkg:cargo/indexmap@2.15.0",
+        "pkg:cargo/log@0.4.35",
+        "pkg:cargo/naga@24.0.0",
+        "pkg:cargo/once_cell@1.21.4",
+        "pkg:cargo/parking_lot@0.12.5",
+        "pkg:cargo/profiling@1.0.18",
+        "pkg:cargo/raw-window-handle@0.6.2",
+        "pkg:cargo/rustc-hash@1.1.0",
+        "pkg:cargo/smallvec@1.16.7",
+        "pkg:cargo/thiserror@2.0.21",
+        "pkg:cargo/wgpu-hal@24.0.4",
+        "pkg:cargo/wgpu-types@24.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wgpu-hal@24.0.4",
+      "dependsOn": [
+        "pkg:cargo/arrayvec@0.7.9",
+        "pkg:cargo/ash@0.38.0+1.3.281",
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/bytemuck@1.25.2",
+        "pkg:cargo/cfg_aliases@0.2.2",
+        "pkg:cargo/glow@0.16.0",
+        "pkg:cargo/gpu-alloc@0.6.2",
+        "pkg:cargo/gpu-descriptor@0.3.2",
+        "pkg:cargo/khronos-egl@6.0.0",
+        "pkg:cargo/libc@0.2.192",
+        "pkg:cargo/libloading@0.8.9",
+        "pkg:cargo/log@0.4.35",
+        "pkg:cargo/naga@24.0.0",
+        "pkg:cargo/once_cell@1.21.4",
+        "pkg:cargo/ordered-float@4.6.0",
+        "pkg:cargo/parking_lot@0.12.5",
+        "pkg:cargo/profiling@1.0.18",
+        "pkg:cargo/raw-window-handle@0.6.2",
+        "pkg:cargo/renderdoc-sys@1.1.0",
+        "pkg:cargo/rustc-hash@1.1.0",
+        "pkg:cargo/smallvec@1.16.7",
+        "pkg:cargo/thiserror@2.0.21",
+        "pkg:cargo/wgpu-types@24.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wgpu-types@24.0.0",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/log@0.4.35"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wgpu@24.0.5",
+      "dependsOn": [
+        "pkg:cargo/arrayvec@0.7.9",
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/cfg_aliases@0.2.2",
+        "pkg:cargo/document-features@0.2.12",
+        "pkg:cargo/log@0.4.35",
+        "pkg:cargo/naga@24.0.0",
+        "pkg:cargo/parking_lot@0.12.5",
+        "pkg:cargo/profiling@1.0.18",
+        "pkg:cargo/raw-window-handle@0.6.2",
+        "pkg:cargo/smallvec@1.16.7",
+        "pkg:cargo/static_assertions@1.1.0",
+        "pkg:cargo/wgpu-core@24.0.5",
+        "pkg:cargo/wgpu-hal@24.0.4",
+        "pkg:cargo/wgpu-types@24.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/winit@0.30.13",
+      "dependsOn": [
+        "pkg:cargo/ahash@0.8.17",
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/bytemuck@1.25.2",
+        "pkg:cargo/calloop@0.13.0",
+        "pkg:cargo/cfg_aliases@0.2.2",
+        "pkg:cargo/cursor-icon@1.2.0",
+        "pkg:cargo/dpi@0.1.2",
+        "pkg:cargo/libc@0.2.192",
+        "pkg:cargo/memmap2@0.9.12",
+        "pkg:cargo/percent-encoding@2.3.2",
+        "pkg:cargo/raw-window-handle@0.6.2",
+        "pkg:cargo/rustix@0.38.44",
+        "pkg:cargo/sctk-adwaita@0.10.1",
+        "pkg:cargo/smithay-client-toolkit@0.19.2",
+        "pkg:cargo/smol_str@0.2.2",
+        "pkg:cargo/tracing@0.1.45",
+        "pkg:cargo/wayland-backend@0.3.17",
+        "pkg:cargo/wayland-client@0.31.15",
+        "pkg:cargo/wayland-protocols-plasma@0.3.12",
+        "pkg:cargo/wayland-protocols@0.32.13",
+        "pkg:cargo/x11-dl@2.21.0",
+        "pkg:cargo/x11rb@0.13.2",
+        "pkg:cargo/xkbcommon-dl@0.4.2"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/x11-dl@2.21.0",
+      "dependsOn": [
+        "pkg:cargo/libc@0.2.192",
+        "pkg:cargo/once_cell@1.21.4",
+        "pkg:cargo/pkg-config@0.3.34"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/x11rb-protocol@0.13.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/x11rb@0.13.2",
+      "dependsOn": [
+        "pkg:cargo/as-raw-xcb-connection@1.0.1",
+        "pkg:cargo/gethostname@1.1.0",
+        "pkg:cargo/libc@0.2.192",
+        "pkg:cargo/libloading@0.8.9",
+        "pkg:cargo/once_cell@1.21.4",
+        "pkg:cargo/rustix@1.1.7",
+        "pkg:cargo/x11rb-protocol@0.13.2"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/xcursor@0.3.12",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/xkbcommon-dl@0.4.2",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/dlib@0.5.3",
+        "pkg:cargo/log@0.4.35",
+        "pkg:cargo/once_cell@1.21.4",
+        "pkg:cargo/xkeysym@0.2.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/xkeysym@0.2.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/zerocopy@0.8.66",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/zmij@1.0.23",
+      "dependsOn": []
+    }
+  ]
+}

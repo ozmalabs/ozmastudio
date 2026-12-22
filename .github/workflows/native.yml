@@ -13,6 +13,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config mesa-vulkan-drivers libvulkan1 libxkbcommon-x11-0 xvfb
       - run: cargo test --locked --manifest-path native/Cargo.toml
+      - run: python3 native/fixtures/generate_fixtures.py --check && (cd native/fixtures && sha256sum -c SHA256SUMS)
+      - run: python3 native/tools/generate_sbom.py --check
       - run: cargo build --locked --manifest-path native/Cargo.toml
       - run: xvfb-run -a native/target/debug/ozma-native --smoke 60 --mute
       - run: native/target/debug/ozma-native --capture /tmp/rift-ci.ppm

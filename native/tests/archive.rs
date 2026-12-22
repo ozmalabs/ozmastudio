@@ -62,7 +62,7 @@ fn wad2_is_resource_archive_not_playable_level() {
     let p = temp(&b);
     let a = Archive::open(&p).unwrap();
     assert_eq!(a.kind(), archive::ArchiveKind::Wad2);
-    assert!(!a.summary().playable_level);
+    assert!(!a.summary().map_lumps_complete);
     assert_eq!(a.info(0).unwrap().width, Some(2));
     assert_eq!(a.read_bounded(0, 4).unwrap(), b"TEST");
     fs::remove_file(p).unwrap();
@@ -96,6 +96,113 @@ fn pak_sorts_paths_and_rejects_traversal() {
     assert!(matches!(
         Archive::open(&p),
         Err(ArchiveError::InvalidDirectory(_))
+    ));
+    fs::remove_file(p).unwrap();
+}
+
+fn wad(signature: &[u8; 4], lumps: &[(&str, &[u8])]) -> Vec<u8> {
+    let directory = 12;
+    let mut data_offset = directory + 16 * lumps.len();
+    let mut bytes = vec![0u8; data_offset];
+    bytes[..4].copy_from_slice(signature);
+    put32(&mut bytes, 4, lumps.len() as u32);
+    put32(&mut bytes, 8, directory as u32);
+    for (index, (name, data)) in lumps.iter().enumerate() {
+        let p = directory + 16 * index;
+        put32(&mut bytes, p, data_offset as u32);
+        put32(&mut bytes, p + 4, data.len() as u32);
+        let mut encoded = [0u8; 8];
+        let count = name.len().min(8);
+        encoded[..count].copy_from_slice(&name.as_bytes()[..count]);
+        bytes[p + 8..p + 16].copy_from_slice(&encoded);
+        bytes.extend_from_slice(data);
+        data_offset += data.len();
+    }
+    bytes
+}
+
+#[test]
+fn wad_stack_requires_one_base_and_overlays_shadow_in_order() {
+    let base = temp(&wad(b"IWAD", &[("MAP01", &[1]), ("TEX", &[2])]));
+    let overlay = temp(&wad(b"PWAD", &[("MAP01", &[3]), ("OTHER", &[4])]));
+    let later = temp(&wad(b"PWAD", &[("MAP01", &[5])]));
+    let base_archive = Archive::open(&base).unwrap();
+    let overlay_archive = Archive::open(&overlay).unwrap();
+    let later_archive = Archive::open(&later).unwrap();
+    assert!(matches!(
+        archive::resolve_wad_stack(&[overlay_archive.clone()]),
+        Err(ArchiveError::MissingBase)
+    ));
+    assert!(matches!(
+        archive::resolve_wad_stack(&[base_archive.clone(), base_archive.clone()]),
+        Err(ArchiveError::MultipleBases)
+    ));
+    assert!(matches!(
+        archive::resolve_wad_stack(&[base_archive.clone(), overlay_archive.clone()]),
+        Ok(_)
+    ));
+    let stack =
+        archive::resolve_wad_stack(&[overlay_archive, base_archive, later_archive]).unwrap();
+    assert_eq!(stack.base, 1);
+    assert_eq!(stack.overlays, vec![0, 2]);
+    let map = stack
+        .mounts
+        .iter()
+        .find(|mount| mount.name == "map01")
+        .unwrap();
+    assert_eq!(map.winner, 2);
+    assert_eq!(map.shadowed, vec![1, 0]);
+    assert!(map.precedence.contains("later mounted archive wins"));
+    for p in [base, overlay, later] {
+        fs::remove_file(p).unwrap();
+    }
+}
+
+#[test]
+fn policy_limits_reject_oversized_archives_lumps_and_entries() {
+    let mut header = vec![0u8; 12];
+    header[..4].copy_from_slice(b"PWAD");
+    put32(&mut header, 4, archive::MAX_LUMPS + 1);
+    put32(&mut header, 8, 12);
+    let p = temp(&header);
+    assert!(matches!(
+        Archive::open(&p),
+        Err(ArchiveError::Limit("lump count"))
+    ));
+    assert!(matches!(
+        Archive::open_bounded(&p, 8),
+        Err(ArchiveError::TooLarge(_))
+    ));
+    fs::remove_file(p).unwrap();
+
+    let archive_bytes = wad(b"PWAD", &[("DATA", b"12345678")]);
+    let p = temp(&archive_bytes);
+    let a = Archive::open(&p).unwrap();
+    assert!(matches!(
+        a.read_bounded(0, 4),
+        Err(ArchiveError::EntryTooLarge(8))
+    ));
+    assert_eq!(a.read_bounded(0, 8).unwrap(), b"12345678");
+    assert!(matches!(
+        a.read_bounded(4, 1),
+        Err(ArchiveError::EntryNotFound(_))
+    ));
+    fs::remove_file(p).unwrap();
+
+    let mut w = vec![0u8; 12 + 32 + 4];
+    w[..4].copy_from_slice(b"WAD2");
+    put32(&mut w, 4, 1);
+    put32(&mut w, 8, 12);
+    put32(&mut w, 12, 44);
+    put32(&mut w, 16, 4);
+    w[12 + 13] = 1;
+    w[12 + 16..12 + 20].copy_from_slice(b"PACK");
+    w[44..48].copy_from_slice(b"DATA");
+    let p = temp(&w);
+    let a = Archive::open(&p).unwrap();
+    assert!(matches!(
+        a.read_bounded(0, 4),
+        Err(ArchiveError::UnsupportedCompression(1))
     ));
     fs::remove_file(p).unwrap();
 }

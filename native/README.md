@@ -45,6 +45,12 @@ cargo run --offline -- archives /path/to/local.wad /path/to/overlay.pak
 - `--smoke` opens the real native window and surface, feeds a deterministic input script through the render loop for N frames, then exits with JSON statistics. Xvfb exercises the actual window path but may select software Vulkan.
 - `archives` lists bounded WAD/IWAD/PWAD, WAD2 and PAK catalogues and reports ordered mount conflicts. It never extracts archives or supplies playable game rules.
 
+## Fixtures and third-party manifest
+
+Original deterministic archive fixtures live in `fixtures/` with `PROVENANCE.md`, `SHA256SUMS` and `generate_fixtures.py`. They are CC0 catalogue/header seeds only, not playable levels. Verify with `python3 fixtures/generate_fixtures.py --check`.
+
+`SBOM.cdx.json` and `THIRD_PARTY_LICENSES.md` inventory all 132 resolved Linux Cargo packages plus platform requirements from the locked build. Regenerate or check with `python3 tools/generate_sbom.py --check`. Retain the relevant notices when distributing a binary.
+
 ## Current scope
 
 This implements the first original vertical slice from [the native shooter plan](../plans/native-shooter.md). It is not yet a Doom/Quake level player. `archive.rs` provides the N02 catalogue groundwork, while sector/BSP geometry import, compatibility gameplay and the remaining plan gates are unqualified. The original game uses authored geometry under its own rules. No proprietary games, levels, sounds, artwork, WADs or WAD2 graphics are included or fetched.
