@@ -11,6 +11,8 @@ USAGE: ozma-native [OPTIONS] [LEVEL]
 OPTIONS:
   --editor                Inspect and edit an imported level (F5 Play / Stop)
   --overlay PATH          Load an editor overlay or save it with F6
+  --save PATH             F7 checkpoint slot; --smoke writes at its final frame
+  --resume PATH           Restore a checkpoint on launch; F9 reloads the slot
   --sector-wad FILE MAP    Play an imported classic sector map (Relay Lock fixture)
   --bsp FILE              Play an imported Quake BSP29 map (Parallax fixture)
   --bsp-pak FILE ENTRY    Play a BSP29 entry inside a PAK archive
@@ -71,6 +73,19 @@ fn main() -> ExitCode {
             }
             "--mute" => options.mute = true,
             "--editor" => options.editor = true,
+            "--save" | "--resume" => {
+                let flag = &args[index];
+                index += 1;
+                let Some(path) = args.get(index) else {
+                    eprintln!("missing path for {flag}");
+                    return ExitCode::from(2);
+                };
+                if flag == "--save" {
+                    options.save = Some(path.into());
+                } else {
+                    options.resume = Some(path.into());
+                }
+            }
             "--overlay" => {
                 index += 1;
                 let Some(path) = args.get(index) else {

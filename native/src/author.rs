@@ -8,6 +8,7 @@ use crate::{
 use sha2::{Digest, Sha256};
 use std::{fs::File, io::Read, path::Path};
 
+#[derive(Clone)]
 pub struct Document {
     game: LevelGame,
     pub(crate) identity: String,

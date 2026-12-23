@@ -7,6 +7,7 @@ use crate::{
     sector::SectorMap,
     types::{Camera, CubeInstance, FrameView, Phase, PlayerInput, RuntimeStats},
 };
+use sha2::{Digest as ShaDigestTrait, Sha256 as StateSha256};
 use std::{f32::consts::PI, path::Path};
 
 const SCALE: f32 = 1.0 / 32.0;
@@ -102,11 +103,78 @@ fn special_line_position(map: &SectorMap, special: u16) -> Option<[f32; 3]> {
 }
 
 impl SectorGame {
+    /// SHA-256 fingerprint of dynamic gameplay state; immutable map data and audio are excluded.
+    pub fn state_digest(&self) -> String {
+        let mut d = StateSha256::new();
+        macro_rules! u {
+            ($v:expr) => {
+                d.update(($v as u64).to_le_bytes())
+            };
+        }
+        macro_rules! f {
+            ($v:expr) => {
+                d.update(($v).to_bits().to_le_bytes())
+            };
+        }
+        u!(self.seed);
+        u!(self.phase as u64);
+        for v in [
+            self.x,
+            self.y,
+            self.z,
+            self.yaw,
+            self.pitch,
+            self.lift_wait,
+            self.ceiling,
+            self.cooldown,
+            self.accumulator,
+            self.hurt,
+            self.marker,
+            self.message_time,
+            self.prev_x,
+            self.prev_z,
+        ] {
+            f!(v);
+        }
+        u!(self.hp);
+        u!(self.ammo);
+        u!(self.key);
+        u!(self.lift as u64);
+        u!(self.door_opening);
+        d.update((self.message.len() as u64).to_le_bytes());
+        d.update(self.message.as_bytes());
+        self.stats.hash_into(&mut d);
+        for sector in &self.map.sectors {
+            u!(sector.floor_height);
+            u!(sector.ceiling_height);
+        }
+        for (i, enabled) in self.enabled.iter().enumerate() {
+            u!(*enabled);
+            u!(self.trigger_shift[i]);
+        }
+        for item in &self.items {
+            f!(item.x);
+            f!(item.z);
+            u!(item.kind);
+            u!(item.taken);
+        }
+        for actor in &self.actors {
+            f!(actor.x);
+            f!(actor.y);
+            f!(actor.z);
+            u!(actor.hp);
+            f!(actor.attack);
+        }
+        format!("{:x}", d.finalize())
+    }
     pub fn from_map(map: SectorMap, seed: u64) -> Result<Self, String> {
         Self::build(map, None, seed)
     }
     pub fn from_fixture_pwad(path: impl AsRef<Path>, map: &str, seed: u64) -> Result<Self, String> {
         let archive = Archive::open(path).map_err(|error| error.to_string())?;
+        Self::from_archive(archive, map, seed)
+    }
+    pub(crate) fn from_archive(archive: Archive, map: &str, seed: u64) -> Result<Self, String> {
         let map = SectorMap::from_archive(&archive, map).map_err(|error| error.to_string())?;
         // Optional art/sound bundle load; maps without a full palette still play.
         let assets = DoomAssets::from_archive(&archive).ok();
@@ -251,6 +319,11 @@ impl SectorGame {
     pub fn reset(&mut self, seed: u64) {
         self.seed = seed;
         self.phase = Phase::Playing;
+        // Spawn height must not depend on a previous run's lift position.
+        self.map
+            .update_sector_height(self.door_sector, None, Some(self.door_floor as i16));
+        self.map
+            .update_sector_height(self.lift_sector, Some(self.lift_high as i16), None);
         if let Some(thing) = self
             .map
             .things
@@ -275,10 +348,6 @@ impl SectorGame {
         self.lift_wait = 0.0;
         self.ceiling = self.door_floor;
         self.door_opening = false;
-        self.map
-            .update_sector_height(self.door_sector, None, Some(self.door_floor as i16));
-        self.map
-            .update_sector_height(self.lift_sector, Some(self.lift_high as i16), None);
         self.items.clear();
         self.actors.clear();
         for thing in &self.map.things {
@@ -805,6 +874,25 @@ fn segments_intersect(a: (f32, f32), b: (f32, f32), c: (f32, f32), d: (f32, f32)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fingerprint_covers_trigger_shift_actor_attack_and_accumulator() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/relay_lock.pwad");
+        let mut game = SectorGame::from_fixture_pwad(path, "MAP01", 3).unwrap();
+        let base = game.state_digest();
+        game.shift(0, 2);
+        assert_ne!(base, game.state_digest());
+        let mut game = SectorGame::from_fixture_pwad(path, "MAP01", 3).unwrap();
+        game.accumulator += 0.001;
+        assert_ne!(base, game.state_digest());
+        game.audio.push(AudioCue {
+            event: SoundEvent::Shot,
+            position: [0.0; 3],
+        });
+        assert_ne!(base, game.state_digest()); // accumulator remains represented
+        game.take_audio();
+        assert_ne!(base, game.state_digest());
+    }
 
     #[test]
     fn moving_sector_setup_tracks_imported_tags_specials_and_geometry() {

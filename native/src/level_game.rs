@@ -13,6 +13,14 @@ pub enum LevelGame {
 }
 
 impl LevelGame {
+    /// SHA-256 gameplay fingerprint. The checkpoint binds the profile separately.
+    pub fn state_digest(&self) -> String {
+        match self {
+            Self::Sector(game) => game.state_digest(),
+            Self::Bsp(game) => game.state_digest(),
+        }
+    }
+
     pub(crate) fn shift(&mut self, index: usize, units: i16) {
         match self {
             Self::Sector(g) => g.shift(index, units),

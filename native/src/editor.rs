@@ -32,6 +32,7 @@ struct Changes {
     offsets: BTreeMap<usize, i16>,
 }
 
+#[derive(Clone)]
 pub struct Editor {
     doc: Document,
     game: LevelGame,
@@ -141,6 +142,14 @@ impl Editor {
     }
     pub fn playing(&self) -> bool {
         self.playing
+    }
+    pub(crate) fn content(&self) -> Vec<u8> {
+        serde_json::to_vec(&self.edits).expect("ordered overlay fields are serializable")
+    }
+    pub(crate) fn reset_seed(&mut self, seed: u64) {
+        self.seed = seed;
+        self.game = self.doc.play();
+        self.restart();
     }
     pub fn game(&self) -> &LevelGame {
         &self.game

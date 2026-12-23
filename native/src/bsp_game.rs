@@ -8,6 +8,7 @@ use crate::{
     quake_assets::{BspTextures, QuakePalette},
     types::{Camera, CubeInstance, FrameView, Phase, PlayerInput, RuntimeStats, Triangle},
 };
+use sha2::{Digest as ShaDigestTrait, Sha256 as StateSha256};
 use std::{f32::consts::PI, path::Path};
 
 const TICK: f32 = 1.0 / 60.0;
@@ -112,6 +113,76 @@ fn bounds(e: &Entity) -> Option<([f32; 3], [f32; 3])> {
     ))
 }
 impl BspGame {
+    /// SHA-256 fingerprint of dynamic gameplay state; map geometry/assets and audio are excluded.
+    pub fn state_digest(&self) -> String {
+        let mut d = StateSha256::new();
+        macro_rules! u {
+            ($v:expr) => {
+                d.update(($v as u64).to_le_bytes())
+            };
+        }
+        macro_rules! f {
+            ($v:expr) => {
+                d.update(($v).to_bits().to_le_bytes())
+            };
+        }
+        u!(self.seed);
+        u!(self.phase as u64);
+        for v in self.player {
+            f!(v);
+        }
+        for v in [
+            self.vy,
+            self.yaw,
+            self.pitch,
+            self.offset,
+            self.wait,
+            self.travel,
+            self.speed,
+            self.wait_duration,
+            self.acc,
+            self.hurt,
+        ] {
+            f!(v);
+        }
+        u!(self.health);
+        u!(self.ammo);
+        u!(self.lift as u64);
+        self.stats.hash_into(&mut d);
+        d.update((self.message.len() as u64).to_le_bytes());
+        d.update(self.message.as_bytes());
+        d.update((self.door_target.len() as u64).to_le_bytes());
+        d.update(self.door_target.as_bytes());
+        u!(self.pickups.len() as u64);
+        for p in &self.pickups {
+            for v in p.pos {
+                f!(v);
+            }
+            u!(p.kind);
+            u!(p.taken);
+        }
+        u!(self.triggers.len() as u64);
+        for t in &self.triggers {
+            for v in t.min.into_iter().chain(t.max) {
+                f!(v);
+            }
+            u!(t.kind);
+            f!(t.cooldown);
+            u!(t.touching);
+            u!(t.enabled);
+            u!(t.shift);
+            f!(t.value);
+            match &t.target {
+                Some(s) => {
+                    u!(1);
+                    d.update((s.len() as u64).to_le_bytes());
+                    d.update(s.as_bytes());
+                }
+                None => u!(0),
+            }
+        }
+        format!("{:x}", d.finalize())
+    }
     pub fn from_file(path: impl AsRef<Path>, seed: u64) -> Result<Self, String> {
         let map = BspMap::from_bytes(&std::fs::read(path).map_err(|e| e.to_string())?)
             .map_err(|e| e.to_string())?;
@@ -119,6 +190,9 @@ impl BspGame {
     }
     pub fn from_pak(path: impl AsRef<Path>, entry: &str, seed: u64) -> Result<Self, String> {
         let a = Archive::open(path).map_err(|e| e.to_string())?;
+        Self::from_archive(a, entry, seed)
+    }
+    pub(crate) fn from_archive(a: Archive, entry: &str, seed: u64) -> Result<Self, String> {
         let map = BspMap::from_pak(&a, entry).map_err(|e| e.to_string())?;
         // Resolve optional palette + nested WAD2 resource bundles when packaged.
         if let Some(palette_entry) = a.list().iter().find(|item| {
@@ -568,5 +642,31 @@ impl BspGame {
             h = (h ^ p.taken as u64).wrapping_mul(0x100000001b3)
         }
         h
+    }
+}
+
+#[cfg(test)]
+mod digest_tests {
+    use super::*;
+    #[test]
+    fn fingerprint_covers_trigger_cooldown_and_touching_but_not_audio() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/parallax.bsp");
+        let Ok(mut game) = BspGame::from_file(path, 7) else {
+            return;
+        };
+        let base = game.state_digest();
+        if !game.triggers.is_empty() {
+            game.triggers[0].cooldown = 0.25;
+            assert_ne!(base, game.state_digest());
+            game.triggers[0].cooldown = 0.0;
+            game.triggers[0].touching = true;
+            assert_ne!(base, game.state_digest());
+            game.triggers[0].touching = false;
+        }
+        game.audio.push(AudioCue {
+            event: SoundEvent::Shot,
+            position: [0.0; 3],
+        });
+        assert_eq!(base, game.state_digest());
     }
 }

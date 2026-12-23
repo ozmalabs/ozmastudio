@@ -2,6 +2,7 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PlayerInput {
     /// Strafe and forward axes, each in -1..=1. Positive forward moves along view yaw.
     pub move_x: f32,
@@ -134,4 +135,24 @@ pub struct RuntimeStats {
     pub deaths: u32,
     pub level_completions: u32,
     pub checkpoint_hash: u64,
+}
+
+impl RuntimeStats {
+    // checkpoint_hash is derived from the game, not an independent counter.
+    pub(crate) fn hash_into(&self, digest: &mut sha2::Sha256) {
+        use sha2::Digest;
+        digest.update(self.sim_ticks.to_le_bytes());
+        for count in [
+            self.shots,
+            self.hits,
+            self.kills,
+            self.pickups,
+            self.switches,
+            self.deaths,
+            self.level_completions,
+        ] {
+            digest.update(count.to_le_bytes());
+        }
+        digest.update(self.damage_taken.to_le_bytes());
+    }
 }

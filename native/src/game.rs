@@ -2,6 +2,7 @@
 //! hitscan combat, pickups and deterministic input replay.
 use crate::audio::SoundEvent;
 use crate::types::{Camera, CubeInstance, FrameView, Phase, PlayerInput, RuntimeStats};
+use sha2::{Digest as ShaDigestTrait, Sha256 as StateSha256};
 use std::f32::consts::PI;
 
 /// A transient gameplay sound with world-space origin for listener-relative mixing.
@@ -75,6 +76,63 @@ pub struct Game {
 }
 
 impl Game {
+    /// SHA-256 fingerprint of the complete deterministic gameplay state.
+    pub fn state_digest(&self) -> String {
+        let mut d = StateSha256::new();
+        macro_rules! u {
+            ($v:expr) => {
+                d.update(($v as u64).to_le_bytes())
+            };
+        }
+        macro_rules! f {
+            ($v:expr) => {
+                d.update(($v).to_bits().to_le_bytes())
+            };
+        }
+        u!(self.seed);
+        u!(self.phase as u64);
+        for v in [
+            self.x,
+            self.y,
+            self.z,
+            self.vy,
+            self.yaw,
+            self.pitch,
+            self.lift_y,
+            self.accumulator,
+            self.hurt,
+            self.marker,
+            self.message_time,
+            self.cooldown,
+        ] {
+            f!(v);
+        }
+        u!(self.on_ground);
+        u!(self.health);
+        u!(self.ammo);
+        u!(self.cells);
+        u!(self.lift as u64);
+        d.update((self.message.len() as u64).to_le_bytes());
+        d.update(self.message.as_bytes());
+        self.stats.hash_into(&mut d);
+        u!(self.enemies.len() as u64);
+        for e in &self.enemies {
+            f!(e.x);
+            f!(e.y);
+            f!(e.z);
+            u!(e.hp);
+            f!(e.attack);
+        }
+        u!(self.pickups.len() as u64);
+        for p in &self.pickups {
+            f!(p.x);
+            f!(p.y);
+            f!(p.z);
+            u!(p.kind);
+            u!(p.taken);
+        }
+        format!("{:x}", d.finalize())
+    }
     pub fn new(seed: u64) -> Self {
         let mut g = Self {
             seed,
@@ -759,6 +817,28 @@ impl Game {
             put(p.taken as u64);
         }
         h
+    }
+}
+
+#[cfg(test)]
+mod digest_tests {
+    use super::*;
+    #[test]
+    fn fingerprint_covers_hidden_timers_and_enemy_attack_state_but_not_audio() {
+        let game = Game::new(7);
+        let digest = game.state_digest();
+        let mut changed = Game::new(7);
+        changed.cooldown += 0.01;
+        assert_ne!(digest, changed.state_digest());
+        changed = Game::new(7);
+        changed.enemies[0].attack += 0.01;
+        assert_ne!(digest, changed.state_digest());
+        changed = Game::new(7);
+        changed.pending_audio.push(AudioCue {
+            event: SoundEvent::Shot,
+            position: [0.0; 3],
+        });
+        assert_eq!(digest, changed.state_digest());
     }
 }
 

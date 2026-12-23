@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "members": [{
+    "id": "studio",
+    "root": "..",
+    "plans": [{"id": "native", "path": "plans/native-shooter.md"}]
+  }]
+}

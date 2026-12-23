@@ -14,6 +14,7 @@ pub mod level_geom;
 pub mod overlays;
 pub mod quake_assets;
 pub mod render;
+pub mod save;
 pub mod sector;
 pub mod sector_game;
 pub mod types;

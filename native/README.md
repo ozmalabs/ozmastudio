@@ -102,6 +102,57 @@ is unavailable, exact source bytes, stale overlays and rendered viewport
 pixels. `--editor --smoke 30 --mute` with a level cycles through inspection,
 edits, overlays and Play/Stop in the native window without saving.
 
+## Gameplay checkpoints (N11)
+
+From `native/`, build with `cargo build --locked --offline`. Start the first
+command, press **F7** during play, then quit. The second command resumes it:
+
+```sh
+target/debug/ozma-native --sector-wad fixtures/relay_lock.pwad MAP01 --save target/relay.save
+target/debug/ozma-native --sector-wad fixtures/relay_lock.pwad MAP01 --resume target/relay.save
+```
+
+**F9** reloads the slot without changing pause mode. **F8** recreates the
+renderer without resetting gameplay. **R** starts a fresh run. Quit, death
+and restart do not overwrite the manual checkpoint. `--resume` alone selects
+that slot for F7/F9; add `--save OTHER` to continue in a different slot.
+Only scripted `--smoke N --save PATH` writes automatically at frame N.
+`--resume PATH --capture NEW.ppm` inspects a restored frame without stepping.
+
+Use separate slots for Rift Station (no level flags), PWAD, loose BSP, PAK
+and Studio Play. In Studio, F6 saves **edits** while stopped; F7 saves
+**gameplay** while playing. Save the desired edits first and reopen with the
+same overlay and `--editor --resume PATH` to enter Play directly. Checkpoints
+cannot reconstruct a missing overlay or source.
+
+Version 1 JSON records the seed, ordered 60 Hz inputs, content and rules
+SHA-256 digests, final gameplay digest and integrity checksum. Imports bind
+the complete source bytes and selected entry, not their filesystem location.
+Studio also binds the effective edits. Built-in content uses the Rift source.
+The rules fingerprint conservatively pins the profile and simulation/import
+source code, so even some non-behavioral changes invalidate saves. Load
+replays into an isolated session, discards historical audio and swaps only
+on an exact match, including timers, actors, pickups, triggers and movers.
+Renderer handles, held controls, wall time and audio buffers are not saved.
+
+Limits: one hour (216,000 ticks) per recording, 64 MiB per file. Longer play
+continues but saving requires restart or loading an earlier checkpoint.
+Load time grows with the recorded prefix. Use a trusted local directory,
+one writer and a filesystem supporting hard links and atomic rename. Existing
+unrelated files, symlinks and mismatched slots are refused. Checksums detect
+corruption, not forgery. No cross-build or cross-platform guarantee.
+
+```sh
+cargo test --locked --offline --lib --test persistence
+xvfb-run -a python3 tools/check_resume.py
+```
+
+The tests compare checkpoint pixels on fresh GPU devices and every remaining
+tick against uninterrupted play through the recorded exits. The window gate
+compares 60 ticks with 30 + process restart + 30, also recreating the live
+renderer halfway through the resumed smoke run. This is deliberate device
+recreation, not recovery from an arbitrary GPU driver failure.
+
 ## Current scope
 
 For the N09 offline inspection gate and SVG previews, see [SDK interoperability](INTEROP.md).

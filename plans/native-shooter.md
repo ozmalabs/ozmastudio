@@ -61,7 +61,7 @@ Suggested Studio workspace under `native/`: `app`, `world`, `render`, `audio`, `
 
 ## Dependency-ordered delivery
 
-| Gate | Needs | Deliverable and exit condition |
+| ID | Needs | Owner and proof required |
 |---|---|---|
 | N00 | — | **Feasibility and rights.** Inventory native crates and SDK gaps, select a hardware target, publish the support matrix and license manifest. Build an original test room and two portable format fixtures. |
 | N01 | N00 | **Native shell.** Build a Rust desktop binary with direct swapchain presentation, relative mouse, keyboard, resize, focus loss, pause and clean teardown. Run disconnected. |
