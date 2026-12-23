@@ -181,6 +181,12 @@ pub struct BspMap {
     /// BSP headnode per model: [root, hull1, hull2, hull3].
     pub model_heads: Vec<[i32; 4]>,
     pub model_visleafs: Vec<i32>,
+    /// Face polygons triangulated individually, indexed by BSP face.
+    pub face_triangles: Vec<Vec<Triangle>>,
+    /// Leaf-to-face references from the marksurfaces lump.
+    pub marksurfaces: Vec<usize>,
+    /// Texture miptex index parallel to every entry in `triangles`.
+    pub triangle_materials: Vec<i32>,
 }
 
 fn u32_at(bytes: &[u8], position: usize) -> Result<u32, BspError> {
@@ -621,29 +627,39 @@ impl BspMap {
             }));
         }
 
+        let mut face_triangles = Vec::with_capacity(faces.len());
+        for (face_index, face) in faces.iter().enumerate() {
+            let polygon = &polygons[face_index];
+            let material = texinfos[face.texture].miptex.unsigned_abs() as usize;
+            let color = palette(material);
+            let emissive = if material % 8 == 4 || material % 8 >= 5 {
+                0.8
+            } else {
+                0.0
+            };
+            let mut face_out = Vec::new();
+            for index in 1..polygon.len() - 1 {
+                face_out.push(Triangle::new(
+                    [polygon[0], polygon[index], polygon[index + 1]],
+                    color,
+                    emissive,
+                ));
+            }
+            face_triangles.push(face_out);
+        }
         let mut triangles = Vec::new();
+        let mut triangle_materials = Vec::new();
         let mut triangle_ranges = Vec::with_capacity(models.len());
         for model in &models {
             let start = triangles.len();
             for face_index in
                 model.first_face as usize..(model.first_face + model.face_count) as usize
             {
-                let face = &faces[face_index];
-                let polygon = &polygons[face_index];
-                let material = texinfos[face.texture].miptex.unsigned_abs() as usize;
-                let color = palette(material);
-                let emissive = if material % 8 == 4 || material % 8 >= 5 {
-                    0.8
-                } else {
-                    0.0
-                };
-                for index in 1..polygon.len() - 1 {
-                    triangles.push(Triangle::new(
-                        [polygon[0], polygon[index], polygon[index + 1]],
-                        color,
-                        emissive,
-                    ));
-                }
+                triangles.extend_from_slice(&face_triangles[face_index]);
+                triangle_materials.extend(
+                    std::iter::repeat(texinfos[faces[face_index].texture].miptex)
+                        .take(face_triangles[face_index].len()),
+                );
             }
             triangle_ranges.push((start, triangles.len()));
         }
@@ -669,7 +685,6 @@ impl BspMap {
             .collect();
         let model_heads = models.iter().map(|model| model.head_nodes).collect();
         let model_visleafs = models.iter().map(|model| model.vis_leafs).collect();
-        let _ = marksurfaces;
         Ok(Self {
             entities,
             vertices,
@@ -686,6 +701,9 @@ impl BspMap {
             face_lightmaps,
             model_heads,
             model_visleafs,
+            face_triangles,
+            marksurfaces,
+            triangle_materials,
         })
     }
 
@@ -735,10 +753,13 @@ impl BspMap {
             .get(leaf)
             .ok_or(BspError::Invalid("leaf index"))?;
         if current.vis_offset < 0 {
-            return Ok(vec![leaf]);
+            // With no row available, do not hide any potentially visible geometry.
+            return Ok((1..self.leaves.len()).collect());
         }
         let mut position = current.vis_offset as usize;
-        let mut index = 0usize;
+        // BSP leaf zero is the solid leaf and has no PVS bit. Bit zero
+        // therefore describes leaf one, as specified by Quake BSP29.
+        let mut index = 1usize;
         let mut visible = Vec::new();
         while index < self.leaves.len() {
             let byte = *self
@@ -762,6 +783,9 @@ impl BspMap {
                     .get(position)
                     .ok_or(BspError::Invalid("PVS zero run truncated"))?;
                 position += 1;
+                if run == 0 {
+                    return Err(BspError::Invalid("empty PVS run"));
+                }
                 index = index
                     .checked_add(run as usize * 8)
                     .ok_or(BspError::Invalid("PVS overflow"))?;
@@ -808,7 +832,7 @@ impl BspMap {
                     - plane.dist;
                 next = node.children[if side >= 0.0 { 0 } else { 1 }] as i32;
             }
-            let leaf_index = (-next - 1) as usize;
+            let leaf_index = (!next) as usize;
             return self
                 .leaves
                 .get(leaf_index)

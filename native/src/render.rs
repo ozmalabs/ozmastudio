@@ -107,6 +107,7 @@ pub struct Renderer {
     depth_view: wgpu::TextureView,
     size: PhysicalSize<u32>,
     adapter: String,
+    inspector: Option<Vec<String>>,
 }
 impl Renderer {
     pub fn new(window: Arc<Window>) -> Result<Self, String> {
@@ -290,11 +291,16 @@ impl Renderer {
                 depth_view,
                 size,
                 adapter: adapter_name,
+                inspector: None,
             })
         })
     }
     pub fn adapter_name(&self) -> String {
         self.adapter.clone()
+    }
+    /// Show an inspector overlay instead of the gameplay HUD. Pass `None` to restore it.
+    pub fn set_inspector(&mut self, lines: Option<Vec<String>>) {
+        self.inspector = lines;
     }
     pub fn resize(&mut self, width: u32, height: u32) {
         if width == 0 || height == 0 {
@@ -434,7 +440,13 @@ impl Renderer {
             self.size.width.max(1) as f32,
             self.size.height.max(1) as f32,
         );
-        let vp = Self::view_projection(&view.camera, w / h);
+        // Reserve the inspector column instead of obscuring the aiming axis.
+        let inset = if self.inspector.is_some() {
+            w * 0.46
+        } else {
+            0.0
+        };
+        let vp = Self::view_projection(&view.camera, (w - inset) / h);
         let pos = view.camera.position;
         self.queue.write_buffer(
             &self.uniform,
@@ -481,70 +493,74 @@ impl Renderer {
         let mut text = |x: f32, y: f32, s: f32, msg: &str, color: [f32; 4]| {
             draw_text(&mut hud, w, h, x, y, s, msg, color);
         };
-        text(
-            12.0,
-            12.0,
-            2.0,
-            &view.objective.to_uppercase(),
-            [0.3, 0.9, 1.0, 1.0],
-        );
-        text(
-            12.0,
-            h - 38.0,
-            2.0,
-            &format!("HEALTH {}", view.health),
-            [0.3, 1.0, 0.45, 1.0],
-        );
-        text(
-            12.0,
-            h - 22.0,
-            2.0,
-            &format!("AMMO {}", view.ammo),
-            [0.45, 0.75, 1.0, 1.0],
-        );
-        text(
-            w - 90.0,
-            h - 22.0,
-            2.0,
-            &format!("CELLS {}", view.cells),
-            [1.0, 0.8, 0.3, 1.0],
-        );
-        if !view.message.is_empty() {
+        if let Some(lines) = &self.inspector {
+            draw_inspector(&mut hud, w, h, lines);
+        } else {
             text(
                 12.0,
-                30.0,
+                12.0,
                 2.0,
-                &view.message.to_uppercase(),
-                [1.0, 0.85, 0.45, 1.0],
+                &view.objective.to_uppercase(),
+                [0.3, 0.9, 1.0, 1.0],
             );
-        }
-        match view.phase {
-            Phase::Won => text(w * 0.5 - 45.0, h * 0.35, 3.0, "WON", [0.4, 1.0, 0.5, 1.0]),
-            Phase::Dead => text(w * 0.5 - 45.0, h * 0.35, 3.0, "DEAD", [1.0, 0.25, 0.2, 1.0]),
-            Phase::Playing => {}
-        }
-        let cross = if view.hit_marker > 0.0 {
-            [1.0, 0.2, 0.15, 1.0]
-        } else {
-            [0.9, 0.95, 1.0, 0.9]
-        };
-        for (x, y, rw, rh, c) in [
-            (w * 0.5 - 1.0, h * 0.5 - 9.0, 2.0, 7.0, cross),
-            (w * 0.5 - 6.0, h * 0.5 - 1.0, 5.0, 2.0, cross),
-            (w * 0.5 + 2.0, h * 0.5 - 1.0, 5.0, 2.0, cross),
-            (w * 0.5 - 1.0, h * 0.5 + 2.0, 2.0, 7.0, cross),
-        ] {
-            push_rect(&mut hud, w, h, x, y, rw, rh, c);
-        }
-        if view.player_hurt > 0.01 {
-            let a = view.player_hurt.clamp(0.0, 1.0) * 0.7;
-            for (x, y, rw, rh) in [
-                (0.0, 0.0, w, 3.0),
-                (0.0, h - 3.0, w, 3.0),
-                (0.0, 0.0, 3.0, h),
-                (w - 3.0, 0.0, 3.0, h),
+            text(
+                12.0,
+                h - 38.0,
+                2.0,
+                &format!("HEALTH {}", view.health),
+                [0.3, 1.0, 0.45, 1.0],
+            );
+            text(
+                12.0,
+                h - 22.0,
+                2.0,
+                &format!("AMMO {}", view.ammo),
+                [0.45, 0.75, 1.0, 1.0],
+            );
+            text(
+                w - 90.0,
+                h - 22.0,
+                2.0,
+                &format!("CELLS {}", view.cells),
+                [1.0, 0.8, 0.3, 1.0],
+            );
+            if !view.message.is_empty() {
+                text(
+                    12.0,
+                    30.0,
+                    2.0,
+                    &view.message.to_uppercase(),
+                    [1.0, 0.85, 0.45, 1.0],
+                );
+            }
+            match view.phase {
+                Phase::Won => text(w * 0.5 - 45.0, h * 0.35, 3.0, "WON", [0.4, 1.0, 0.5, 1.0]),
+                Phase::Dead => text(w * 0.5 - 45.0, h * 0.35, 3.0, "DEAD", [1.0, 0.25, 0.2, 1.0]),
+                Phase::Playing => {}
+            }
+            let cross = if view.hit_marker > 0.0 {
+                [1.0, 0.2, 0.15, 1.0]
+            } else {
+                [0.9, 0.95, 1.0, 0.9]
+            };
+            for (x, y, rw, rh, c) in [
+                (w * 0.5 - 1.0, h * 0.5 - 9.0, 2.0, 7.0, cross),
+                (w * 0.5 - 6.0, h * 0.5 - 1.0, 5.0, 2.0, cross),
+                (w * 0.5 + 2.0, h * 0.5 - 1.0, 5.0, 2.0, cross),
+                (w * 0.5 - 1.0, h * 0.5 + 2.0, 2.0, 7.0, cross),
             ] {
-                push_rect(&mut hud, w, h, x, y, rw, rh, [1.0, 0.05, 0.02, a]);
+                push_rect(&mut hud, w, h, x, y, rw, rh, c);
+            }
+            if view.player_hurt > 0.01 {
+                let a = view.player_hurt.clamp(0.0, 1.0) * 0.7;
+                for (x, y, rw, rh) in [
+                    (0.0, 0.0, w, 3.0),
+                    (0.0, h - 3.0, w, 3.0),
+                    (0.0, 0.0, 3.0, h),
+                    (w - 3.0, 0.0, 3.0, h),
+                ] {
+                    push_rect(&mut hud, w, h, x, y, rw, rh, [1.0, 0.05, 0.02, a]);
+                }
             }
         }
         let hud_buf = self
@@ -582,6 +598,9 @@ impl Renderer {
                 timestamp_writes: None,
                 occlusion_query_set: None,
             });
+            if inset > 0.0 {
+                p.set_viewport(inset, 0., w - inset, h, 0., 1.);
+            }
             if !instances.is_empty() {
                 p.set_pipeline(&self.pipeline);
                 p.set_bind_group(0, &self.bind, &[]);
@@ -595,6 +614,7 @@ impl Renderer {
                 p.draw(0..triangle_vertices.len() as u32, 0..1);
             }
             if !hud.is_empty() {
+                p.set_viewport(0., 0., w, h, 0., 1.);
                 p.set_pipeline(&self.hud_pipeline);
                 p.set_vertex_buffer(0, hud_buf.slice(..));
                 p.draw(0..6, 0..hud.len() as u32);
@@ -623,6 +643,160 @@ fn push_rect(
         ],
         color,
     });
+}
+fn draw_inspector(out: &mut Vec<HudRect>, w: f32, h: f32, lines: &[String]) {
+    let s = (w / 1280.0).min(h / 720.0).clamp(0.45, 2.0);
+    let margin = 18.0 * s;
+    let panel_w = (w * 0.43).max(310.0 * s).min(w - margin * 2.0);
+    let left = margin;
+    let top = margin;
+    let bottom = h - margin;
+    let bg = [0.025, 0.055, 0.105, 0.97];
+    push_rect(out, w, h, left, top, panel_w, bottom - top, bg);
+    push_rect(
+        out,
+        w,
+        h,
+        left,
+        top,
+        3.0 * s,
+        bottom - top,
+        [0.0, 0.72, 0.88, 1.0],
+    );
+    let pad = 22.0 * s;
+    let tx = left + pad;
+    let title_y = top + 18.0 * s;
+    let scale = 2.0 * s;
+    text_at(
+        out,
+        w,
+        h,
+        tx,
+        title_y,
+        scale,
+        lines.get(0).map(String::as_str).unwrap_or("INSPECTOR"),
+        [0.92, 0.98, 1.0, 1.0],
+    );
+    push_rect(
+        out,
+        w,
+        h,
+        tx,
+        title_y + 20.0 * s,
+        panel_w - pad * 2.0,
+        1.0 * s,
+        [0.10, 0.35, 0.48, 1.0],
+    );
+    text_at(
+        out,
+        w,
+        h,
+        tx,
+        title_y + 31.0 * s,
+        1.5 * s,
+        lines.get(1).map(String::as_str).unwrap_or("DETAILS"),
+        [0.30, 0.83, 0.95, 1.0],
+    );
+    let row_y = title_y + 53.0 * s;
+    let row_h = 22.0 * s;
+    for i in 0..10 {
+        let y = row_y + i as f32 * row_h;
+        let line = lines.get(i + 2).map(String::as_str).unwrap_or("");
+        let selected = line.starts_with('>');
+        if selected {
+            push_rect(
+                out,
+                w,
+                h,
+                left + 8.0 * s,
+                y - 2.0 * s,
+                panel_w - 16.0 * s,
+                row_h,
+                [0.02, 0.23, 0.32, 0.96],
+            );
+            push_rect(
+                out,
+                w,
+                h,
+                left + 8.0 * s,
+                y - 2.0 * s,
+                3.0 * s,
+                row_h,
+                [0.05, 0.88, 1.0, 1.0],
+            );
+        }
+        text_at(
+            out,
+            w,
+            h,
+            tx + 4.0 * s,
+            y,
+            1.5 * s,
+            line,
+            if selected {
+                [0.94, 1.0, 1.0, 1.0]
+            } else {
+                [0.70, 0.80, 0.88, 1.0]
+            },
+        );
+    }
+    let diag_y = row_y + 10.0 * row_h + 5.0 * s;
+    push_rect(
+        out,
+        w,
+        h,
+        tx,
+        diag_y,
+        panel_w - pad * 2.0,
+        1.0 * s,
+        [0.10, 0.35, 0.48, 1.0],
+    );
+    text_at(
+        out,
+        w,
+        h,
+        tx,
+        diag_y + 8.0 * s,
+        1.25 * s,
+        lines.get(12).map(String::as_str).unwrap_or("STATUS: READY"),
+        [1.0, 0.68, 0.28, 1.0],
+    );
+    for (i, line) in lines.iter().skip(15).enumerate() {
+        draw_text(
+            out,
+            w,
+            h,
+            tx,
+            diag_y + (46. + i as f32 * 23.) * s,
+            1.5 * s,
+            line,
+            [0.55, 0.82, 0.92, 1.],
+        );
+    }
+    let fy = bottom - 42.0 * s;
+    text_at(
+        out,
+        w,
+        h,
+        tx,
+        fy,
+        1.25 * s,
+        lines.get(13).map(String::as_str).unwrap_or(""),
+        [0.87, 0.92, 0.96, 1.0],
+    );
+    text_at(
+        out,
+        w,
+        h,
+        tx,
+        fy + 14.0 * s,
+        1.25 * s,
+        lines.get(14).map(String::as_str).unwrap_or(""),
+        [0.62, 0.75, 0.84, 1.0],
+    );
+}
+fn text_at(out: &mut Vec<HudRect>, w: f32, h: f32, x: f32, y: f32, s: f32, msg: &str, c: [f32; 4]) {
+    draw_text(out, w, h, x, y, s, msg, c);
 }
 fn draw_text(
     out: &mut Vec<HudRect>,
@@ -716,6 +890,15 @@ fn glyph(c: char) -> [u8; 7] {
         '\'' => [4, 4, 8, 0, 0, 0, 0],
         '"' => [10, 10, 20, 0, 0, 0, 0],
         '=' => [0, 31, 0, 31, 0, 0, 0],
+        '>' => [16, 8, 4, 2, 4, 8, 16],
+        '<' => [1, 2, 4, 8, 4, 2, 1],
+        '|' => [4, 4, 4, 4, 4, 4, 4],
+        '*' => [0, 21, 14, 31, 14, 21, 0],
+        '@' => [14, 17, 23, 21, 23, 16, 14],
+        '$' => [4, 15, 20, 14, 5, 30, 4],
+        '&' => [12, 18, 20, 8, 21, 18, 13],
+        '~' => [0, 0, 9, 22, 0, 0, 0],
+        '^' => [4, 10, 17, 0, 0, 0, 0],
         ' ' => [0; 7],
         _ => [31, 17, 21, 21, 21, 17, 31],
     }

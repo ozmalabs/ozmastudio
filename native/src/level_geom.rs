@@ -70,16 +70,7 @@ pub fn blocked_by_triangles(
         if max_y <= feet + 0.38 || min_y >= feet + height {
             return false;
         }
-        // Sloped/horizontal faces (floors and ceilings) are supporting geometry, not walls.
-        let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-        let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-        let normal = [
-            u[1] * v[2] - u[2] * v[1],
-            u[2] * v[0] - u[0] * v[2],
-            u[0] * v[1] - u[1] * v[0],
-        ];
-        let length = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
-        if length < 1e-6 || normal[1].abs() / length > 0.5 {
+        if !is_wall(triangle) {
             return false;
         }
         for (u, v) in [
@@ -93,6 +84,21 @@ pub fn blocked_by_triangles(
         }
         false
     })
+}
+
+/// Shared wall classification for the player and inspector.
+pub(crate) fn is_wall(triangle: &Triangle) -> bool {
+    let [a, b, c] = triangle.points;
+    // Sloped/horizontal faces (floors and ceilings) are supporting geometry, not walls.
+    let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let normal = [
+        u[1] * v[2] - u[2] * v[1],
+        u[2] * v[0] - u[0] * v[2],
+        u[0] * v[1] - u[1] * v[0],
+    ];
+    let length = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
+    length >= 1e-6 && normal[1].abs() / length <= 0.5
 }
 
 /// Distance to a ray/triangle intersection using two-sided Möller–Trumbore.

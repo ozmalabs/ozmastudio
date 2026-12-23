@@ -369,7 +369,7 @@ def pack_parallax_bsp() -> bytes:
         first_face += len(model_faces)
 
     static_face_count = len(static_faces)
-    lumps[4] += bytes([0x02])  # visibility: leaf 1 non-solid is visible to itself
+    lumps[4] += bytes([0x01])  # BSP PVS bit zero denotes leaf 1 (leaf 0 is solid)
     # BSP29 dnode_t (24 bytes): planenum i32, children[2] i16 (negative =
     # -(leaf+1)), mins[3]/maxs[3] i16, firstface u16, numfaces u16.
     # Root node: front -> leaf 1 (inside), back -> leaf 0 (solid).

@@ -32,3 +32,6 @@ jobs:
       - run: native/target/debug/ozma-native --sector-wad native/fixtures/relay_lock.pwad MAP01 --capture /tmp/relay-ci.ppm
       - run: native/target/debug/ozma-native --bsp native/fixtures/parallax.bsp --capture /tmp/parallax-ci.ppm
       - run: native/target/debug/ozma-native assets-wad native/fixtures/relay_lock.pwad
+      - run: xvfb-run -a native/target/debug/ozma-native --editor --sector-wad native/fixtures/relay_lock.pwad MAP01 --smoke 30 --mute
+      - run: xvfb-run -a native/target/debug/ozma-native --editor --bsp-pak native/fixtures/parallax.pak maps/parallax.bsp --smoke 30 --mute
+      - run: cd native/fixtures && sha256sum -c LEVEL_SHA256SUMS

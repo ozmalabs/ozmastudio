@@ -9,6 +9,8 @@ USAGE: ozma-native [OPTIONS] [LEVEL]
        ozma-native assets-wad FILE
 
 OPTIONS:
+  --editor                Inspect and edit an imported level (F5 Play / Stop)
+  --overlay PATH          Load an editor overlay or save it with F6
   --sector-wad FILE MAP    Play an imported classic sector map (Relay Lock fixture)
   --bsp FILE              Play an imported Quake BSP29 map (Parallax fixture)
   --bsp-pak FILE ENTRY    Play a BSP29 entry inside a PAK archive
@@ -68,6 +70,15 @@ fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             "--mute" => options.mute = true,
+            "--editor" => options.editor = true,
+            "--overlay" => {
+                index += 1;
+                let Some(path) = args.get(index) else {
+                    eprintln!("missing overlay file path");
+                    return ExitCode::from(2);
+                };
+                options.overlay = Some(path.into());
+            }
             "--sector-wad" => {
                 let path = match value::<String>(&args, &mut index, "--sector-wad") {
                     Ok(v) => v,

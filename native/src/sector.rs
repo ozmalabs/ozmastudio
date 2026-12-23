@@ -323,6 +323,17 @@ impl SectorMap {
         None
     }
     pub fn to_triangles(&self) -> Vec<Triangle> {
+        self.emit(|_, _| {})
+    }
+
+    /// Parallel to the current geometry, including newly exposed moving spans.
+    pub fn material_ids(&self) -> Vec<&str> {
+        let mut names = Vec::new();
+        self.emit(|name, count| names.extend(std::iter::repeat_n(name, count)));
+        names
+    }
+
+    fn emit<'a>(&'a self, mut material: impl FnMut(&'a str, usize)) -> Vec<Triangle> {
         fn color(name: &str, light: i16) -> [u8; 3] {
             let base = match name {
                 "OZADECK" => [66, 83, 94],
@@ -388,10 +399,11 @@ impl SectorMap {
                 let a = self.vertices[loopv[0]];
                 let b = self.vertices[loopv[i]];
                 let c = self.vertices[loopv[i + 1]];
-                for (h, rgb) in [
-                    (sec.floor_height, floor_rgb),
-                    (sec.ceiling_height, ceil_rgb),
+                for (h, rgb, name) in [
+                    (sec.floor_height, floor_rgb, &sec.floor_texture),
+                    (sec.ceiling_height, ceil_rgb, &sec.ceiling_texture),
                 ] {
+                    material(name, 1);
                     out.push(Triangle::new(
                         [
                             [a.x as f32, h as f32, a.y as f32],
@@ -420,6 +432,9 @@ impl SectorMap {
                 if let Some(o) = other {
                     if o.floor_height > s.floor_height {
                         let high = (o.floor_height as f32).min(s.ceiling_height as f32);
+                        if high > s.floor_height as f32 {
+                            material(&sd.lower, 2);
+                        }
                         quad(
                             &mut out,
                             a,
@@ -431,6 +446,9 @@ impl SectorMap {
                     }
                     if o.ceiling_height < s.ceiling_height {
                         let low = (o.ceiling_height as f32).max(s.floor_height as f32);
+                        if low < s.ceiling_height as f32 {
+                            material(&sd.upper, 2);
+                        }
                         quad(
                             &mut out,
                             a,
@@ -441,6 +459,9 @@ impl SectorMap {
                         );
                     }
                 } else {
+                    if s.ceiling_height > s.floor_height {
+                        material(&sd.middle, 2);
+                    }
                     quad(
                         &mut out,
                         a,

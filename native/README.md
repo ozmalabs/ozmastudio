@@ -67,6 +67,41 @@ Original deterministic archive fixtures live in `fixtures/` with `PROVENANCE.md`
 
 `SBOM.cdx.json` and `THIRD_PARTY_LICENSES.md` inventory all 139 resolved Linux Cargo packages plus platform requirements from the locked build. Regenerate or check with `python3 tools/generate_sbom.py --check`. Retain the relevant notices when distributing a binary.
 
+## Studio authoring (N10)
+
+Run from `native/`. Each command opens one read-only source. The optional
+overlay is a separate JSON file. Use a writable directory you control.
+
+```sh
+cargo run --locked --offline -- --editor --sector-wad fixtures/relay_lock.pwad MAP01 --overlay target/relay.json
+cargo run --locked --offline -- --editor --bsp-pak fixtures/parallax.pak maps/parallax.bsp --overlay target/atrium.json
+cargo run --locked --offline -- --editor --bsp fixtures/parallax.bsp
+```
+
+| Control | Result |
+|---|---|
+| WASD, Space/E, Shift, left drag, Home | Fly, rise/descend, speed up, look, reframe at spawn. Gameplay is stopped. |
+| Tab or 1–4, Up/Down, Page Up/Down | Browse mount entries and sizes, sector → thing or BSP entity → property hierarchy, materials, and supported triggers. |
+| C / V | Toggle collision and visibility. Sector red walls show blocking lines and closed portals; green edges mark current and directly open neighbours, not full occlusion. BSP collision uses player wall classification and reports hull 1 contents at the camera. BSP visibility colors faces by leaf PVS (green visible, red excluded). Collision takes precedence on walls. |
+| 3 then Enter | Cycle the selected source texture name or BSP miptex ID through four flat color/emission finishes and back to Source. This replaces a material, not texture pixels. |
+| 4 then Enter, [ or ] | Enable/disable the selected trigger or offset its activation region along X by 16 source units (0.5 m) per press, up to ±512. Does not move the associated wall or brush. You can make a level unwinnable. |
+| F5 | Play from spawn on a copy with edits. F5 again or Escape stops, discards all runtime changes and restores the inspection camera and selections. R restarts during Play. |
+| F6 in inspection mode | Write only the overlay. Without `--overlay`, changes live in memory until quit. Ctrl+Q quits without autosaving. |
+
+Reopen with the same arguments to load edits. Version 1 binds changes to
+the SHA-256 of the complete input and selected entry. Loose and packaged
+levels are different sources. Unknown targets and stale content fail to
+load. Saving checks the previous overlay bytes before replacement; use
+one writer, not a shared concurrent editing directory. This is not an N11
+game save. The editor targets the same original-rule maps as the player,
+not arbitrary campaigns, multi-archive editing, or geometry creation.
+
+`cargo test --locked --offline --test author --test editor` checks recorded
+routes, disabled and moved exits, reload, runtime isolation while the source
+is unavailable, exact source bytes, stale overlays and rendered viewport
+pixels. `--editor --smoke 30 --mute` with a level cycles through inspection,
+edits, overlays and Play/Stop in the native window without saving.
+
 ## Current scope
 
 For the N09 offline inspection gate and SVG previews, see [SDK interoperability](INTEROP.md).

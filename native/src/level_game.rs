@@ -3,14 +3,54 @@ use crate::bsp_game::BspGame;
 use crate::game::AudioCue;
 use crate::sector_game::SectorGame;
 use crate::types::{FrameView, Phase, PlayerInput, RuntimeStats};
+use crate::{bsp::BspMap, sector::SectorMap};
 use std::path::Path;
 
+#[derive(Clone)]
 pub enum LevelGame {
     Sector(SectorGame),
     Bsp(BspGame),
 }
 
 impl LevelGame {
+    pub(crate) fn shift(&mut self, index: usize, units: i16) {
+        match self {
+            Self::Sector(g) => g.shift(index, units),
+            Self::Bsp(g) => g.shift(index, units),
+        }
+    }
+    pub fn from_sector_map(map: SectorMap, seed: u64) -> Result<Self, String> {
+        Ok(Self::Sector(SectorGame::from_map(map, seed)?))
+    }
+    pub fn from_bsp_map(map: BspMap, seed: u64) -> Result<Self, String> {
+        Ok(Self::Bsp(BspGame::from_map(map, seed)?))
+    }
+    pub fn bsp(&self) -> Option<&BspMap> {
+        if let Self::Bsp(g) = self {
+            Some(g.map())
+        } else {
+            None
+        }
+    }
+    pub fn sector(&self) -> Option<&SectorMap> {
+        if let Self::Sector(g) = self {
+            Some(g.map())
+        } else {
+            None
+        }
+    }
+    pub fn triggers(&self) -> Vec<String> {
+        match self {
+            Self::Sector(g) => g.trigger_labels(),
+            Self::Bsp(g) => g.trigger_labels(),
+        }
+    }
+    pub fn toggle(&mut self, index: usize) {
+        match self {
+            Self::Sector(g) => g.toggle(index),
+            Self::Bsp(g) => g.toggle(index),
+        }
+    }
     pub fn from_sector_wad(path: impl AsRef<Path>, map: &str, seed: u64) -> Result<Self, String> {
         Ok(Self::Sector(SectorGame::from_fixture_pwad(
             path, map, seed,

@@ -37,7 +37,11 @@ struct BoxTrigger {
     touching: bool,
     target: Option<String>,
     value: f32,
+    enabled: bool,
+    shift: i16,
+    label: String,
 }
+#[derive(Clone)]
 pub struct BspGame {
     seed: u64,
     map: BspMap,
@@ -58,6 +62,7 @@ pub struct BspGame {
     speed: f32,
     wait_duration: f32,
     door_target: String,
+    model_index: Option<usize>,
     triggers: Vec<BoxTrigger>,
     stats: RuntimeStats,
     acc: f32,
@@ -205,7 +210,7 @@ impl BspGame {
             .collect();
         let mut pickups = Vec::new();
         let mut triggers = Vec::new();
-        for entity in &map.entities {
+        for (id, entity) in map.entities.iter().enumerate() {
             match entity.get("classname").unwrap_or("") {
                 "item_health" => {
                     if let Some(position) = entity.origin() {
@@ -240,6 +245,16 @@ impl BspGame {
                             touching: false,
                             target: entity.get("target").map(str::to_string),
                             value: prop(entity, "dmg", 0.0),
+                            enabled: true,
+                            shift: 0,
+                            label: format!(
+                                "{id}: {}{}",
+                                entity.get("classname").unwrap_or("trigger"),
+                                entity
+                                    .get("target")
+                                    .map(|s| format!(" ({s})"))
+                                    .unwrap_or_default()
+                            ),
                         });
                     }
                 }
@@ -266,6 +281,7 @@ impl BspGame {
             speed: speed * SCALE,
             wait_duration,
             door_target,
+            model_index,
             triggers,
             stats: RuntimeStats::default(),
             acc: 0.,
@@ -280,6 +296,40 @@ impl BspGame {
     pub fn phase(&self) -> Phase {
         self.phase
     }
+    pub fn map(&self) -> &BspMap {
+        &self.map
+    }
+    pub fn material_ids(&self) -> Vec<i32> {
+        std::iter::once(0)
+            .chain(self.model_index)
+            .filter_map(|index| self.map.triangle_ranges.get(index))
+            .flat_map(|&(start, end)| self.map.triangle_materials[start..end].iter().copied())
+            .collect()
+    }
+    pub fn trigger_labels(&self) -> Vec<String> {
+        self.triggers
+            .iter()
+            .map(|t| {
+                format!(
+                    "{} [{}] X {:+}",
+                    t.label,
+                    if t.enabled { "enabled" } else { "disabled" },
+                    t.shift
+                )
+            })
+            .collect()
+    }
+    pub fn toggle(&mut self, index: usize) {
+        if let Some(t) = self.triggers.get_mut(index) {
+            t.enabled = !t.enabled;
+            t.touching = false;
+        }
+    }
+    pub(crate) fn shift(&mut self, index: usize, units: i16) {
+        if let Some(t) = self.triggers.get_mut(index) {
+            t.shift = units;
+        }
+    }
     pub fn stats(&self) -> RuntimeStats {
         let mut s = self.stats;
         s.checkpoint_hash = self.hash();
@@ -290,6 +340,10 @@ impl BspGame {
     }
     pub fn reset(&mut self, seed: u64) {
         if let Ok(mut n) = Self::from_map(self.map.clone(), seed) {
+            for (new, old) in n.triggers.iter_mut().zip(&self.triggers) {
+                new.enabled = old.enabled;
+                new.shift = old.shift;
+            }
             std::mem::swap(self, &mut n)
         }
     }
@@ -397,9 +451,14 @@ impl BspGame {
         let mut sounds: Vec<(SoundEvent, [f32; 3])> = Vec::new();
         for index in 0..self.triggers.len() {
             let trigger = &mut self.triggers[index];
+            if !trigger.enabled {
+                trigger.touching = false;
+                continue;
+            }
             trigger.cooldown = (trigger.cooldown - dt).max(0.0);
-            let inside = self.player[0] >= trigger.min[0]
-                && self.player[0] <= trigger.max[0]
+            let x = self.player[0] - trigger.shift as f32 * SCALE;
+            let inside = x >= trigger.min[0]
+                && x <= trigger.max[0]
                 && self.player[2] >= trigger.min[2]
                 && self.player[2] <= trigger.max[2]
                 && self.player[1] < trigger.max[1]

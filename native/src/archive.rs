@@ -115,6 +115,13 @@ impl Archive {
             return Err(ArchiveError::TooLarge(meta.len()));
         }
         let b = fs::read(path).map_err(|e| ArchiveError::Io(e.to_string()))?;
+        Self::from_bytes(path, b)
+    }
+
+    pub(crate) fn from_bytes(path: &Path, b: Vec<u8>) -> Result<Self, ArchiveError> {
+        if b.len() as u64 > MAX_ARCHIVE_BYTES {
+            return Err(ArchiveError::TooLarge(b.len() as u64));
+        }
         let kind = if b.len() < 4 {
             return Err(ArchiveError::Truncated("signature"));
         } else {

@@ -11,6 +11,7 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{CursorGrabMode, Window, WindowId};
 
 use crate::audio::AudioEngine;
+use crate::editor::Editor;
 use crate::game::{AudioCue, Game};
 use crate::level_game::LevelGame;
 use crate::render::Renderer;
@@ -26,6 +27,8 @@ pub enum LevelRequest {
 }
 
 pub struct Options {
+    pub editor: bool,
+    pub overlay: Option<std::path::PathBuf>,
     pub capture: Option<String>,
     pub smoke: Option<u32>,
     pub benchmark_frames: Option<u32>,
@@ -37,6 +40,8 @@ pub struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
+            editor: false,
+            overlay: None,
             capture: None,
             smoke: None,
             benchmark_frames: None,
@@ -49,12 +54,30 @@ impl Default for Options {
 
 /// Either the original Rift Station encounter or an imported level session.
 enum Session {
+    Studio(Box<Editor>),
     Rift(Game),
     Level(LevelGame),
 }
 
 impl Session {
     fn new(options: &Options) -> Result<Self, String> {
+        if options.editor {
+            let (path, entry) = match options
+                .level
+                .as_ref()
+                .ok_or("--editor requires --sector-wad, --bsp or --bsp-pak")?
+            {
+                LevelRequest::SectorWad { path, map } => (path, Some(map.as_str())),
+                LevelRequest::BspPak { path, entry } => (path, Some(entry.as_str())),
+                LevelRequest::BspFile { path } => (path, None),
+            };
+            return Ok(Self::Studio(Box::new(Editor::open(
+                path.as_ref(),
+                entry,
+                options.seed,
+                options.overlay.clone(),
+            )?)));
+        }
         let Some(request) = &options.level else {
             return Ok(Self::Rift(Game::new(options.seed)));
         };
@@ -71,44 +94,63 @@ impl Session {
     }
     fn title(&self) -> String {
         match self {
+            Self::Studio(e) => format!("Studio / {} / F5 Play or Stop", e.game().title()),
             Self::Rift(_) => "Rift Station".into(),
             Self::Level(game) => game.title(),
         }
     }
     fn phase(&self) -> Phase {
         match self {
+            Self::Studio(e) => e.game().phase(),
             Self::Rift(game) => game.phase(),
             Self::Level(game) => game.phase(),
         }
     }
     fn stats(&self) -> RuntimeStats {
         match self {
+            Self::Studio(e) => e.game().stats(),
             Self::Rift(game) => game.stats(),
             Self::Level(game) => game.stats(),
         }
     }
     fn view(&self) -> FrameView {
         match self {
+            Self::Studio(e) => e.frame().0,
             Self::Rift(game) => game.view(),
             Self::Level(game) => game.view(),
         }
     }
     fn step(&mut self, input: PlayerInput, dt: f32) {
         match self {
+            Self::Studio(e) => e.step(input, dt),
             Self::Rift(game) => game.step(input, dt),
             Self::Level(game) => game.step(input, dt),
         }
     }
     fn reset(&mut self, seed: u64) {
         match self {
+            Self::Studio(e) => e.restart(),
             Self::Rift(game) => game.reset(seed),
             Self::Level(game) => game.reset(seed),
         }
     }
     fn take_audio(&mut self) -> Vec<AudioCue> {
         match self {
+            Self::Studio(e) => e.runtime().take_audio(),
             Self::Rift(game) => game.take_audio(),
             Self::Level(game) => game.take_audio(),
+        }
+    }
+    fn inspecting(&self) -> bool {
+        matches!(self,Self::Studio(e) if !e.playing())
+    }
+    fn present(&self, renderer: &mut Renderer) -> FrameView {
+        if let Self::Studio(e) = self {
+            let (frame, lines) = e.frame();
+            renderer.set_inspector(lines);
+            frame
+        } else {
+            self.view()
         }
     }
 }
@@ -203,7 +245,7 @@ impl App {
             look_dx: self.mouse_yaw,
             look_dy: self.mouse_pitch,
             fire: self.fire_button,
-            jump: key(KeyCode::Space) || self.held.contains(&KeyCode::ArrowUp),
+            jump: key(KeyCode::Space) || (!self.game.inspecting() && key(KeyCode::ArrowUp)),
             interact: key(KeyCode::KeyE),
             sprint: key(KeyCode::ShiftLeft) || key(KeyCode::ShiftRight),
         };
@@ -213,6 +255,9 @@ impl App {
     }
 
     fn flush_audio(&mut self) {
+        if self.game.inspecting() {
+            return;
+        }
         // Compute listener-relative pan and distance attenuation from world-space cues.
         let camera = self.game.view().camera;
         let (sy, cy) = camera.yaw.sin_cos();
@@ -240,6 +285,29 @@ impl App {
     }
 
     fn advance(&mut self, elapsed: Duration) {
+        if self.smoke.is_some() {
+            if let Session::Studio(editor) = &mut self.game {
+                use KeyCode::*;
+                // Exercise the same inspector commands as the keyboard, without saving.
+                let script = [
+                    Digit2,
+                    Digit3,
+                    Enter,
+                    Digit4,
+                    BracketRight,
+                    Enter,
+                    KeyC,
+                    KeyV,
+                    F5,
+                ];
+                if let Some(&key) = script.get(self.scripted_ticks as usize) {
+                    editor.command(key);
+                }
+                if self.scripted_ticks == 20 {
+                    editor.command(F5);
+                }
+            }
+        }
         if self.paused || self.game.phase() != Phase::Playing {
             self.mouse_yaw = 0.0;
             self.mouse_pitch = 0.0;
@@ -265,7 +333,7 @@ impl App {
         let Some(renderer) = self.renderer.as_mut() else {
             return;
         };
-        let mut view = self.game.view();
+        let mut view = self.game.present(renderer);
         if self.paused {
             view.message = "PAUSED  -  P OR CLICK TO RESUME".into();
         }
@@ -307,7 +375,7 @@ impl ApplicationHandler for App {
                         self.window = Some(window.clone());
                         self.renderer = Some(renderer);
                         self.last_frame = Instant::now();
-                        if self.smoke.is_none() {
+                        if self.smoke.is_none() && !self.game.inspecting() {
                             self.capture_cursor();
                         }
                         window.request_redraw();
@@ -338,7 +406,7 @@ impl ApplicationHandler for App {
                 self.fire_button = false;
                 self.mouse_yaw = 0.0;
                 self.mouse_pitch = 0.0;
-                if self.game.phase() == Phase::Playing {
+                if self.game.phase() == Phase::Playing && !self.game.inspecting() {
                     self.paused = true;
                 }
                 self.release_cursor();
@@ -359,6 +427,29 @@ impl ApplicationHandler for App {
                         return;
                     }
                     self.held.insert(code);
+                    if let Session::Studio(editor) = &mut self.game {
+                        if code == KeyCode::F5 || (editor.playing() && code == KeyCode::Escape) {
+                            editor.toggle_play();
+                            let playing = editor.playing();
+                            self.previous = self.game.stats();
+                            self.held.clear();
+                            self.fire_button = false;
+                            self.paused = false;
+                            self.accumulator = 0.;
+                            self.mouse_yaw = 0.;
+                            self.mouse_pitch = 0.;
+                            if playing {
+                                self.capture_cursor()
+                            } else {
+                                self.release_cursor()
+                            }
+                            return;
+                        }
+                        if !editor.playing() {
+                            editor.command(code);
+                            return;
+                        }
+                    }
                     match code {
                         KeyCode::Escape
                             if self.smoke.is_none() && self.game.phase() == Phase::Playing =>
@@ -397,6 +488,15 @@ impl ApplicationHandler for App {
                 button: MouseButton::Left,
                 ..
             } => {
+                if self.game.inspecting() {
+                    self.fire_button = state == ElementState::Pressed;
+                    if self.fire_button {
+                        self.capture_cursor()
+                    } else {
+                        self.release_cursor()
+                    }
+                    return;
+                }
                 if state == ElementState::Pressed && self.paused {
                     self.paused = false;
                     self.capture_cursor();
@@ -427,6 +527,9 @@ impl ApplicationHandler for App {
         event: DeviceEvent,
     ) {
         if let DeviceEvent::MouseMotion { delta } = event {
+            if self.game.inspecting() && !self.fire_button {
+                return;
+            }
             if self.paused || self.smoke.is_some() || self.game.phase() != Phase::Playing {
                 return;
             }
@@ -454,6 +557,12 @@ impl ApplicationHandler for App {
 }
 
 pub fn run(options: Options) -> Result<(), String> {
+    if options.overlay.is_some() && !options.editor {
+        return Err("--overlay requires --editor".into());
+    }
+    if options.editor && options.benchmark_frames.is_some() {
+        return Err("benchmark is for play mode only".into());
+    }
     if let Some(limit) = options.smoke {
         if limit == 0 || limit > 10_000 {
             return Err("--smoke frames must be 1..10000".into());
@@ -488,6 +597,7 @@ pub fn run(options: Options) -> Result<(), String> {
             "stats": app.previous,
             "phase": format!("{:?}", app.game.phase()),
             "smoke": options.smoke.is_some(),
+            "inspecting": app.game.inspecting(),
         })
     );
     Ok(())
@@ -498,7 +608,8 @@ fn capture(options: &Options, path: &str) -> Result<(), String> {
     let mut renderer = Renderer::new_headless()?;
     let (w, h) = (1280, 720);
     renderer.resize(w, h);
-    let pixels = renderer.render_offscreen(&game.view())?;
+    let frame = game.present(&mut renderer);
+    let pixels = renderer.render_offscreen(&frame)?;
     let expected = w as usize * h as usize * 4;
     if pixels.len() != expected {
         return Err(format!(
@@ -511,7 +622,14 @@ fn capture(options: &Options, path: &str) -> Result<(), String> {
     for rgb in pixels.chunks_exact(4) {
         ppm.extend_from_slice(&rgb[..3]);
     }
-    std::fs::write(path, ppm).map_err(|e| format!("write capture: {e}"))?;
+    if options.editor {
+        use std::io::Write;
+        std::fs::File::create_new(path)
+            .and_then(|mut f| f.write_all(&ppm))
+            .map_err(|e| format!("write capture: {e}"))?;
+    } else {
+        std::fs::write(path, ppm).map_err(|e| format!("write capture: {e}"))?;
+    }
     println!(
         "{}",
         serde_json::json!({"capture": path, "width": w, "height": h, "renderer": renderer.adapter_name(), "title": game.title()})

@@ -45,6 +45,7 @@ enum Lift {
     Raising,
 }
 
+#[derive(Clone)]
 pub struct SectorGame {
     map: SectorMap,
     seed: u64,
@@ -83,6 +84,8 @@ pub struct SectorGame {
     lift_trigger_position: [f32; 3],
     exit_position: [f32; 3],
     _assets: Option<DoomAssets>,
+    enabled: Vec<bool>,
+    trigger_shift: Vec<i16>,
 }
 
 fn special_line_position(map: &SectorMap, special: u16) -> Option<[f32; 3]> {
@@ -99,11 +102,17 @@ fn special_line_position(map: &SectorMap, special: u16) -> Option<[f32; 3]> {
 }
 
 impl SectorGame {
+    pub fn from_map(map: SectorMap, seed: u64) -> Result<Self, String> {
+        Self::build(map, None, seed)
+    }
     pub fn from_fixture_pwad(path: impl AsRef<Path>, map: &str, seed: u64) -> Result<Self, String> {
         let archive = Archive::open(path).map_err(|error| error.to_string())?;
         let map = SectorMap::from_archive(&archive, map).map_err(|error| error.to_string())?;
         // Optional art/sound bundle load; maps without a full palette still play.
         let assets = DoomAssets::from_archive(&archive).ok();
+        Self::build(map, assets, seed)
+    }
+    fn build(map: SectorMap, assets: Option<DoomAssets>, seed: u64) -> Result<Self, String> {
         // Resolve moving sectors and thresholds from imported line specials/tags and neighbourhood.
         let neighbors = |sector: usize| -> Vec<usize> {
             let mut result = Vec::new();
@@ -193,7 +202,9 @@ impl SectorGame {
         };
         let lift_trigger_position =
             special_line_position(&map, 88).ok_or("lift line has no geometry")?;
+        let enabled = map.linedefs.iter().map(|line| line.special != 0).collect();
         let mut game = Self {
+            trigger_shift: vec![0; map.linedefs.len()],
             map,
             seed,
             phase: Phase::Playing,
@@ -231,6 +242,7 @@ impl SectorGame {
             audio: Vec::new(),
             prev_x: 0.0,
             prev_z: 0.0,
+            enabled,
         };
         game.reset(seed);
         Ok(game)
@@ -307,6 +319,48 @@ impl SectorGame {
     pub fn map_name(&self) -> &str {
         &self.map.map_name
     }
+    pub fn map(&self) -> &SectorMap {
+        &self.map
+    }
+    pub fn trigger_labels(&self) -> Vec<String> {
+        self.map
+            .linedefs
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| matches!(l.special, 11 | 32 | 88))
+            .map(|(i, l)| {
+                format!(
+                    "Line {i}: special {} [{}] X {:+}",
+                    l.special,
+                    if self.enabled[i] {
+                        "enabled"
+                    } else {
+                        "disabled"
+                    },
+                    self.trigger_shift[i]
+                )
+            })
+            .collect()
+    }
+    fn trigger_id(&self, index: usize) -> Option<usize> {
+        self.map
+            .linedefs
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| matches!(l.special, 11 | 32 | 88))
+            .nth(index)
+            .map(|(i, _)| i)
+    }
+    pub(crate) fn shift(&mut self, index: usize, units: i16) {
+        if let Some(id) = self.trigger_id(index) {
+            self.trigger_shift[id] = units;
+        }
+    }
+    pub fn toggle(&mut self, index: usize) {
+        if let Some(id) = self.trigger_id(index) {
+            self.enabled[id] = !self.enabled[id];
+        }
+    }
     pub fn phase(&self) -> Phase {
         self.phase
     }
@@ -371,11 +425,18 @@ impl SectorGame {
         self.map
             .linedefs
             .iter()
-            .filter(|line| line.special == special)
-            .any(|line| {
+            .enumerate()
+            .filter(|(i, line)| line.special == special && self.enabled[*i])
+            .any(|(i, line)| {
                 let a = self.map.vertices[line.start];
                 let b = self.map.vertices[line.end];
-                let (ax, az, bx, bz) = (a.x as f32, a.y as f32, b.x as f32, b.y as f32);
+                let shift = self.trigger_shift[i] as f32;
+                let (ax, az, bx, bz) = (
+                    a.x as f32 + shift,
+                    a.y as f32,
+                    b.x as f32 + shift,
+                    b.y as f32,
+                );
                 let dx = bx - ax;
                 let dz = bz - az;
                 let length2 = dx * dx + dz * dz;
@@ -605,17 +666,18 @@ impl SectorGame {
         }
 
         // Crossing any imported special-88 trigger segment recalls the lift when idle.
-        let crossed = self.map.linedefs.iter().any(|line| {
-            if line.special != 88 {
+        let crossed = self.map.linedefs.iter().enumerate().any(|(index, line)| {
+            if line.special != 88 || !self.enabled[index] {
                 return false;
             }
             let a = self.map.vertices[line.start];
             let b = self.map.vertices[line.end];
+            let shift = self.trigger_shift[index] as f32;
             segments_intersect(
                 (self.prev_x, self.prev_z),
                 (self.x, self.z),
-                (a.x as f32, a.y as f32),
-                (b.x as f32, b.y as f32),
+                (a.x as f32 + shift, a.y as f32),
+                (b.x as f32 + shift, b.y as f32),
             )
         });
         if crossed && self.lift == Lift::Idle {

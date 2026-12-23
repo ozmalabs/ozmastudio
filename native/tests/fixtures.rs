@@ -133,7 +133,7 @@ fn bsp_fixture_loads_lightmaps_visibility_hulls_and_wad2_textures() {
     assert_eq!(map.face_lightmaps[0].as_ref().unwrap().average()[1], 160);
     assert_eq!(map.face_lightmaps[1].as_ref().unwrap().average()[1], 80);
     assert_eq!(map.visible_leaves(1).unwrap(), vec![1]);
-    assert_eq!(map.visible_leaves(0).unwrap(), vec![0]);
+    assert_eq!(map.visible_leaves(0).unwrap(), vec![1]); // no PVS row: all non-solid leaves
     assert_eq!(map.hull_contents(0, 0, [100.0, 100.0, 10.0]).unwrap(), 0);
     assert_eq!(map.hull_contents(0, 0, [-10.0, 100.0, 10.0]).unwrap(), -2);
     assert_eq!(map.hull_contents(0, 1, [100.0, 100.0, 10.0]).unwrap(), -1);
