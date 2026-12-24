@@ -6,9 +6,14 @@ From `graph/`, run `npm run studio`. Open [the synthetic snapshot](examples/ozma
 
 `bindTraversal(snapshot, value)` requires owner-filtered input on both sides. The owner must authorize every visible fact and supply opaque local IDs. Studio checks consistency only. The closed `ozma.traversal/v1` JSON shape in the fixture requires `complete: true`, matching source, aperture ID, scope, generation and revision, and a fresh admitted snapshot. Up to 4,096 visits are allowed (10 MiB file limit). IDs use `v` followed by a positive decimal integer without leading zeros. Predecessors must be distinct, resolvable and acyclic. Each visit names exactly one visible `(source, target, kind)` in graph orientation, including for reverse lookups. Duplicate matching triples are ambiguous. Basis is `observed`, `inferred` or `declared`; phase is `started`, `completed` or `failed`. Extra fields are rejected. Keep private identifiers, payloads and logs out of both files.
 
-Binding pauses recording playback. Replacing the snapshot, changing frames, clearing or attempting a replacement overlay discards prior visits. The local highlight and visit data stay outside recordings, exports and Studio display feeds. No traversal fields are added to graph edges.
+The separate [`ozma.traversal/v2` example](examples/ozmaspan.partial.json) binds to the same snapshot. It keeps the v1 fields, limits, pins and causal checks. `complete` is a required boolean. Every v2 visit requires two additional fields:
 
-Run `npm run build` then `npm test` from `graph/`. With Python Playwright and Firefox installed, `python3 tests/traversal_browser.py` exercises the local UI and verifies that navigation changes the highlight.
+- `edgeIndex` is the zero-based integer position in the admitted snapshot's `graph.edges`, before any display filtering. The indexed source, target and kind must match exactly. Parallel edges with identical triples have distinct indices. Their highlights can overlap; read the index in the visit details.
+- `missingPredecessors` is a boolean. Set it to `true` only with `complete: false`. Studio marks an **unknown gap** and lists any known predecessors. Never supply placeholder IDs or inferred links for missing evidence. All listed IDs must resolve within the file. Partial evidence can also have no identified predecessor gaps, including an empty visit list.
+
+Binding pauses recording playback. Replacing the snapshot, changing frames, clearing or attempting a replacement overlay discards prior visits. A live clear or stale observation also invalidates pending reads. The local highlight and visit data stay outside recordings, exports and Studio display feeds. No traversal fields are added to graph edges.
+
+Run `npm run build` then `npm test` from `graph/`. With Python Playwright installed, run `python3 tests/traversal_browser.py` for Firefox and `OZMA_TEST_CHROMIUM=/path/to/chrome-headless-shell python3 tests/traversal_browser.py` for Chromium. These exercise navigation, partial evidence, SVG privacy and simulated live revocation.
 
 ## Rift Station — native desktop game
 

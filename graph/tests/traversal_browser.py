@@ -1,5 +1,7 @@
 """Optional smoke test: run from graph/ after npm run build with Playwright Firefox."""
+import json
 import os
+from pathlib import Path
 import subprocess
 from playwright.sync_api import expect, sync_playwright
 
@@ -45,6 +47,83 @@ def smoke():
             find('#example').click()
             expect(find('#visitPanel')).to_be_hidden()
             expect(info).to_have_text('')
+
+            partial = 'examples/ozmaspan.partial.json'
+            frame = json.loads(Path(snapshot).read_text())
+            frame['graph']['edges'].append(frame['graph']['edges'][0])
+            evidence = json.loads(Path(partial).read_text())
+            evidence['visits'][0]['edgeIndex'] = 3
+
+            def file(value):
+                return dict(name='input.json', mimeType='application/json', buffer=json.dumps(value).encode())
+
+            def svg():
+                with page.expect_download() as download:
+                    find('#exportSvg').click()
+                return download.value.path().read_bytes()
+
+            find('#open').set_input_files(file(frame))
+            expect(upload).to_be_enabled()
+            expect(find('#source')).to_contain_text('demo')
+            before = svg()
+            upload.set_input_files(file(evidence))
+            expect(info).to_contain_text('Partial traversal')
+            expect(info).to_contain_text('Unknown gap')
+            expect(info).to_contain_text('edge index 3')
+            expect(edge).to_be_visible()
+            assert svg() == before
+            find('#nextVisit').click()
+            expect(info).to_contain_text('Partial traversal')
+            expect(info).not_to_contain_text('Unknown gap')
+            expect(info).to_contain_text('Predecessors: v1')
+            evidence['visits'][0]['payload'] = 'private-canary'
+            upload.set_input_files(file(evidence))
+            expect(find('#status')).to_contain_text('rejected')
+            assert 'private-canary' not in page.content()
+            expect(info).to_have_text('')
+            expect(edge).to_be_hidden()
+
+            # Revoke a live frame, including a read still pending when the owner clears it.
+            page.add_init_script('window.EventSource = class extends EventTarget { constructor(){super();window.stream=this} close(){} }')
+            page.goto(url + '#live=' + 'a'*64)
+            page.reload()
+            find('#connect').click()
+
+            def emit(event):
+                page.evaluate('([type,data]) => window.stream.dispatchEvent(new MessageEvent(type,{data}))',
+                              [event, json.dumps(frame)])
+
+            emit('snapshot')
+            upload.set_input_files(partial)
+            expect(info).to_contain_text('Unknown gap')
+            emit('clear')
+            expect(upload).to_be_disabled()
+            expect(info).to_have_text('')
+            expect(edge).to_be_hidden()
+            expect(find('#visit option')).to_have_count(0)
+            emit('snapshot')
+            page.evaluate('''() => {
+              const read=File.prototype.text;
+              File.prototype.text=function(){
+                const text=read.call(this);
+                return new Promise(resolve=>{window.finish=async()=>resolve(await text)});
+              };
+            }''')
+            upload.set_input_files(partial)
+            emit('clear')
+            emit('snapshot')
+            page.evaluate('() => window.finish()')
+            expect(upload).to_be_enabled()
+            expect(info).to_have_text('')
+            expect(edge).to_be_hidden()
+            upload.set_input_files(partial)
+            page.evaluate('() => window.finish()')
+            expect(info).to_contain_text('Unknown gap')
+            frame['aperture']['stale'] = True
+            emit('snapshot')
+            expect(upload).to_be_disabled()
+            expect(info).to_have_text('')
+            expect(edge).to_be_hidden()
             assert not errors, errors
             print('Traversal smoke passed in', browser.browser_type.name, browser.version)
             browser.close()

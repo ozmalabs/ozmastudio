@@ -489,10 +489,10 @@ function fileHandler(id,action) {
   el(id).onchange=e=>{const file=e.target.files[0];e.target.value='';if(file) action(file);};
 }
 fileHandler('open',file=>open(()=>{if(file.size>10*1024*1024)throw Error();return file.text();},`Local · ${file.name}`));
-let visitSnapshot, visitRequest=0, visits=[];
+let visitSnapshot, visitRequest=0, visits=[], partial=false;
 const visitSelect=el('visit'), visitLayer=el('visitEdge');
 function resetVisits(snapshot){
-  visitRequest++;visitSnapshot=snapshot;visits=[];
+  visitRequest++;visitSnapshot=snapshot;visits=[];partial=false;
   visitSelect.replaceChildren();el('visitInfo').textContent='';
   el('visitPanel').hidden=visitLayer.hidden=true;visitLayer.width=1;
 }
@@ -501,8 +501,13 @@ function drawVisit(){
   if(!v)return;
   const a=positions.find(m=>m.node.id===v.source), b=positions.find(m=>m.node.id===v.target);
   visitLayer.hidden=!!regionView?.members || !a || !b;
-  const info=`${i+1} of ${visits.length} · ${v.id} · ${v.source} → ${v.target} · ${v.kind} · ${v.basis} · ${v.phase}. `+
-    `Predecessors: ${v.predecessors.join(', ') || 'none'}.`+(visitLayer.hidden?' Edge outside current detail view.':'');
+  const parents=v.missingPredecessors
+    ? `Unknown gap: some predecessors are missing. Known predecessors: ${v.predecessors.join(', ') || 'none listed'}.`
+    : `Predecessors: ${v.predecessors.join(', ') || 'none'}.`;
+  const info=(partial?'Partial traversal · evidence incomplete. ':'')+
+    `${i+1} of ${visits.length} · ${v.id} · ${v.source} → ${v.target} · ${v.kind} · `+
+    (v.edgeIndex===undefined?'':`edge index ${v.edgeIndex} · `)+`${v.basis} · ${v.phase}. `+
+    parents+(visitLayer.hidden?' Edge outside current detail view.':'');
   if(el('visitInfo').textContent!==info)el('visitInfo').textContent=info;
   if(visitLayer.hidden)return;
   const c=overlay('visitEdge').getContext('2d');
@@ -532,9 +537,10 @@ fileHandler('bindTraversal',async file=>{
     if(!visitSnapshot || file.size>10*1024*1024)throw Error();
     const text=await file.text();
     if(request!==visitRequest)return;
-    visits=bindTraversal(visitSnapshot,JSON.parse(text)).visits;
-    if(!visits.length){status('Traversal contains no visits.');return;}
-    for(const v of visits)visitSelect.add(new Option(`${v.id} · ${v.basis} · ${v.phase}`));
+    const bound=bindTraversal(visitSnapshot,JSON.parse(text));
+    visits=bound.visits;partial=!bound.complete;
+    if(!visits.length){status(partial?'Partial traversal: no visits supplied. Evidence incomplete.':'Traversal contains no visits.');return;}
+    for(const v of visits)visitSelect.add(new Option(`${v.id} · ${v.basis} · ${v.phase}`+(v.missingPredecessors?' · unknown gap':'')));
     el('visitPanel').hidden=false;chooseVisit(0);visitSelect.focus();
     status('Traversal bound to this frame. File order does not imply causality.');
   }catch{

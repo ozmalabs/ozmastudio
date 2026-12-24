@@ -8,16 +8,17 @@ export type Visit = Edge & {
   phase: 'started' | 'completed' | 'failed';
   predecessors: string[];
 };
-export type Traversal = {
-  schema: 'ozma.traversal/v1';
+export type VisitV2 = Visit & {missingPredecessors: boolean; edgeIndex: number};
+type Pins = {
   source: string;
   apertureId: string;
   scope: string;
   generation: number;
   revision: number;
-  visits: Visit[];
-  complete: true;
 };
+export type TraversalV1 = Pins & {schema: 'ozma.traversal/v1'; visits: Visit[]; complete: true};
+export type TraversalV2 = Pins & {schema: 'ozma.traversal/v2'; visits: VisitV2[]; complete: boolean};
+export type Traversal = TraversalV1 | TraversalV2;
 
 function check(ok: unknown): asserts ok {
   if (!ok) throw Error('Invalid traversal for this snapshot');
@@ -34,31 +35,47 @@ export function bindTraversal(snapshot: Snapshot, value: unknown): Traversal {
   const {source, revision, aperture, graph} = admit(snapshot);
   const {id: apertureId, scope, generation} = aperture;
   check(!aperture.stale && exact(value, ['schema','source','apertureId','scope','generation','revision','visits','complete']) &&
-    value.schema === 'ozma.traversal/v1' && value.complete === true && value.source === source &&
+    typeof value.complete === 'boolean' && (value.schema === 'ozma.traversal/v2' ||
+      (value.schema === 'ozma.traversal/v1' && value.complete)) && value.source === source &&
     value.apertureId === apertureId && value.scope === scope && value.generation === generation && value.revision === revision &&
     Array.isArray(value.visits) && value.visits.length <= MAX_TRAVERSAL_VISITS);
 
+  const pins = {source, apertureId, scope, generation, revision};
+  const result: Traversal = value.schema === 'ozma.traversal/v2'
+    ? {...pins, schema: value.schema, complete: value.complete, visits: []}
+    : {...pins, schema: value.schema, complete: true, visits: []};
+  const fields = ['id','source','target','kind','basis','phase','predecessors'];
   const edges = new Map<string, Edge | null>();
-  for (const edge of graph.edges) {
+  if (result.schema === 'ozma.traversal/v2') fields.push('missingPredecessors','edgeIndex');
+  else for (const edge of graph.edges) {
     const k = key(edge);
     edges.set(k, edges.has(k) ? null : edge);
   }
-  const visits: Visit[] = [];
   const pending = new Map<string, number>();
   for (const item of value.visits) {
-    check(exact(item, ['id','source','target','kind','basis','phase','predecessors']));
+    check(exact(item, fields));
     const {id, source, target, kind, basis, phase, predecessors} = item;
     check(visitId(id) && !pending.has(id) && typeof source === 'string' && typeof target === 'string' &&
       typeof kind === 'string' && kind.length && (basis === 'observed' || basis === 'inferred' || basis === 'declared') &&
       (phase === 'started' || phase === 'completed' || phase === 'failed') && Array.isArray(predecessors) &&
       predecessors.length <= 128 && predecessors.length < value.visits.length && predecessors.every(visitId) && new Set(predecessors).size === predecessors.length);
-    const edge = edges.get(key({source, target, kind}));
-    check(edge);
-    visits.push({...edge, id, basis, phase, predecessors: [...predecessors]});
+    const visit: Visit = {source, target, kind, id, basis, phase, predecessors: [...predecessors]};
+    if (result.schema === 'ozma.traversal/v2') {
+      const {missingPredecessors, edgeIndex} = item;
+      check(typeof missingPredecessors === 'boolean' && !(result.complete && missingPredecessors) &&
+        typeof edgeIndex === 'number' && Number.isSafeInteger(edgeIndex) && edgeIndex >= 0 && edgeIndex < graph.edges.length);
+      const edge = graph.edges[edgeIndex];
+      check(edge.source === source && edge.target === target && edge.kind === kind);
+      result.visits.push({...visit, missingPredecessors, edgeIndex});
+    } else {
+      check(edges.get(key(visit)));
+      result.visits.push(visit);
+    }
     pending.set(id, predecessors.length);
   }
 
   // Check the causal DAG independently of producer display order and domain graph cycles.
+  const {visits} = result;
   const successors = new Map<string, string[]>();
   const ready: string[] = [];
   for (const {id, predecessors} of visits) {
@@ -77,5 +94,5 @@ export function bindTraversal(snapshot: Snapshot, value: unknown): Traversal {
     }
   }
   check(ready.length === visits.length);
-  return {schema: value.schema, source, apertureId, scope, generation, revision, visits, complete: true};
+  return result;
 }
