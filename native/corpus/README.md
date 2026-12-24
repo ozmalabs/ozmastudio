@@ -74,7 +74,10 @@ python3 tools/check_corpus.py --local "$PORTMASTER_ROOT"
 
 The last command reads `doomengines/iwads/{DOOM,DOOM2}.WAD` and
 `quake/quakepaks/pak0.pak` below the supplied root. It verifies digests
-before and after and compares every live result. Add `--write` to regenerate
+before and after and compares every live result. A separate Python directory
+reader checks every IWAD map marker and PAK BSP name and index against the
+native inspector, so matching totals cannot hide a missing or swapped entry.
+Add `--write` to regenerate
 after reviewing changes. The reader fingerprint combines the SHA-256 digests
 of the source modules listed in `tools/check_corpus.py`. CI replays all
 playable controls, reinspects the CC0 sources and checks the stored private

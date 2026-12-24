@@ -4,6 +4,8 @@ from collections import Counter
 import hashlib
 import json
 from pathlib import Path
+import re
+import struct
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,10 +30,40 @@ def digest(path):
         return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
-def inspect(path, expected):
+def directory_entries(path):
+    """Independent inventory for the three pinned inputs, not a general importer."""
+    with path.open('rb') as source:
+        magic, first, second = struct.unpack('<4sII', source.read(12))
+        if magic == b'IWAD':
+            offset, count = second, first
+            record = struct.Struct('<8x8s')
+            pattern = re.compile(rb'E[0-9]M[0-9]|MAP[0-9]{2}')
+        elif magic == b'PACK' and second % 64 == 0:
+            offset, count = first, second // 64
+            record = struct.Struct('<56s8x')
+            pattern = re.compile(rb'.+\.bsp', re.IGNORECASE)
+        else:
+            raise SystemExit(f'Unexpected directory format: {path.name}')
+        source.seek(offset)
+        entries = set()
+        for index in range(count):
+            raw, = record.unpack(source.read(record.size))
+            name = raw.split(b'\0', 1)[0]
+            if pattern.fullmatch(name):
+                entries.add((index, name.decode('ascii')))
+        return entries
+
+
+def inspect(path, expected, *, audit_directory=False):
     if digest(path) != expected:
         raise SystemExit(f'Unexpected source digest: {path.name}')
     rows = json.loads(subprocess.check_output([ROOT / 'target/debug/ozma-native', 'inspect', path]))
+    if audit_directory:
+        expected_entries = directory_entries(path)
+        reported = {(r['index'], r['entry']) for r in rows}
+        if expected_entries != reported or len(rows) != len(reported):
+            raise SystemExit(f'Native inspector omitted, duplicated or misidentified entries: {path.name}')
+        print(f'{path.name}: {len(reported)} directory positions and names independently matched')
     if digest(path) != expected or not rows or any(r['sha256'] != expected for r in rows):
         raise SystemExit(f'Changed source: {path.name}')
     return rows
@@ -68,7 +100,8 @@ def main():
         fingerprint.update(bytes.fromhex(digest(ROOT / 'src' / f'{name}.rs')))
     revision = fingerprint.hexdigest()
     if args.local:
-        observations = {label: inspect(args.local / path, sha) for label, (path, sha, _) in LOCAL.items()}
+        observations = {label: inspect(args.local / path, sha, audit_directory=True)
+                        for label, (path, sha, _) in LOCAL.items()}
     else:
         observations = json.loads(PRIVATE.read_text())['observations']
     if set(observations) != set(LOCAL):
