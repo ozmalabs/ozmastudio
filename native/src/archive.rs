@@ -197,13 +197,11 @@ impl Archive {
                             "P_END" | "PP_END" => ns = "global".into(),
                             _ => {}
                         };
-                        if name.len() == 4
-                            && name.starts_with('E')
-                            && name.as_bytes()[1].is_ascii_digit()
-                            && name.as_bytes()[2] == b'M'
-                        {
-                            map = Some(name.clone());
-                        } else if name.starts_with("MAP") && name.len() == 5 {
+                        if matches!(
+                            name.as_bytes(),
+                            [b'E', b'0'..=b'9', b'M', b'0'..=b'9']
+                                | [b'M', b'A', b'P', b'0'..=b'9', b'0'..=b'9']
+                        ) {
                             map = Some(name.clone());
                         }
                     }

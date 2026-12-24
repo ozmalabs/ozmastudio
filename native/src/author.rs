@@ -29,7 +29,7 @@ impl Document {
             return Err("editor source too large".into());
         }
         let identity = format!("{:x}:{}", Sha256::digest(&bytes), entry.unwrap_or_default());
-        let (game, mounts) = if let Some(name) = entry {
+        let (game, mut mounts) = if let Some(name) = entry {
             let archive = Archive::from_bytes(path, bytes).map_err(|e| e.to_string())?;
             let game = match archive.kind() {
                 ArchiveKind::Pak => LevelGame::from_bsp_map(
@@ -83,6 +83,15 @@ impl Document {
             }
             (LevelGame::from_bsp_map(map, 1)?, rows)
         };
+        mounts.insert(
+            1,
+            if crate::compat::route(&identity[..64], entry.unwrap_or_default()).is_some() {
+                "BASE PLAYABLE / STUDIO RULES / EDITS UNTESTED"
+            } else {
+                "UNSUPPORTED / NO COMPLETION PROOF / TEST ONLY"
+            }
+            .into(),
+        );
         let mut entities = vec![game.title()];
         match &game {
             LevelGame::Sector(g) => {

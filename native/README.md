@@ -63,7 +63,7 @@ cargo run --offline --example record_route_traces
 
 ## Fixtures and third-party manifest
 
-Original deterministic archive fixtures live in `fixtures/` with `PROVENANCE.md`, checksum files and generators. The two catalogue seeds are verified with `python3 fixtures/generate_fixtures.py --check`; the original Relay Lock sector layout and Parallax Atrium BSP/PAK play-test fixtures are verified with `python3 fixtures/generate_level_fixtures.py --check`. All are CC0 and contain no third-party game content. The play-test fixtures intentionally omit engine BSP visibility/lightmap/node/hull data and are not complete Doom- or Quake-engine maps.
+Original deterministic archive fixtures live in `fixtures/` with `PROVENANCE.md`, checksum files and generators. The two catalogue seeds are verified with `python3 fixtures/generate_fixtures.py --check`; the original Relay Lock sector layout and Parallax Atrium BSP/PAK play-test fixtures are verified with `python3 fixtures/generate_level_fixtures.py --check`. All are CC0 and contain no third-party game content. Relay Lock omits classic engine BSP data; Parallax includes simplified visibility, lightmaps, nodes and hulls. Neither is qualified against an original engine.
 
 `SBOM.cdx.json` and `THIRD_PARTY_LICENSES.md` inventory all 139 resolved Linux Cargo packages plus platform requirements from the locked build. Regenerate or check with `python3 tools/generate_sbom.py --check`. Retain the relevant notices when distributing a binary.
 
@@ -152,6 +152,15 @@ tick against uninterrupted play through the recorded exits. The window gate
 compares 60 ticks with 30 + process restart + 30, also recreating the live
 renderer halfway through the resumed smoke run. This is deliberate device
 recreation, not recovery from an arbitrary GPU driver failure.
+
+## Import compatibility (N12)
+
+Run `target/debug/ozma-native inspect FILE` before trying a map. The JSON
+inspector reports each entry's highest proven result, source digest, runtime
+initialization, missing requirements, unsupported triggers, substituted
+materials and completion trace where available. See the [map table](corpus/RESULTS.md)
+and [verification method](corpus/README.md). Unverified launches are experimental,
+not a claim that a commercial level is playable.
 
 ## Current scope
 

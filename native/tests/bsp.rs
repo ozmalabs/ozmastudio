@@ -59,6 +59,38 @@ fn parses_faces_entities_and_spawn() {
 }
 
 #[test]
+fn accepts_one_terminator_and_mono_light_samples_only_in_range() {
+    let mut bytes = minimal_bsp();
+    let off = |b: &[u8], i: usize| {
+        u32::from_le_bytes(b[4 + i * 8..8 + i * 8].try_into().unwrap()) as usize
+    };
+    let start = off(&bytes, 0);
+    let end = off(&bytes, 1);
+    let mut entities = bytes[start..end].to_vec();
+    entities.push(0);
+    let new = bytes.len() as u32;
+    bytes[4..8].copy_from_slice(&new.to_le_bytes());
+    bytes[8..12].copy_from_slice(&(entities.len() as u32).to_le_bytes());
+    bytes.extend(entities);
+    let face = off(&bytes, 7);
+    bytes[face + 16..face + 20].copy_from_slice(&0i32.to_le_bytes());
+    let light = bytes.len() as u32;
+    bytes[68..72].copy_from_slice(&light.to_le_bytes());
+    bytes[72..76].copy_from_slice(&1u32.to_le_bytes());
+    assert!(BspMap::from_bytes(&bytes).is_err());
+    bytes.push(97);
+    assert_eq!(
+        BspMap::from_bytes(&bytes).unwrap().face_lightmaps[0]
+            .as_ref()
+            .unwrap()
+            .average(),
+        [97; 3]
+    );
+    bytes[new as usize + 2] = 0;
+    assert!(BspMap::from_bytes(&bytes).is_err());
+}
+
+#[test]
 fn rejects_bad_input() {
     let mut bytes = minimal_bsp();
     bytes.truncate(12);

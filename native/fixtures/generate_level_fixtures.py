@@ -326,7 +326,7 @@ def pack_parallax_bsp() -> bytes:
 "max" "672 256 336"
 }
 '''
-    lumps[0] = bytearray(entities)
+    lumps[0] = bytearray(entities + b'\0')
     # One original clip plane; room interior is positive/front.
     lumps[1] += struct.pack("<4fi", 1.0, 0.0, 0.0, -1.0, 0)
 
@@ -361,7 +361,7 @@ def pack_parallax_bsp() -> bytes:
             height = max(1, bmax_t - bmin_t + 1)
             level = 160 if face["material"] == 1 else 80 if face["material"] == 2 else 112
             light_offset = len(lumps[8])
-            lumps[8] += bytes([level]) * (width * height * 3)
+            lumps[8] += bytes([level]) * (width * height)
             # BSP29 dface_t (20 bytes): planenum i16, side i16, firstedge i32,
             # numedges i16, texinfo i16, styles[4], lightofs i32.
             lumps[7] += struct.pack("<hhihh4Bi", 0, 0, first_surf, len(ids), face["material"], 0, 255, 255, 255, light_offset)

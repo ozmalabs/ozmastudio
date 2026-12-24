@@ -122,6 +122,26 @@ fn wad(signature: &[u8; 4], lumps: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 #[test]
+fn corpus_preserves_duplicate_markers_without_merging_or_inventing_maps() {
+    let path = temp(&wad(
+        b"PWAD",
+        &[
+            ("MAPAA", b""),
+            ("MAP01", b""),
+            ("E1MX", b""),
+            ("MAP01", b""),
+        ],
+    ));
+    let rows = ozma_native::compat::inspect(&path).unwrap();
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!((rows[0].index, rows[1].index), (Some(1), Some(3)));
+    assert!(rows
+        .iter()
+        .all(|r| r.entry == "MAP01" && r.status == "catalogued" && r.reason.contains("ambiguous")));
+}
+
+#[test]
 fn wad_stack_requires_one_base_and_overlays_shadow_in_order() {
     let base = temp(&wad(b"IWAD", &[("MAP01", &[1]), ("TEX", &[2])]));
     let overlay = temp(&wad(b"PWAD", &[("MAP01", &[3]), ("OTHER", &[4])]));

@@ -24,6 +24,8 @@ jobs:
       - run: python3 native/fixtures/generate_level_fixtures.py --check && (cd native/fixtures && sha256sum -c LEVEL_SHA256SUMS && sha256sum -c TRACE_SHA256SUMS)
       - run: python3 native/tools/generate_sbom.py --check
       - run: cargo build --locked --manifest-path native/Cargo.toml
+      - run: python3 native/fixtures/generate_corpus.py --check && (cd native/fixtures/corpus && sha256sum -c SHA256SUMS)
+      - run: python3 native/tools/check_corpus.py
       - run: cargo build --locked --manifest-path native/Cargo.toml --example record_route_traces
       - run: xvfb-run -a native/target/debug/ozma-native --smoke 60 --mute
       - run: xvfb-run -a native/target/debug/ozma-native --sector-wad native/fixtures/relay_lock.pwad MAP01 --smoke 30 --mute

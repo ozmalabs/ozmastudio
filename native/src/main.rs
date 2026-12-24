@@ -6,6 +6,7 @@ const HELP: &str = "Ozma Native — Rift Station and imported 3D levels
 
 USAGE: ozma-native [OPTIONS] [LEVEL]
        ozma-native archives FILE...
+       ozma-native inspect FILE   Map compatibility JSON; no gameplay
        ozma-native assets-wad FILE
 
 OPTIONS:
@@ -45,6 +46,22 @@ fn value<T: std::str::FromStr>(
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|s| s == "inspect") {
+        if args.len() != 2 {
+            eprintln!("usage: ozma-native inspect FILE");
+            return ExitCode::from(2);
+        }
+        return match ozma_native::compat::inspect(std::path::Path::new(&args[1])) {
+            Ok(rows) => {
+                println!("{}", serde_json::to_string(&rows).unwrap());
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("inspect: {e}");
+                ExitCode::from(2)
+            }
+        };
+    }
     if args.first().map(String::as_str) == Some("archives") {
         return match archive_cli(&args[1..]) {
             Ok(()) => ExitCode::SUCCESS,

@@ -81,7 +81,7 @@ fn prop(entity: &Entity, key: &str, default: f32) -> f32 {
         .filter(|value| value.is_finite())
         .unwrap_or(default)
 }
-fn bounds(e: &Entity) -> Option<([f32; 3], [f32; 3])> {
+pub(crate) fn bounds(e: &Entity) -> Option<([f32; 3], [f32; 3])> {
     // Original fixture trigger volumes use explicit bounds keys; older brush
     // entities may supply both spellings in their source mapping.
     let first = e.get("min").or_else(|| e.get("mins"))?;

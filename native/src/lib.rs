@@ -5,6 +5,7 @@ pub mod audio;
 pub mod author;
 pub mod bsp;
 pub mod bsp_game;
+pub mod compat;
 pub mod cooked;
 pub mod doom_assets;
 pub mod editor;

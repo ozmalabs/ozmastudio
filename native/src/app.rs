@@ -106,6 +106,9 @@ impl Session {
         if bytes.len() as u64 > MAX_ARCHIVE_BYTES {
             return Err("level exceeds size limit".into());
         }
+        if crate::compat::route(&format!("{:x}", Sha256::digest(&bytes)), name).is_none() {
+            eprintln!("Unsupported for verified play: no tested completion for this source/entry. Experimental Studio rules only; run `ozma-native inspect FILE` for diagnostics.");
+        }
         let content = format!(
             "{:x}",
             Sha256::new()

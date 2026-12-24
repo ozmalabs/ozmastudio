@@ -221,6 +221,11 @@ fn records(lump: Lump, stride: usize, label: &'static str) -> Result<usize, BspE
 }
 
 fn entity_parse(bytes: &[u8]) -> Result<Vec<Entity>, BspError> {
+    // BSP29 stores the terminating C string NUL inside the entity lump.
+    let bytes = bytes.strip_suffix(&[0]).unwrap_or(bytes);
+    if bytes.contains(&0) {
+        return Err(BspError::Invalid("embedded entity NUL"));
+    }
     let source =
         std::str::from_utf8(bytes).map_err(|_| BspError::Invalid("entities are not UTF-8"))?;
     let chars: Vec<char> = source.chars().collect();
@@ -603,11 +608,11 @@ impl BspMap {
             let bmax_s = (max_s / 16.0).ceil() as i32;
             let bmin_t = (min_t / 16.0).floor() as i32;
             let bmax_t = (max_t / 16.0).ceil() as i32;
-            let width = (bmax_s - bmin_s + 1).max(1) as usize;
-            let height = (bmax_t - bmin_t + 1).max(1) as usize;
+            let width = (i64::from(bmax_s) - i64::from(bmin_s) + 1).max(1) as usize;
+            let height = (i64::from(bmax_t) - i64::from(bmin_t) + 1).max(1) as usize;
+            // BSP29 uses one intensity byte per luxel, not RGB triples.
             let count = width
                 .checked_mul(height)
-                .and_then(|pixels| pixels.checked_mul(3))
                 .ok_or(BspError::Invalid("lightmap size"))?;
             let offset = face.light_offset as usize;
             let end = offset
@@ -616,10 +621,7 @@ impl BspMap {
             let raw = lighting
                 .get(offset..end)
                 .ok_or(BspError::Invalid("face lightmap range"))?;
-            let samples = raw
-                .chunks_exact(3)
-                .map(|rgb| [rgb[0], rgb[1], rgb[2]])
-                .collect();
+            let samples = raw.iter().map(|&l| [l; 3]).collect();
             face_lightmaps.push(Some(FaceLightmap {
                 width,
                 height,
