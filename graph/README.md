@@ -1,5 +1,15 @@
 # Studio graph experiences
 
+## OzmaSpan traversal in the browser
+
+From `graph/`, run `npm run studio`. Open [the synthetic snapshot](examples/ozmaspan.snapshot.json), then use **OzmaSpan traversal → Bind traversal** with [its separate overlay](examples/ozmaspan.traversal.json). Use the visit selector's arrow keys or Previous/Next visit. The primary graph highlights the selected edge in gold and rings its declared target. Switch to record detail if regions hide the edge. File order is for navigation; only explicit predecessors express causality. Repeated visits retain separate IDs, basis and phase. A declared or inferred visit does not prove execution.
+
+`bindTraversal(snapshot, value)` requires owner-filtered input on both sides. The owner must authorize every visible fact and supply opaque local IDs. Studio checks consistency only. The closed `ozma.traversal/v1` JSON shape in the fixture requires `complete: true`, matching source, aperture ID, scope, generation and revision, and a fresh admitted snapshot. Up to 4,096 visits are allowed (10 MiB file limit). IDs use `v` followed by a positive decimal integer without leading zeros. Predecessors must be distinct, resolvable and acyclic. Each visit names exactly one visible `(source, target, kind)` in graph orientation, including for reverse lookups. Duplicate matching triples are ambiguous. Basis is `observed`, `inferred` or `declared`; phase is `started`, `completed` or `failed`. Extra fields are rejected. Keep private identifiers, payloads and logs out of both files.
+
+Binding pauses recording playback. Replacing the snapshot, changing frames, clearing or attempting a replacement overlay discards prior visits. The local highlight and visit data stay outside recordings, exports and Studio display feeds. No traversal fields are added to graph edges.
+
+Run `npm run build` then `npm test` from `graph/`. With Python Playwright and Firefox installed, `python3 tests/traversal_browser.py` exercises the local UI and verifies that navigation changes the highlight.
+
 ## Rift Station — native desktop game
 
 Run `python3 graph/desktop.py --rift` from the Studio repository with Python 3 and Tk on a desktop. The optional Linux `aplay` utility plays synthesized sounds. No game binaries, external levels, network or browser are required. The simulation runs in the Studio process and the map uses Studio's graph admission and line-of-sight edges.

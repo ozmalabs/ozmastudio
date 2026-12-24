@@ -1,0 +1,10 @@
+{
+  "schema":"ozma.traversal/v1", "source":"demo", "apertureId":"public", "scope":"example", "generation":2, "revision":7,
+  "visits":[
+    {"id":"v1","source":"nodeA","target":"nodeB","kind":"transition","basis":"observed","phase":"completed","predecessors":[]},
+    {"id":"v2","source":"nodeB","target":"nodeA","kind":"retry","basis":"inferred","phase":"started","predecessors":["v1"]},
+    {"id":"v3","source":"nodeA","target":"nodeB","kind":"transition","basis":"observed","phase":"failed","predecessors":["v2"]},
+    {"id":"v4","source":"nodeB","target":"nodeC","kind":"transition","basis":"declared","phase":"completed","predecessors":["v1","v3"]}
+  ],
+  "complete":true
+}
