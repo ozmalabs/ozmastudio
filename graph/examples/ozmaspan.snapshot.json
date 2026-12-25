@@ -1,0 +1,8 @@
+{
+  "source":"demo", "revision":7,
+  "aperture":{"id":"public","scope":"example","generation":2,"omittedNodes":null,"omittedEdges":null,"stale":false},
+  "graph":{
+    "nodes":[{"id":"nodeA","label":"Submit","kind":"step"},{"id":"nodeB","label":"Check","kind":"step"},{"id":"nodeC","label":"Finish","kind":"step"}],
+    "edges":[{"source":"nodeA","target":"nodeB","kind":"transition"},{"source":"nodeB","target":"nodeA","kind":"retry"},{"source":"nodeB","target":"nodeC","kind":"transition"}]
+  }
+}

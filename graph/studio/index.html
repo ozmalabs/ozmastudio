@@ -83,6 +83,20 @@
         </div>
       </section>
       <section>
+        <h3>OzmaSpan traversal</h3>
+        <label class="file">Bind traversal<input id="bindTraversal" type="file" accept=".json,application/json" aria-label="Bind traversal to current frame" disabled></label>
+        <div id="visitPanel" hidden>
+          <label for="visit">Visit in file order</label>
+          <select id="visit"></select>
+          <div class="workspace-actions">
+            <button id="prevVisit" type="button">Previous visit</button>
+            <button id="nextVisit" type="button">Next visit</button>
+          </div>
+          <p id="visitInfo" role="status" aria-atomic="true"></p>
+          <button id="clearVisits" type="button">Clear traversal</button>
+        </div>
+      </section>
+      <section>
         <h3>Composition</h3>
         <label class="file compose">
           <input id="sources" type="file" multiple accept=".json,application/json" aria-describedby="sourcesHelp">
@@ -256,6 +270,7 @@
         <canvas id="particles" aria-hidden="true" hidden></canvas>
         <canvas id="bounds" aria-hidden="true"></canvas>
         <canvas id="pulses" aria-hidden="true"></canvas>
+        <canvas id="visitEdge" aria-hidden="true" hidden></canvas>
         <canvas id="secondWorld" aria-hidden="true" hidden></canvas>
         <canvas id="secondary" aria-label="Comparison visualization" aria-describedby="secondaryLabel shared secondHint">Explore graph data in Records.</canvas>
         <span class="view-label" id="primaryLabel">Primary</span>

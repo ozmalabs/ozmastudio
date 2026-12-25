@@ -278,7 +278,8 @@ input[type=checkbox] { flex: none; width: 16px; height: 16px; cursor: pointer; }
 #viewport.comparing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #gpu, #canvas, #world, #particles, #primaryLabel { grid-area: 1 / 1; }
 #gpu, #world, #secondWorld, #particles { pointer-events: none; background: transparent; }
-#bounds, #pulses {
+#visitInfo { overflow-wrap: anywhere; }
+#bounds, #pulses, #visitEdge {
   position: absolute;
   grid-area: 1 / 1 / 2 / 2;
   inset: 0;

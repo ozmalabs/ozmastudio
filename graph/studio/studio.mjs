@@ -28,6 +28,7 @@ export {camera};
 import {parseWorkspace,serializeWorkspace,pickIndex} from '../dist/index.js';
 import {paintWorld,releaseWorld,observedFlows,parseShots,shotAt} from '../dist/index.js';
 import {presentation} from './display.mjs';
+import {bindTraversal} from '../dist/index.js';
 let primaryPick,secondaryPick;
 let loadId=0, presetId=0, activeCues, audio;
 const sound=document.createElement('button');
@@ -215,6 +216,7 @@ function draw(extra={}) {
   }
   pulse();if(!el('pulses').hidden)layers.push(el('pulses'));
   animateParticles();if(!emitter.hidden)layers.push(emitter);
+  drawVisit(); // Local inspection only; keep traversal pixels out of both display feeds.
   sharing.send(layers);
   mirror(layers,
     `${el('source').textContent} · ${depthMarks?'3D':preset.experience.layout} · ${el('stats').textContent}`,fadeNext);
@@ -251,6 +253,11 @@ function render() {
   primaryPick=secondaryPick=undefined;
   cancelAnimationFrame(animation);
   const original=frames[index]?.snapshot;
+  if(original!==visitSnapshot){
+    if(visits.length)status('Frame changed. Traversal cleared.');
+    resetVisits(original);
+  }
+  el('bindTraversal').disabled=!original || original.aperture.stale;
   anchors=new Map(landmarks.filter(l=>l.binding===binding()).map(l=>[l.id,l]));
   const graph=original && anchors.size?{...original.graph,nodes:original.graph.nodes.map(n=>{
     const region=anchors.get(n.id)?.region;return region?{...n,group:region}:n;
@@ -482,6 +489,64 @@ function fileHandler(id,action) {
   el(id).onchange=e=>{const file=e.target.files[0];e.target.value='';if(file) action(file);};
 }
 fileHandler('open',file=>open(()=>{if(file.size>10*1024*1024)throw Error();return file.text();},`Local · ${file.name}`));
+let visitSnapshot, visitRequest=0, visits=[], partial=false;
+const visitSelect=el('visit'), visitLayer=el('visitEdge');
+function resetVisits(snapshot){
+  visitRequest++;visitSnapshot=snapshot;visits=[];partial=false;
+  visitSelect.replaceChildren();el('visitInfo').textContent='';
+  el('visitPanel').hidden=visitLayer.hidden=true;visitLayer.width=1;
+}
+function drawVisit(){
+  const i=visitSelect.selectedIndex, v=visits[i];
+  if(!v)return;
+  const a=positions.find(m=>m.node.id===v.source), b=positions.find(m=>m.node.id===v.target);
+  visitLayer.hidden=!!regionView?.members || !a || !b;
+  const parents=v.missingPredecessors
+    ? `Unknown gap: some predecessors are missing. Known predecessors: ${v.predecessors.join(', ') || 'none listed'}.`
+    : `Predecessors: ${v.predecessors.join(', ') || 'none'}.`;
+  const info=(partial?'Partial traversal · evidence incomplete. ':'')+
+    `${i+1} of ${visits.length} · ${v.id} · ${v.source} → ${v.target} · ${v.kind} · `+
+    (v.edgeIndex===undefined?'':`edge index ${v.edgeIndex} · `)+`${v.basis} · ${v.phase}. `+
+    parents+(visitLayer.hidden?' Edge outside current detail view.':'');
+  if(el('visitInfo').textContent!==info)el('visitInfo').textContent=info;
+  if(visitLayer.hidden)return;
+  const c=overlay('visitEdge').getContext('2d');
+  const dx=b.x-a.x,dy=b.y-a.y,x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+  c.beginPath();c.moveTo(a.x,a.y);
+  if(v.source===v.target)c.bezierCurveTo(a.x-38,a.y-46,a.x+38,a.y-46,a.x,a.y);
+  else if(!world.hidden || preset.experience.style==='tiles')c.lineTo(b.x,b.y);
+  else if(preset.experience.style==='stars')c.quadraticCurveTo(x+dy*.16,y-dx*.16,b.x,b.y);
+  else c.bezierCurveTo(x,a.y,x,b.y,b.x,b.y);
+  c.moveTo(b.x+b.r+5,b.y);c.arc(b.x,b.y,b.r+5,0,Math.PI*2);
+  c.strokeStyle='#10131c';c.lineWidth=7;c.stroke();
+  c.strokeStyle='#ffda61';c.lineWidth=3;c.stroke();
+}
+function chooseVisit(i){
+  visitSelect.selectedIndex=i;
+  el('prevVisit').disabled=i<=0;el('nextVisit').disabled=i>=visits.length-1;
+  drawVisit();
+}
+visitSelect.onchange=()=>chooseVisit(visitSelect.selectedIndex);
+el('prevVisit').onclick=()=>chooseVisit(visitSelect.selectedIndex-1);
+el('nextVisit').onclick=()=>chooseVisit(visitSelect.selectedIndex+1);
+el('clearVisits').onclick=()=>{resetVisits(visitSnapshot);el('bindTraversal').focus();status('Traversal cleared.');};
+fileHandler('bindTraversal',async file=>{
+  stop();resetVisits(frames[index]?.snapshot);
+  const request=visitRequest;
+  try{
+    if(!visitSnapshot || file.size>10*1024*1024)throw Error();
+    const text=await file.text();
+    if(request!==visitRequest)return;
+    const bound=bindTraversal(visitSnapshot,JSON.parse(text));
+    visits=bound.visits;partial=!bound.complete;
+    if(!visits.length){status(partial?'Partial traversal: no visits supplied. Evidence incomplete.':'Traversal contains no visits.');return;}
+    for(const v of visits)visitSelect.add(new Option(`${v.id} · ${v.basis} · ${v.phase}`+(v.missingPredecessors?' · unknown gap':'')));
+    el('visitPanel').hidden=false;chooseVisit(0);visitSelect.focus();
+    status('Traversal bound to this frame. File order does not imply causality.');
+  }catch{
+    if(request===visitRequest){resetVisits(visitSnapshot);status('Traversal rejected. Check format, snapshot identity, edges and visit references.');}
+  }
+});
 fileHandler('bindCounts',async file=>{
   const base=frames[0];if(events || frames.length!==1)return;
   try{
