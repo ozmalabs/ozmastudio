@@ -21,6 +21,14 @@ timing and authority?** Every boundary crossed should be explainable from
 independently authored contracts. A required private agreement between two
 participants is an SDK finding, even if the show looks and sounds right.
 
+## Choose a task
+
+[Graph dependencies](plans/graph-experience.json) and the [native portfolio](plans/native-portfolio.json) are machine-readable planning inputs. Read each task with its corresponding evidence.
+
+- **Inspect a graph** with the [standalone workspace](graph/README.md). Try the synthetic overlay before using any authorized local snapshot. A workspace can include private landmark identifiers and source bindings. Review it before sharing. Collaborators need a separately authorized source.
+- **Evaluate the original native prototype** with the [native status record](plans/native-shooter-status.md). Read the fixture and import limits before choosing a corpus.
+- **Plan a production workflow** with the [Studio DAG](plans/studio.md). The design study and the runnable pilots have separate acceptance criteria. Do not count a pilot as completion of a production stage.
+
 ## Start here
 
 **[Implementation plan](implementation-plan.md)** · Build one shared world

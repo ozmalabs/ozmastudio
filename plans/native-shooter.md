@@ -1,6 +1,14 @@
 # Native 3D shooter and classic level interoperability
 
-**Proposed track · N00–N15 · first target: Linux desktop, single player.** Build an original first-person experience in Studio. A player can open a local level, inspect its dependencies, choose a supported rules profile, play it, then return to the same editable Studio scene. An author can build and ship an original level without either legacy format.
+**Delivery requirements · N00–N15 · first target: Linux desktop, single player.**
+See the [feasibility and implementation record](native-shooter-status.md) for
+the original slice, import and gameplay tests, editing and persistence through
+the [N12 corpus](../native/corpus/README.md). The [native runtime](../native/README.md)
+is independent. N13–N15 are incomplete. The task descriptions below retain
+their original acceptance conditions; the fixtures do not establish compatibility
+with arbitrary maps or release readiness.
+
+Build an original first-person experience in Studio. A player can open a local level, inspect its dependencies, choose a supported rules profile, play it, then return to the same editable Studio scene. An author can build and ship an original level without either legacy format.
 
 ## Definition of native
 
@@ -80,7 +88,7 @@ Suggested Studio workspace under `native/`: `app`, `world`, `render`, `audio`, `
 | N14 | N12, N13 | **Release.** Produce a native player, Studio editor integration, original demo, licenses, reproducible build and offline installation test. No game data required for the demo. |
 | N15 | N12 | **Optional compatibility decision.** Assess gaps against specific user-supplied content and authorized source, document licensing and isolation requirements, and decide which additional behavior profiles warrant development. |
 
-N01 and N02 can proceed in parallel. N05 and N06 can then advance independently alongside N04. **First milestone: N00–N04.** Accept the native bridge-room encounter before expanding into a broad compatibility catalogue. **Second milestone: N05–N08.** One verified playable map per family matters more than a large count of parsed archives.
+Original ordering: N01 and N02 were independent, followed by N05 and N06 alongside N04. **Initial milestone: N00–N04.** Accept the native bridge-room encounter before expanding into a broad compatibility catalogue. **Second milestone: N05–N08.** One verified playable map per family matters more than a large count of parsed archives.
 
 ## Qualification and release evidence
 

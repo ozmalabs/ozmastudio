@@ -9,6 +9,12 @@ python3 tools/graph_dag.py                 # build and test through G4
 python3 tools/graph_dag.py --through G6 --consumer ../ozagia
 ```
 
+`--plan` only lists dependencies. G4 depends on G78 in the current JSON;
+the default run therefore includes its prerequisites, beyond the first few
+numbered tasks. Use `--through G6 --plan` before a coordinated check and
+record both checkout revisions. The G5 and G6 commands run in the consumer.
+The synthetic checks do not rerun the two-hour paired qualification.
+
 G0 builds the extracted source. G1 (graph and aperture) and G2 (experience document) are independent. G3 joins them into a revision-aware presentation. G4 runs the complete Studio suite including SVG. G5 verifies the consumer pin and G6 runs the consumer's graph tests. The local runner orders dependencies, rejects unknown references and cycles, and stops at a failed command. It runs the gates serially and never edits a consumer's pin or deploys a host. Install the consumer's web dependencies first for G6. Only run consumer gates against trusted checkouts.
 
 Studio owns the experience document, layout, rendering and change semantics. A host supplies an authorized projection, selects an experience, provides a viewport and routes local interaction. An effect still requires its original owner. Changing a camera or style cannot expand the aperture. A game and a monitoring experience may both take world snapshots as input; this pilot implements no simulation engine.
