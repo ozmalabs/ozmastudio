@@ -72,6 +72,13 @@ def smoke():
             expect(info).to_contain_text('edge index 3')
             expect(edge).to_be_visible()
             assert svg() == before
+            check = find('#records button').filter(has_text='Check')
+            summary = 'Partial traversal · 2 supplied visits · 1 with missing predecessors'
+            expect(check).to_contain_text(summary)
+            check.focus()
+            check.press('Enter')
+            expect(check).to_be_focused()
+            expect(find('#inspector')).to_contain_text(summary)
             find('#nextVisit').click()
             expect(info).to_contain_text('Partial traversal')
             expect(info).not_to_contain_text('Unknown gap')
@@ -82,6 +89,17 @@ def smoke():
             assert 'private-canary' not in page.content()
             expect(info).to_have_text('')
             expect(edge).to_be_hidden()
+            expect(check).not_to_contain_text('supplied visit')
+            expect(find('#inspector')).not_to_contain_text('supplied visit')
+
+            large = json.loads(Path(snapshot).read_text())
+            large['graph']['nodes'].extend(dict(id=f'x{i}', label=f'Extra {i}', kind='step') for i in range(100))
+            find('#open').set_input_files(file(large))
+            expect(find('#records button')).to_have_count(100)
+            expect(find('#recordSummary')).to_contain_text('3 omitted by list limit')
+            find('#search').fill('Extra 99')
+            expect(find('#recordSummary')).to_have_text('1 of 1 shown · 102 filtered out')
+            expect(find('#records button')).to_have_count(1)
 
             # Revoke a live frame, including a read still pending when the owner clears it.
             page.add_init_script('window.EventSource = class extends EventTarget { constructor(){super();window.stream=this} close(){} }')

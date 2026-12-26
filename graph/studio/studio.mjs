@@ -245,6 +245,12 @@ function draw(extra={}) {
     if(started-qualityTime>500){qualityTime=started;el('quality').textContent=`${capability} · ${quality} overlay · ${ms.toFixed(1)} ms draw`;}
   }
 }
+function visitSummary(id){
+  if(!visits.length || regionView?.members)return '';
+  const {count=0,gaps=0}=visitCounts.get(id)??{};
+  return ` · ${partial?'Partial traversal · ':''}${count} supplied visit${count===1?'':'s'}`+
+    (gaps?` · ${gaps} with missing predecessors`:'');
+}
 function inspect() {
   const node=scene?.marks.find(m=>m.node.id===selected)?.node;
   if(!node) selected='';
@@ -255,16 +261,23 @@ function inspect() {
     `${scene.links.filter(l=>l.edge.source===selected||l.edge.target===selected).length} links`].filter(Boolean).join(' · ') : 'Select a record to inspect it.';
   const query=el('search').value.trim().toLowerCase();
   if(node?.metrics)el('inspector').textContent+=` · ${node.metrics.running} running / ${node.metrics.queued} queued / ${node.metrics.attempts} attempts`;
+  if(node)el('inspector').textContent+=visitSummary(node.id);
   const list=(scene?.marks??[]).filter(({node:n})=>[n.label,n.kind,n.group,n.state,n.id].join(' ').toLowerCase().includes(query));
   matches=query?new Set(list.map(m=>m.node.id)):undefined;
   const records=el('records'); records.replaceChildren();
-  for(const {node:n} of list.slice(0,100)) {
+  const shown=list.slice(0,100), summary=el('recordSummary');
+  const omitted=list.length-shown.length, filtered=(scene?.marks.length??0)-list.length;
+  const text=scene?`${shown.length} of ${list.length} shown · ${filtered} filtered out`+
+    (omitted?` · ${omitted} omitted by list limit. Narrow the search.`:'')+
+    (node && !shown.some(m=>m.node.id===selected)?' · Selection outside list':''):'';
+  summary.hidden=!scene;
+  if(summary.textContent!==text)summary.textContent=text;
+  for(const {node:n} of shown) {
     const button=document.createElement('button'); button.type='button';
-    button.textContent=[n.label,n.state].filter(Boolean).join(' · '); button.setAttribute('aria-pressed',String(n.id===selected));
+    button.textContent=[n.label,n.state].filter(Boolean).join(' · ')+visitSummary(n.id); button.setAttribute('aria-pressed',String(n.id===selected));
     button.onclick=()=>{selected=n.id;inspect();draw();records.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};
     records.append(button);
   }
-  if(list.length>100) records.append(`Showing 100 of ${list.length}. Narrow the search.`);
 }
 function render() {
   primaryPick=secondaryPick=undefined;
@@ -510,9 +523,11 @@ function fileHandler(id,action) {
 }
 fileHandler('open',file=>open(()=>{if(file.size>10*1024*1024)throw Error();return file.text();},`Local · ${file.name}`));
 let visitSnapshot, visitRequest=0, visits=[], partial=false;
+const visitCounts=new Map();
 const visitSelect=el('visit'), visitLayer=el('visitEdge');
 function resetVisits(snapshot){
   visitRequest++;visitSnapshot=snapshot;visits=[];partial=false;
+  visitCounts.clear();
   visitSelect.replaceChildren();el('visitInfo').textContent='';
   el('visitPanel').hidden=visitLayer.hidden=true;visitLayer.width=1;
 }
@@ -549,9 +564,9 @@ function chooseVisit(i){
 visitSelect.onchange=()=>chooseVisit(visitSelect.selectedIndex);
 el('prevVisit').onclick=()=>chooseVisit(visitSelect.selectedIndex-1);
 el('nextVisit').onclick=()=>chooseVisit(visitSelect.selectedIndex+1);
-el('clearVisits').onclick=()=>{resetVisits(visitSnapshot);el('bindTraversal').focus();status('Traversal cleared.');};
+el('clearVisits').onclick=()=>{resetVisits(visitSnapshot);inspect();el('bindTraversal').focus();status('Traversal cleared.');};
 fileHandler('bindTraversal',async file=>{
-  stop();resetVisits(frames[index]?.snapshot);
+  stop();resetVisits(frames[index]?.snapshot);inspect();
   const request=visitRequest;
   try{
     if(!visitSnapshot || file.size>10*1024*1024)throw Error();
@@ -560,11 +575,20 @@ fileHandler('bindTraversal',async file=>{
     const bound=bindTraversal(visitSnapshot,parseUniqueJson(text));
     visits=bound.visits;partial=!bound.complete;
     if(!visits.length){status(partial?'Partial traversal: no visits supplied. Evidence incomplete.':'Traversal contains no visits.');return;}
-    for(const v of visits)visitSelect.add(new Option(`${v.id} · ${v.basis} · ${v.phase}`+(v.missingPredecessors?' · unknown gap':'')));
+    for(const v of visits){
+      visitSelect.add(new Option(`${v.id} · ${v.basis} · ${v.phase}`+(v.missingPredecessors?' · unknown gap':'')));
+      for(const id of new Set([v.source,v.target])){
+        const row=visitCounts.get(id)??{count:0,gaps:0};
+        row.count++;
+        if(v.missingPredecessors)row.gaps++;
+        visitCounts.set(id,row);
+      }
+    }
+    inspect();
     el('visitPanel').hidden=false;chooseVisit(0);visitSelect.focus();
     status('Traversal bound to this frame. File order does not imply causality.');
   }catch{
-    if(request===visitRequest){resetVisits(visitSnapshot);status('Traversal rejected. Check format, snapshot identity, edges and visit references.');}
+    if(request===visitRequest){resetVisits(visitSnapshot);inspect();status('Traversal rejected. Check format, snapshot identity, edges and visit references.');}
   }
 });
 fileHandler('bindCounts',async file=>{
