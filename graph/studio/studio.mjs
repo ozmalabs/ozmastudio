@@ -759,7 +759,7 @@ el('playTour').onclick=()=>{
   tourFrame=requestAnimationFrame(move);
 };
 el('exportWorkspace').onclick=()=>{
-  if(landmarks.length && !confirm('Include landmark names, record IDs and source scope in the workspace?'))return;
+  if(landmarks.length && !confirm('Include landmark names, region names, record IDs and source scope in the workspace?'))return;
   try{
     const text=serializeWorkspace({schema:'ozma.workspace/v1',preset,comparison:el('compare').value||null,
       ...(comparison&&el('secondDepth').checked?{comparisonCamera:{...cameraB.angle,zoom:cameraB.camera.zoom,panX:cameraB.camera.x/Math.max(1,secondary.clientWidth),panY:cameraB.camera.y/Math.max(1,secondary.clientHeight)}}:{}),

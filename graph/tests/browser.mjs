@@ -133,8 +133,11 @@ try {
       assert.equal(await page.textContent('#secondaryLabel'),'3D · Camera B');
     }
     await page.fill('#seconds','0.5');await page.click('#captureShot');await page.click('#zoomIn');await page.click('#captureShot');
+    const exportPrompt=page.waitForEvent('dialog');
     page.once('dialog',d=>d.accept());const workspace=await save('#exportWorkspace');
+    assert.match((await exportPrompt).message(),/landmark names, region names, record IDs and source scope/);
     assert.equal(JSON.parse(workspace).landmarks[0].name,'Roof');
+    assert.equal(JSON.parse(workspace).landmarks[0].region,'Outer deck');
     assert.equal(JSON.parse(workspace).timeline.enabled,true);
     assert.equal(JSON.parse(workspace).scenes[0].name,'Orbit desk');
     assert.equal(JSON.parse(workspace).behaviors.length,1);
