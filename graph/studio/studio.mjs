@@ -264,7 +264,10 @@ function inspect() {
   if(node)el('inspector').textContent+=visitSummary(node.id);
   const list=(scene?.marks??[]).filter(({node:n})=>[n.label,n.kind,n.group,n.state,n.id].join(' ').toLowerCase().includes(query));
   matches=query?new Set(list.map(m=>m.node.id)):undefined;
-  const records=el('records'); records.replaceChildren();
+  const records=el('records');
+  // Tab focus can be on a different record from the inspector selection.
+  const focused=document.activeElement?.parentElement===records?document.activeElement.value:undefined;
+  records.replaceChildren();
   const shown=list.slice(0,100), summary=el('recordSummary');
   const omitted=list.length-shown.length, filtered=(scene?.marks.length??0)-list.length;
   const text=scene?`${shown.length} of ${list.length} shown · ${filtered} filtered out`+
@@ -273,10 +276,15 @@ function inspect() {
   summary.hidden=!scene;
   if(summary.textContent!==text)summary.textContent=text;
   for(const {node:n} of shown) {
-    const button=document.createElement('button'); button.type='button';
+    const button=document.createElement('button'); button.type='button'; button.value=n.id;
     button.textContent=[n.label,n.state].filter(Boolean).join(' · ')+visitSummary(n.id); button.setAttribute('aria-pressed',String(n.id===selected));
     button.onclick=()=>{selected=n.id;inspect();draw();records.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};
     records.append(button);
+  }
+  if(focused!==undefined){
+    const target=Array.from(records.children).find(button=>button.value===focused)??el('search');
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest',inline:'nearest'});
   }
 }
 function render() {

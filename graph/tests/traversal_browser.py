@@ -111,6 +111,34 @@ def smoke():
                 page.evaluate('([type,data]) => window.stream.dispatchEvent(new MessageEvent(type,{data}))',
                               [event, json.dumps(frame)])
 
+            # Keep focus on the same record across a refresh, independent of selection.
+            original = frame
+            frame = large
+            emit('snapshot')
+            buttons = find('#records button')
+            buttons.first.press('Enter')
+            page.keyboard.press('Tab')
+            expect(buttons.nth(1)).to_be_focused()
+            nodes = frame['graph']['nodes']
+            nodes[1]['label'] = 'Renamed'
+            nodes.insert(90, nodes.pop(1))
+            frame['revision'] += 1
+            emit('snapshot')
+            expect(buttons.nth(90)).to_be_focused()
+            expect(find('#inspector')).to_contain_text('Submit')
+            page.keyboard.press('Space')
+            nodes.append(nodes.pop(90))
+            frame['revision'] += 1
+            emit('snapshot')
+            expect(find('#search')).to_be_focused()
+            expect(find('#recordSummary')).to_contain_text('Selection outside list')
+            page.keyboard.type('Renamed')
+            expect(buttons).to_have_count(1)
+            expect(buttons).to_have_attribute('aria-pressed', 'true')
+            expect(find('#inspector')).to_contain_text('Renamed')
+            emit('clear')
+            frame = original
+
             emit('snapshot')
             upload.set_input_files(partial)
             expect(info).to_contain_text('Unknown gap')
