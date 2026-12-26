@@ -740,8 +740,20 @@ el('exportWorld').onclick=()=>{
   }catch{status('Could not prepare the world. Check the world limits.');}
 };
 restoreFile('importWorld','World',1200,text=>parseAuthoredWorld(parseUniqueJson(text),worldCaps),(doc,source)=>{
-    interrupt();drag=undefined;landmarks=doc.landmarks.filter(l=>l.binding===source);conditions=doc.materials;cuts=doc.scenes;
-    authoring();render();status(`World restored · ${landmarks.length} matching landmarks.`);
+    const matching=doc.landmarks.filter(l=>l.binding===source);
+    const skipped=doc.landmarks.length-matching.length;
+    const summary=`${skipped} of ${doc.landmarks.length}`;
+    if(skipped && !confirm(`Landmarks outside this graph: ${summary}. Continuing replaces your landmarks, materials and scenes. Skipped landmarks will be absent from this restore and the next export. Continue anyway? Cancel to keep your current world.`)){
+      status('World import cancelled.');
+      restoreNotice('Open the original graph with the same scope and generation, then select the file again.');
+      return;
+    }
+    interrupt();drag=undefined;landmarks=matching;conditions=doc.materials;cuts=doc.scenes;
+    authoring();render();
+    if(skipped){
+      status('World partially restored.');
+      restoreNotice(`Landmarks skipped: ${summary}. Keep the original file to restore them on the matching graph.`);
+    }else status(`World restored · ${landmarks.length} matching landmarks.`);
 });
 el('exportView').onclick=()=>{
   try{download('world-view.json','application/json',JSON.stringify(currentView()));}

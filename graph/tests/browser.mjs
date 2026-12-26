@@ -149,6 +149,46 @@ try {
     assert.equal(JSON.parse(authored).schema,'org.ozma.authored-world/1');
     await page.setInputFiles('#importWorld',{name:'authored.json',mimeType:'application/json',buffer:Buffer.from(authored)});
     await page.getByText('World restored · 1 matching landmarks.').waitFor();
+    {
+      const original=JSON.parse(authored),mixed=JSON.parse(authored);
+      const foreign=structuredClone(mixed.landmarks[0]);
+      const key=JSON.parse(foreign.binding);key[3]++;
+      foreign.binding=JSON.stringify(key);foreign.name='Other generation';
+      mixed.landmarks.push(foreign);mixed.materials=[];mixed.scenes=[];
+      const load=doc=>page.setInputFiles('#importWorld',{name:'world.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});
+      const readWorld=async()=>{
+        page.once('dialog',d=>d.accept());
+        return JSON.parse(await save('#exportWorld'));
+      };
+      const question=page.waitForEvent('dialog');
+      page.once('dialog',d=>d.dismiss());await load(mixed);
+      assert.match((await question).message(),/1 of 2.*next export/);
+      await page.getByText('World import cancelled.').waitFor();
+      assert.match(await page.textContent('#restoreNotice'),/original graph/);
+      assert.deepEqual(await readWorld(),original);
+      page.once('dialog',d=>d.accept());await load(mixed);
+      await page.getByText('World partially restored.').waitFor();
+      assert.match(await page.textContent('#restoreNotice'),/1 of 2.*original file/);
+      assert.deepEqual(await readWorld(),{...mixed,landmarks:original.landmarks});
+      await page.evaluate(()=>{
+        const read=File.prototype.text;
+        File.prototype.text=function(){
+          File.prototype.text=read;
+          const text=read.call(this);
+          return new Promise(resolve=>{window.finishWorld=async()=>resolve(await text)});
+        };
+      });
+      await load(original);
+      await page.waitForFunction(()=>typeof window.finishWorld==='function');
+      await page.fill('#threshold','17');await page.click('#addCondition');
+      await page.evaluate('async()=>{await window.finishWorld();await new Promise(requestAnimationFrame)}');
+      assert.match(await page.textContent('#restoreNotice'),/protect newer work/);
+      assert.equal(await page.locator('#scenes button').count(),0);
+      assert.match(await page.textContent('#conditions'),/≥ 17 ·/);
+      await load(original);
+      await page.getByText('World restored · 1 matching landmarks.').waitFor();
+      assert.equal(await page.textContent('#restoreNotice'),'');
+    }
     await page.uncheck('#depth');await page.click('#fit');
     await page.locator('#haze').evaluate(e=>{e.value='0.45';e.dispatchEvent(new Event('input'));});
     await page.selectOption('#compare','dependencies');
