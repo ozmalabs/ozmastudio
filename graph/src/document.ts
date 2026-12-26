@@ -1,4 +1,5 @@
 import { admit, type Snapshot } from './aperture.js';
+import { parseUniqueJson } from './unique-json.js';
 import { decodeRecording, encodeRecording, type RecordingFrame } from './recording.js';
 import type { Edge } from './model.js';
 import { GraphStream, type GraphDelta } from './stream.js';
@@ -12,7 +13,7 @@ export function readDocument(text: string): RecordingFrame[] {
     throw new Error('Document exceeds size limit');
   }
   let value: unknown;
-  try { value = JSON.parse(text); } catch {
+  try { value = parseUniqueJson(text); } catch {
     // JSONL is considered only after JSON parsing fails; never evaluate input as JavaScript.
     return readJsonLines(text);
   }
@@ -80,7 +81,7 @@ function readJsonLines(text: string): RecordingFrame[] {
   let identity: string | undefined, previousAt = -1;
   for (let i = 0; i < lines.length; i++) {
     let envelope: unknown;
-    try { envelope = JSON.parse(lines[i]); } catch { throw new Error(`Invalid JSONL line ${i + 1}`); }
+    try { envelope = parseUniqueJson(lines[i]); } catch { throw new Error(`Invalid JSONL line ${i + 1}`); }
     if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) throw new Error('Invalid JSONL envelope');
     const item = envelope as Record<string, unknown>;
     if (!Number.isSafeInteger(item.at) || (item.at as number) < 0 || (item.at as number) < previousAt) throw new Error('Invalid capture timestamp');

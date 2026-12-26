@@ -1,5 +1,9 @@
 # Studio graph experiences
 
+From the repository root with Node 20+ and npm, run `npm --prefix graph ci --ignore-scripts` and `npm --prefix graph run studio`. The latter builds before serving. Open the printed loopback URL. Stop the foreground server with Ctrl+C. For commands below, change to `graph/` unless a different directory is named.
+
+**Before sharing:** treat workspace files as private. They include presentation settings and may include scenes, behaviours and landmarks. Confirming the landmark prompt can include names, region labels, record IDs and source scope. Cancel to stop export. Inspect the file before sharing. See the [export handler](studio/studio.mjs). A traversal is local to the bound frame. A recipient needs their own permitted data and overlay. When a frame changes or a binding goes stale, bind again against the new source. A gap in a partial traversal stays unknown.
+
 ## OzmaSpan traversal in the browser
 
 From `graph/`, run `npm run studio`. Open [the synthetic snapshot](examples/ozmaspan.snapshot.json), then use **OzmaSpan traversal → Bind traversal** with [its separate overlay](examples/ozmaspan.traversal.json). Use the visit selector's arrow keys or Previous/Next visit. The primary graph highlights the selected edge in gold and rings its declared target. Switch to record detail if regions hide the edge. File order is for navigation; only explicit predecessors express causality. Repeated visits retain separate IDs, basis and phase. A declared or inferred visit does not prove execution.

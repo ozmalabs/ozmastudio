@@ -1,4 +1,5 @@
 import { admit, type Snapshot } from './aperture.js';
+import { parseUniqueJson } from './unique-json.js';
 
 const SCHEMA = 'ozma.graph-recording/v1';
 export const MAX_RECORDING_FRAMES = 10_000;
@@ -12,7 +13,7 @@ export function encodeRecording(frames: readonly RecordingFrame[]): string {
 
 /** Parse and validate a recording; admission detaches data and strips node detail. */
 export function decodeRecording(text: string): RecordingFrame[] {
-  const value: unknown = JSON.parse(text);
+  const value: unknown = parseUniqueJson(text);
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
       Object.keys(value).some(k => !['schema', 'frames'].includes(k)) ||
       (value as {schema?: unknown}).schema !== SCHEMA || !Array.isArray((value as {frames?: unknown}).frames)) {

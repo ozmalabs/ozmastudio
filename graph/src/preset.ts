@@ -1,4 +1,5 @@
 import { compose, type Experience } from './experience.js';
+import { parseUniqueJson } from './unique-json.js';
 import { parseMaterials, type MaterialRule } from './material.js';
 
 export type Preset = { schema: 'ozma.graph-preset/v1'; name: string; experience: Experience; materials?: MaterialRule[] };
@@ -27,7 +28,7 @@ function validate(value: unknown): asserts value is Preset {
 
 export function parsePreset(text: string): Preset {
   if (typeof text !== 'string' || text.length > MAX_TEXT) throw new Error('Preset input is too large or invalid');
-  const value: unknown = JSON.parse(text);
+  const value: unknown = parseUniqueJson(text);
   validate(value);
   return value;
 }

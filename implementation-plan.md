@@ -1,6 +1,8 @@
 # Ozma Studio implementation plan · proposal 1
 
-**Status:** planning only. Studio remains a stretch goal for SDK qualification.
+**Scope:** proposed production stages. For runnable work see the
+[Graph workspace](graph/README.md) and [native feasibility record](plans/native-shooter-status.md).
+Those pilots do not close the production stages here.
 The [canonical Ozagia DAG](plans/studio.md) expands each stage into work
 packages. Use its task IDs, dependencies and states for execution; the stage
 table here is a roadmap only. See [architecture](architecture.md) and

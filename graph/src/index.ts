@@ -1,4 +1,5 @@
 export * from './model.js';
+export { parseUniqueJson } from './unique-json.js';
 export * from './layout.js';
 export * from './canvas.js';
 export * from './aperture.js';

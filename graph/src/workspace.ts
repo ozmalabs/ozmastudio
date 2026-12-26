@@ -1,4 +1,5 @@
 import { parsePreset, serializePreset, type Preset } from './preset.js';
+import { parseUniqueJson } from './unique-json.js';
 import type { Experience } from './experience.js';
 import { compose } from './experience.js';
 import { parseShots, type Shot } from './choreography.js';
@@ -51,7 +52,7 @@ function named(items:{name:string}[],max:number){
 }
 export function parseWorkspace(text:string):Workspace {
   if (typeof text!=='string' || text.length>300*1024) throw new Error('Invalid workspace size');
-  const value=JSON.parse(text) as Workspace;
+  const value=parseUniqueJson(text) as Workspace;
   const hasShots=value!=null && Object.hasOwn(value,'shots');
   const hasEnvironment=value!=null && Object.hasOwn(value,'environment');
   const optional=['shots','environment','scenes','landmarks','behaviors','timeline','comparisonCamera'].filter(k=>value && Object.hasOwn(value,k));
@@ -63,10 +64,14 @@ export function parseWorkspace(text:string):Workspace {
   if(value.behaviors!==undefined)value.behaviors=parseBehaviors(value.behaviors);
   if(value.landmarks!==undefined){
     named(value.landmarks,64);
+    const targets = new Set<string>();
     for(const l of value.landmarks){
       exact(l,['name','region','binding','id','x','y','z']);
       if(typeof l.region!=='string'||l.region.length>80)throw Error('Invalid region');
       if(![l.id,l.binding].every(x=>typeof x==='string' && x.length>0 && x.length<=4096)||![l.x,l.y,l.z].every(n=>Number.isFinite(n)&&Math.abs(n)<=1))throw Error('Invalid landmark');
+      const target = JSON.stringify([l.binding, l.id]);
+      if (targets.has(target)) throw Error('Duplicate landmark target');
+      targets.add(target);
     }
   }
   if(hasEnvironment)value.environment=parseEnvironment(value.environment);

@@ -6,6 +6,12 @@ apply [architecture](../architecture.md) and [execution rules](../execution.md)
 to every row. Roles identify accountability, never grants. ST gates are
 independent acceptance tasks. No Simulation IR, S21b or live effects here.
 
+[R00 evidence](../evidence/R00.md) records a manual edit and independent review.
+Use the table for this checkout. The [Graph track](graph-experience.md) and
+[native status](native-shooter-status.md) cover different deliverables. A pilot
+receipt from a separate worktree cannot substitute for the room fixtures or
+close an ST gate here.
+
 ## ST0 · Freeze questions, authority and evidence
 
 | ID | Needs | Status | Owner | Deliverable and acceptance |

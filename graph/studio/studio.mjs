@@ -25,12 +25,22 @@ let preset = structuredClone(defaults);
 let frames=[], index=0, timer, animation, scene, positions=[], selected='', matches, drag;
 let camera={zoom:1,x:0,y:0}, orientation={yaw:0,pitch:0};
 export {camera};
-import {parseWorkspace,serializeWorkspace,pickIndex} from '../dist/index.js';
+import {parseUniqueJson,parseWorkspace,serializeWorkspace,pickIndex} from '../dist/index.js';
 import {paintWorld,releaseWorld,observedFlows,parseShots,shotAt} from '../dist/index.js';
 import {presentation} from './display.mjs';
 import {bindTraversal} from '../dist/index.js';
 let primaryPick,secondaryPick;
-let loadId=0, presetId=0, activeCues, audio;
+let loadId=0, presetId=0, countsId=0, activeCues, audio;
+// A pending restore belongs to the view that was current at file selection.
+function editedView(){presetId++;}
+for(const id of ['name','stateColors','background','light','haze','pulseDuration','pulseColor'])
+  el(id).addEventListener('input',editedView);
+for(const id of [...controls,'compare','secondDepth','secondOrbit','pulseEnabled','detailLevel','depth'])
+  el(id).addEventListener('change',editedView);
+for(const id of ['fit','zoomIn','zoomOut','locate','secondFit','secondIn','secondOut','playTour',
+  'captureShot','clearTour','addRule','rules','addCondition','conditions','saveScene','clearScenes',
+  'scenes','pin','landmarks','enterRegion','leaveRegion'])
+  el(id).addEventListener('click',editedView,true);
 const sound=document.createElement('button');
 sound.type='button'; sound.textContent='Sound off'; sound.setAttribute('aria-pressed','false');
 el('play').after(sound);
@@ -320,6 +330,7 @@ function render() {
   }
 }
 function setFrame(next) {
+  editedView();
   const before=frames[index]?.snapshot, forward=next===index+1;
   if(!forward){trends.clear();for(let i=Math.max(0,next-59);i<next;i++)trends.accept(frames[i].snapshot);}
   if(!forward)timeline.clear();observe(frames[next].snapshot);index=next;render();
@@ -391,6 +402,7 @@ function setPreset(next) {
   ruleControls();paletteControls();fit();render();
 }
 function dropData() {
+  editedView();
   cameraB.reset();el('secondDepth').checked=el('secondOrbit').checked=false;
   timeline.clear();fadeNext=false;
   trends.clear();landmarks=[];el('landmarkName').value='';el('landmarkRegion').value='';el('landmarks').replaceChildren();
@@ -464,6 +476,7 @@ secondary.onpointerdown=e=>{
 };
 secondary.onpointermove=e=>{
   if(secondDrag?.id!==e.pointerId)return;
+  editedView();
   const dx=e.clientX-secondDrag.x,dy=e.clientY-secondDrag.y;
   if(!ignoreClick&&Math.hypot(dx,dy)<4)return;
   ignoreClick=true;secondDrag.x=e.clientX;secondDrag.y=e.clientY;
@@ -537,7 +550,7 @@ fileHandler('bindTraversal',async file=>{
     if(!visitSnapshot || file.size>10*1024*1024)throw Error();
     const text=await file.text();
     if(request!==visitRequest)return;
-    const bound=bindTraversal(visitSnapshot,JSON.parse(text));
+    const bound=bindTraversal(visitSnapshot,parseUniqueJson(text));
     visits=bound.visits;partial=!bound.complete;
     if(!visits.length){status(partial?'Partial traversal: no visits supplied. Evidence incomplete.':'Traversal contains no visits.');return;}
     for(const v of visits)visitSelect.add(new Option(`${v.id} · ${v.basis} · ${v.phase}`+(v.missingPredecessors?' · unknown gap':'')));
@@ -549,20 +562,23 @@ fileHandler('bindTraversal',async file=>{
 });
 fileHandler('bindCounts',async file=>{
   const base=frames[0];if(events || frames.length!==1)return;
+  const id=++countsId;
+  const current=()=>id===countsId && !events && frames[0]===base;
   try{
     if(file.size>1024*1024)throw Error();
-    const value=JSON.parse(await file.text());
-    if(events || frames[0]!==base)return;
+    const text=await file.text();
+    if(!current())return;
+    const value=parseUniqueJson(text);
     const snapshot=bindWorkload(base.snapshot,value,new Set(['workload-counts/v1']));
     frames=[{...base,snapshot}];trends.clear();trends.accept(snapshot);render();status('Workload bound to the current snapshot.');
-  }catch{if(frames[0]===base)status('Workload rejected. Check revision, visible IDs and counts.');}
+  }catch{if(current())status('Workload rejected. Check revision, visible IDs and counts.');}
 });
 el('sources').onchange=async event=>{
   const files=[...event.target.files];event.target.value='';if(!files.length)return;
   clear();const id=loadId;
   try{
     if(files.length<2 || files.length>8 || files.reduce((n,f)=>n+f.size,0)>10*1024*1024)throw Error();
-    const inputs=await Promise.all(files.map(async f=>JSON.parse(await f.text())));
+    const inputs=await Promise.all(files.map(async f=>parseUniqueJson(await f.text())));
     if(id!==loadId)return;
     frames=[{at:0,snapshot:composeSources(inputs)}];trends.accept(frames[0].snapshot);paletteControls();render();status(`Composed ${files.length} local snapshots.`);
   }catch{if(id===loadId){clear();status('Choose 2–8 distinct fresh snapshots totalling at most 10 MiB and 10,000 nodes plus links.');}}
@@ -653,7 +669,7 @@ fileHandler('importWorld',async file=>{
   const id=++presetId,source=binding();
   try{
     if(file.size>1200*1024||!source)throw Error();
-    const doc=parseAuthoredWorld(JSON.parse(await file.text()),worldCaps);
+    const doc=parseAuthoredWorld(parseUniqueJson(await file.text()),worldCaps);
     if(id!==presetId||source!==binding())return;
     interrupt();drag=undefined;landmarks=doc.landmarks.filter(l=>l.binding===source);conditions=doc.materials;cuts=doc.scenes;
     authoring();render();status(`World restored · ${landmarks.length} matching landmarks.`);
@@ -667,7 +683,7 @@ fileHandler('importView',async file=>{
   const id=++presetId;
   try{
     if(file.size>16384)throw Error();
-    const next=parseWorldView(JSON.parse(await file.text()),caps);
+    const next=parseWorldView(parseUniqueJson(await file.text()),caps);
     if(id!==presetId || !scene)return;
     recall(next);status('World view restored.');
   }catch{if(id===presetId)status('Invalid world view. Previous view retained.');}
@@ -766,6 +782,7 @@ canvas.onpointerdown=e=>{
 };
 canvas.onpointermove=e=>{
   if(!drag)return;
+  editedView();
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(drag.pin){
     const {width,height}=canvas.getBoundingClientRect();if(!width||!height)return;
