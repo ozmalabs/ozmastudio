@@ -746,10 +746,19 @@ el('exportWorkspace').onclick=()=>{
   }catch{status('Check the preset name and fit the camera before exporting.');}
 };
 restoreFile('importWorkspace','Workspace',1200,parseWorkspace,next=>{
+    const source=binding(),pins=next.landmarks??[];
+    const matching=pins.filter(l=>l.binding===source);
+    const skipped=pins.length-matching.length;
+    const summary=`${skipped} of ${pins.length}`;
+    if(skipped && !confirm(`Landmarks outside this graph: ${summary}. Continuing skips them in this restore and the next export. Continue anyway? Cancel to keep your current workspace.`)){
+      status('Workspace import cancelled.');
+      restoreNotice('Open the original graph with the same scope and generation, then select the file again.');
+      return;
+    }
     interrupt();drag=undefined;el('compare').value=next.comparison??'';
     el('pulseEnabled').checked=next.timeline?.enabled??false;el('pulseDuration').value=next.timeline?.duration??900;el('pulseColor').value=next.timeline?.color??'#81efcf';
     for(const [key,value] of Object.entries(next.environment??{background:'#050c17',light:1,haze:0}))el(key).value=String(value);
-    landmarks=(next.landmarks??[]).filter(l=>l.binding===binding());cuts=next.scenes??[];conditions=next.behaviors??[];authoring();
+    landmarks=matching;cuts=next.scenes??[];conditions=next.behaviors??[];authoring();
     shots=next.shots??[];setPreset(next.preset);
     cameraB.reset();el('secondOrbit').checked=false;el('secondDepth').checked=!!next.comparisonCamera;
     if(next.comparisonCamera){
@@ -759,7 +768,11 @@ restoreFile('importWorkspace','Workspace',1200,parseWorkspace,next=>{
     setSecondMode();
     const {w,h}=fittedSize(),c=next.camera;
     camera={zoom:c.zoom,x:c.panX*w,y:c.panY*h};orientation={yaw:c.yaw,pitch:c.pitch};
-    render();status('Workspace restored.');
+    render();
+    if(skipped){
+      status('Workspace partially restored.');
+      restoreNotice(`Landmarks skipped: ${summary}. Keep the original file to restore them on the matching graph.`);
+    }else status('Workspace restored.');
 });
 el('exportPreset').onclick=()=>{
   try{download('experience.json','application/json',serializePreset(preset));}

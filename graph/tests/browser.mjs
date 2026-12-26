@@ -147,8 +147,29 @@ try {
     assert.ok(landmarks[0].binding.includes('observatory-example'));
     assert.ok(!JSON.stringify(presentation).includes('observatory-example'));
     await page.selectOption('#compare','');await page.click('#fit');
+    // A different source generation would silently discard the saved landmark.
+    const foreign=JSON.parse(workspace);
+    const binding=JSON.parse(foreign.landmarks[0].binding);
+    binding[3]++;
+    foreign.landmarks[0].binding=JSON.stringify(binding);
+    const mismatch={name:'other.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(foreign))};
+    const prompt=page.waitForEvent('dialog');
+    page.once('dialog',d=>d.dismiss());
+    await page.setInputFiles('#importWorkspace',mismatch);
+    assert.match((await prompt).message(),/1 of 1.*next export/);
+    await page.locator('#restoreNotice').filter({hasText:'original graph'}).waitFor();
+    assert.equal(await page.inputValue('#compare'),'');
+    page.once('dialog',d=>d.accept());
+    assert.deepEqual(JSON.parse(await save('#exportWorkspace')).landmarks,landmarks);
+    page.once('dialog',d=>d.accept());
+    await page.setInputFiles('#importWorkspace',mismatch);
+    await page.getByText('Workspace partially restored.').waitFor();
+    assert.equal(JSON.parse(await save('#exportWorkspace')).landmarks,undefined);
     await page.setInputFiles('#importWorkspace',{name:'workspace.json',mimeType:'application/json',buffer:Buffer.from(workspace)});
     await page.getByText('Workspace restored.').waitFor();
+    assert.equal(await page.textContent('#restoreNotice'),'');
+    page.once('dialog',d=>d.accept());
+    assert.deepEqual(JSON.parse(await save('#exportWorkspace')).landmarks,landmarks);
     assert.equal(await page.inputValue('#compare'),'dependencies');
     if(requireGL){await page.locator('#secondWorld').waitFor();await page.click('#secondFit');await page.uncheck('#secondDepth');}
     await page.click('#fit');await page.click('#playTour');
