@@ -32,7 +32,14 @@ import {bindTraversal} from '../dist/index.js';
 let primaryPick,secondaryPick;
 let loadId=0, presetId=0, countsId=0, activeCues, audio;
 // A pending restore belongs to the view that was current at file selection.
-function editedView(){presetId++;}
+let pendingRestore='';
+function restoreNotice(text){el('restoreNotice').textContent=text;}
+function editedView(){
+  presetId++;
+  if(!pendingRestore)return;
+  restoreNotice(`${pendingRestore} import cancelled to protect newer work. Finish editing or pause playback, then select the file again.`);
+  pendingRestore='';
+}
 for(const id of ['name','stateColors','background','light','haze','pulseDuration','pulseColor'])
   el(id).addEventListener('input',editedView);
 for(const id of [...controls,'compare','secondDepth','secondOrbit','pulseEnabled','detailLevel','depth'])
@@ -583,10 +590,35 @@ el('sources').onchange=async event=>{
     frames=[{at:0,snapshot:composeSources(inputs)}];trends.accept(frames[0].snapshot);paletteControls();render();status(`Composed ${files.length} local snapshots.`);
   }catch{if(id===loadId){clear();status('Choose 2–8 distinct fresh snapshots totalling at most 10 MiB and 10,000 nodes plus links.');}}
 };
-fileHandler('importPreset',async file=>{
-  const id=++presetId;
-  try {if(file.size>1024*1024)throw Error();const next=parsePreset(await file.text());if(id===presetId){setPreset(next);status('Preset imported.');}}
-  catch{if(id===presetId)status('Invalid preset. Previous view retained.');}
+// Only the latest selection may report a result. Local edits cancel it immediately.
+function restoreFile(input,label,maxKiB,parse,apply){
+  fileHandler(input,async file=>{
+    const id=++presetId,source=input==='importWorld'?binding():undefined;
+    pendingRestore=label;
+    restoreNotice('');
+    function reject(reason){
+      if(id!==presetId)return;
+      pendingRestore='';
+      restoreNotice(`${label} import skipped. ${reason}`);
+    }
+    const needGraph='Open a graph, then select the file again.';
+    if(file.size>maxKiB*1024)return reject(`Choose a file of ${maxKiB} KiB or less.`);
+    if(input==='importWorld' && !source)return reject(needGraph);
+    let text,next;
+    try{text=await file.text();}
+    catch{return reject('Could not read the file. Check file access and select it again.');}
+    if(id!==presetId)return;
+    if(input==='importWorld' && source!==binding())return reject('Graph changed. Open the original graph and select the file again.');
+    if((input==='importView'||input==='importWorkspace') && !scene)return reject(needGraph);
+    try{next=parse(text);}
+    catch{return reject(`Choose a valid ${label.toLowerCase()} JSON export from Studio.`);}
+    pendingRestore='';
+    try{apply(next,source);}
+    catch{if(id===presetId)restoreNotice(`${label} restore failed. Check the current view before retrying.`);}
+  });
+}
+restoreFile('importPreset','Preset',1024,parsePreset,next=>{
+  setPreset(next);status('Preset imported.');
 });
 function download(name,type,text) {
   const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([text],{type}));a.click();
@@ -665,28 +697,16 @@ el('exportWorld').onclick=()=>{
     download('authored-world.json','application/json',JSON.stringify(doc));
   }catch{status('World exceeds supported limits.');}
 };
-fileHandler('importWorld',async file=>{
-  const id=++presetId,source=binding();
-  try{
-    if(file.size>1200*1024||!source)throw Error();
-    const doc=parseAuthoredWorld(parseUniqueJson(await file.text()),worldCaps);
-    if(id!==presetId||source!==binding())return;
+restoreFile('importWorld','World',1200,text=>parseAuthoredWorld(parseUniqueJson(text),worldCaps),(doc,source)=>{
     interrupt();drag=undefined;landmarks=doc.landmarks.filter(l=>l.binding===source);conditions=doc.materials;cuts=doc.scenes;
     authoring();render();status(`World restored · ${landmarks.length} matching landmarks.`);
-  }catch{if(id===presetId)status('Open a graph and choose a valid authored world.');}
 });
 el('exportView').onclick=()=>{
   try{download('world-view.json','application/json',JSON.stringify(currentView()));}
   catch{status('Fit the camera before exporting.');}
 };
-fileHandler('importView',async file=>{
-  const id=++presetId;
-  try{
-    if(file.size>16384)throw Error();
-    const next=parseWorldView(parseUniqueJson(await file.text()),caps);
-    if(id!==presetId || !scene)return;
+restoreFile('importView','World view',16,text=>parseWorldView(parseUniqueJson(text),caps),next=>{
     recall(next);status('World view restored.');
-  }catch{if(id===presetId)status('Invalid world view. Previous view retained.');}
 });
 function stopTour(){
   cancelAnimationFrame(tourFrame);tourFrame=undefined;
@@ -725,13 +745,7 @@ el('exportWorkspace').onclick=()=>{
     download('workspace.json','application/json',text);
   }catch{status('Check the preset name and fit the camera before exporting.');}
 };
-fileHandler('importWorkspace',async file=>{
-  const id=++presetId;
-  try{
-    if(file.size>1200*1024)throw Error();
-    const next=parseWorkspace(await file.text());
-    if(id!==presetId)return;
-    if(!scene){status('Open a graph before restoring a workspace.');return;}
+restoreFile('importWorkspace','Workspace',1200,parseWorkspace,next=>{
     interrupt();drag=undefined;el('compare').value=next.comparison??'';
     el('pulseEnabled').checked=next.timeline?.enabled??false;el('pulseDuration').value=next.timeline?.duration??900;el('pulseColor').value=next.timeline?.color??'#81efcf';
     for(const [key,value] of Object.entries(next.environment??{background:'#050c17',light:1,haze:0}))el(key).value=String(value);
@@ -746,7 +760,6 @@ fileHandler('importWorkspace',async file=>{
     const {w,h}=fittedSize(),c=next.camera;
     camera={zoom:c.zoom,x:c.panX*w,y:c.panY*h};orientation={yaw:c.yaw,pitch:c.pitch};
     render();status('Workspace restored.');
-  }catch{if(id===presetId)status('Invalid workspace. Previous view retained.');}
 });
 el('exportPreset').onclick=()=>{
   try{download('experience.json','application/json',serializePreset(preset));}
@@ -755,7 +768,7 @@ el('exportPreset').onclick=()=>{
 el('exportSvg').onclick=()=>{if(scene)download('scene.svg','image/svg+xml',renderSvg(scene,preset.experience,overrides));};
 el('example').onclick=()=>open(async()=> (await fetch('../examples/observatory.json')).text(),'Example · Observatory');
 el('clear').onclick=clear;
-el('reset').onclick=()=>{presetId++;setPreset(structuredClone(defaults));status('Preset reset.');};
+el('reset').onclick=()=>{editedView();setPreset(structuredClone(defaults));status('Preset reset.');};
 el('name').oninput=e=>{preset.name=e.target.value;};
 for(const key of controls) el(key).onchange=e=>{stopTour();preset.experience[key]=e.target.value;fit();render();};
 el('search').oninput=()=>{inspect();draw();};
