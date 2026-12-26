@@ -653,8 +653,18 @@ restoreFile('importPreset','Preset',1024,parsePreset,next=>{
   setPreset(next);status('Preset imported.');
 });
 function download(name,type,text) {
-  const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([text],{type}));a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  let url;
+  try{
+    const a=document.createElement('a');a.download=name;
+    url=URL.createObjectURL(new Blob([text],{type}));
+    a.href=url;a.click();
+  }catch{
+    status(`Could not request ${name}. Check browser download settings and retry.`);
+    return;
+  }finally{
+    if(url)setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  status(`Download requested: ${name}. Check your browser’s downloads to confirm.`);
 }
 function fittedSize(){
   const {width,height}=canvas.getBoundingClientRect();
@@ -723,11 +733,11 @@ el('pin').onclick=()=>{
 };
 const worldCaps=new Set(worldRequirements);
 el('exportWorld').onclick=()=>{
-  if(landmarks.length&&!confirm('Export landmark names, region names, record IDs and source scope?'))return;
+  if(landmarks.length&&!confirm('Export landmark names, region names, record IDs and source scope?'))return status('World export cancelled.');
   try{
     const doc=parseAuthoredWorld({schema:'org.ozma.authored-world/1',revision:1,required:[...worldCaps],landmarks,materials:conditions,scenes:cuts},worldCaps);
     download('authored-world.json','application/json',JSON.stringify(doc));
-  }catch{status('World exceeds supported limits.');}
+  }catch{status('Could not prepare the world. Check the world limits.');}
 };
 restoreFile('importWorld','World',1200,text=>parseAuthoredWorld(parseUniqueJson(text),worldCaps),(doc,source)=>{
     interrupt();drag=undefined;landmarks=doc.landmarks.filter(l=>l.binding===source);conditions=doc.materials;cuts=doc.scenes;
@@ -735,7 +745,7 @@ restoreFile('importWorld','World',1200,text=>parseAuthoredWorld(parseUniqueJson(
 });
 el('exportView').onclick=()=>{
   try{download('world-view.json','application/json',JSON.stringify(currentView()));}
-  catch{status('Fit the camera before exporting.');}
+  catch{status('Could not prepare the view. Fit the camera and retry.');}
 };
 restoreFile('importView','World view',16,text=>parseWorldView(parseUniqueJson(text),caps),next=>{
     recall(next);status('World view restored.');
@@ -767,7 +777,7 @@ el('playTour').onclick=()=>{
   tourFrame=requestAnimationFrame(move);
 };
 el('exportWorkspace').onclick=()=>{
-  if(landmarks.length && !confirm('Include landmark names, region names, record IDs and source scope in the workspace?'))return;
+  if(landmarks.length && !confirm('Include landmark names, region names, record IDs and source scope in the workspace?'))return status('Workspace export cancelled.');
   try{
     const text=serializeWorkspace({schema:'ozma.workspace/v1',preset,comparison:el('compare').value||null,
       ...(comparison&&el('secondDepth').checked?{comparisonCamera:{...cameraB.angle,zoom:cameraB.camera.zoom,panX:cameraB.camera.x/Math.max(1,secondary.clientWidth),panY:cameraB.camera.y/Math.max(1,secondary.clientHeight)}}:{}),
@@ -775,7 +785,7 @@ el('exportWorkspace').onclick=()=>{
       camera:frameCamera(),environment:environment(),...(shots.length?{shots}:{}),...(landmarks.length?{landmarks}:{}),
       ...(cuts.length?{scenes:cuts}:{}),...(conditions.length?{behaviors:conditions}:{})});
     download('workspace.json','application/json',text);
-  }catch{status('Check the preset name and fit the camera before exporting.');}
+  }catch{status('Could not prepare the workspace. Check the preset name and fit the camera.');}
 };
 restoreFile('importWorkspace','Workspace',1200,parseWorkspace,next=>{
     const source=binding(),pins=next.landmarks??[];
@@ -808,9 +818,13 @@ restoreFile('importWorkspace','Workspace',1200,parseWorkspace,next=>{
 });
 el('exportPreset').onclick=()=>{
   try{download('experience.json','application/json',serializePreset(preset));}
-  catch{status('Check the preset name and colors before saving.');}
+  catch{status('Could not prepare the preset. Check its name and colors.');}
 };
-el('exportSvg').onclick=()=>{if(scene)download('scene.svg','image/svg+xml',renderSvg(scene,preset.experience,overrides));};
+el('exportSvg').onclick=()=>{
+  if(!scene)return;
+  try{download('scene.svg','image/svg+xml',renderSvg(scene,preset.experience,overrides));}
+  catch{status('Could not prepare the SVG. Check the current scene and retry.');}
+};
 el('example').onclick=()=>open(async()=> (await fetch('../examples/observatory.json')).text(),'Example · Observatory');
 el('clear').onclick=clear;
 el('reset').onclick=()=>{editedView();setPreset(structuredClone(defaults));status('Preset reset.');};

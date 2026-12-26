@@ -92,7 +92,32 @@ try {
       const download=page.waitForEvent('download');await page.click(selector);
       return readFile(await (await download).path(),'utf8');
     };
+    const feedback=()=>page.textContent('#status');
+    const exported=[];
+    page.on('download',d=>exported.push(d.suggestedFilename()));
+    await page.fill('#name','');await page.click('#exportPreset');
+    assert.match(await feedback(),/Could not prepare the preset/);
+    await page.fill('#name','Night watch');
+    await page.evaluate(()=>{
+      const create=URL.createObjectURL,click=HTMLAnchorElement.prototype.click,revoke=URL.revokeObjectURL;
+      window.released=false;
+      URL.createObjectURL=()=>{URL.createObjectURL=create;throw Error('test failure')};
+      HTMLAnchorElement.prototype.click=function(){
+        HTMLAnchorElement.prototype.click=click;
+        const url=this.href;
+        URL.revokeObjectURL=value=>{
+          if(value===url){window.released=true;URL.revokeObjectURL=revoke;}
+          return revoke.call(URL,value);
+        };
+        throw Error('test failure');
+      };
+    });
+    await page.click('#exportView');assert.match(await feedback(),/Could not request world-view.json/);
+    await page.click('#exportSvg');assert.match(await feedback(),/Could not request scene.svg/);
+    await page.waitForFunction(()=>window.released);
+    assert.deepEqual(exported,[]);
     const preset=await save('#exportPreset');
+    assert.match(await feedback(),/Download requested: experience.json.*Check/);
     await page.fill('#sceneName','Orbit desk');await page.click('#saveScene');
     await page.selectOption('#transition','fade');await page.check('#pulseEnabled');
     await page.selectOption('#layout','matrix');await page.locator('#scenes button').first().click();
@@ -113,6 +138,13 @@ try {
       assert.ok(Number(await page.inputValue('#anchorX'))!==0);
       assert.ok(await page.locator('#bounds').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x)));
     }
+    const beforeCancel=exported.length;
+    for(const kind of ['World','Workspace']){
+      page.once('dialog',d=>d.dismiss());
+      await page.click('#export'+kind);
+      assert.equal(await feedback(),`${kind} export cancelled.`);
+    }
+    assert.equal(exported.length,beforeCancel);
     page.once('dialog',d=>d.accept());const authored=await save('#exportWorld');
     assert.equal(JSON.parse(authored).schema,'org.ozma.authored-world/1');
     await page.setInputFiles('#importWorld',{name:'authored.json',mimeType:'application/json',buffer:Buffer.from(authored)});
