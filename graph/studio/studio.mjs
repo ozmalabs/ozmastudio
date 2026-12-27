@@ -169,7 +169,8 @@ function stop() {
   cancelAnimationFrame(animation);
   clearInterval(timer); timer=undefined; el('play').textContent='Play'; silence();
 }
-function fit() {camera={zoom:1,x:0,y:0};orientation={yaw:0,pitch:0};}
+function endCameraDrag(){if(!drag?.pin)drag=undefined;}
+function fit() {endCameraDrag();camera={zoom:1,x:0,y:0};orientation={yaw:0,pitch:0};}
 function color(node) {
   if(overrides.has(node.id))return overrides.get(node.id);
   const palette=preset.experience.palette;
@@ -200,14 +201,18 @@ function syncSecondControls(){
   for(const id of ['secondIn','secondOut','secondFit','secondOrbit'])el(id).disabled=!enabled;
   if(!enabled)el('secondOrbit').checked=false;
 }
+function endSecondDrag(){
+  if(secondDrag){secondDrag=undefined;ignoreClick=true;}
+}
 function setSecondMode(){
+  endSecondDrag();
   syncSecondControls();
   if(!el('secondDepth').checked){releaseWorld(secondWorld);secondWorld.width=1;}
   drawSecond();
 }
 el('secondDepth').onchange=setSecondMode;
 el('secondOrbit').onchange=()=>drawSecond();
-el('secondFit').onclick=()=>{cameraB.reset();drawSecond();};
+el('secondFit').onclick=()=>{endSecondDrag();cameraB.reset();drawSecond();};
 for(const [id,k] of [['secondIn',1.4],['secondOut',1/1.4]])el(id).onclick=()=>{cameraB.zoom(k);drawSecond();};
 document.addEventListener('visibilitychange',()=>drawSecond());
 secondWorld.addEventListener('webglcontextlost',e=>{e.preventDefault();drawSecond();});
@@ -338,7 +343,7 @@ function render() {
   el('shared').textContent=comparison?`${comparison.shared.size} shared records`:'';
   el('cameraB').hidden=!comparison;
   if(!comparison){
-    secondDrag=undefined;secondPositions=[];secondary.width=1;cancelAnimationFrame(secondFrame);
+    endSecondDrag();secondPositions=[];secondary.width=1;cancelAnimationFrame(secondFrame);
     secondWorld.hidden=true;releaseWorld(secondWorld);secondWorld.width=1;
   }
   el('stats').textContent=scene?`${scene.marks.length} nodes · ${scene.links.length} links`:'No graph';
@@ -424,7 +429,7 @@ el('addRule').onclick=()=>{
 el('gpuEnabled').onchange=()=>{if(!el('gpuEnabled').checked)releaseGpu(gpu);draw();};
 gpu.addEventListener('webglcontextlost',event=>{event.preventDefault();draw();});
 gpu.addEventListener('webglcontextrestored',()=>draw());
-el('depth').onchange=()=>{interrupt();if(!el('depth').checked)releaseWorld(world);draw();};
+el('depth').onchange=()=>{interrupt();endCameraDrag();if(!el('depth').checked)releaseWorld(world);draw();};
 world.addEventListener('webglcontextlost',event=>{event.preventDefault();draw();});
 world.addEventListener('webglcontextrestored',()=>draw());
 function interrupt(){stopTour();cancelAnimationFrame(animation);el('follow').checked=false;}

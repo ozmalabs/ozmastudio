@@ -30,6 +30,15 @@ try {
     await page.selectOption('#compare','layers');
     await page.locator('#secondary').waitFor();
     assert.equal(await page.textContent('#shared'),'5 shared records');
+    // A held pointer must not reapply a pre-fit pan after a keyboard reset.
+    await page.locator('#canvas').scrollIntoViewIfNeeded();
+    const primaryBox=await page.locator('#canvas').boundingBox();
+    const px=primaryBox.x+primaryBox.width*.4,py=primaryBox.y+primaryBox.height*.4;
+    await page.mouse.move(px,py);await page.mouse.down();await page.mouse.move(px+12,py);
+    const cameraX=()=>page.evaluate(async()=>(await import('/studio/studio.mjs')).camera.x);
+    assert.notEqual(await cameraX(),0);
+    await page.locator('#fit').press('Enter');await page.mouse.move(px+32,py);await page.mouse.up();
+    assert.equal(await cameraX(),0);
     await page.locator('#records button').first().click();
     assert.ok((await page.textContent('#inspector')).includes('links'));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -226,6 +235,16 @@ try {
       await page.mouse.move(box.x+box.width*.4,box.y+box.height*.4);await page.mouse.down();
       await page.mouse.move(box.x+box.width*.6,box.y+box.height*.5);await page.mouse.up();
       await page.uncheck('#secondOrbit');
+      const readB=async()=>{
+        page.once('dialog',d=>d.accept());return JSON.parse(await save('#exportWorkspace')).comparisonCamera;
+      };
+      const pose=await readB();
+      await page.locator('#secondary').scrollIntoViewIfNeeded();
+      const b=await page.locator('#secondary').boundingBox();
+      await page.mouse.move(b.x+b.width*.4,b.y+b.height*.4);await page.mouse.down();
+      await page.locator('#secondDepth').press('Space');
+      await page.mouse.move(b.x+b.width*.6,b.y+b.height*.4);await page.mouse.up();
+      await page.check('#secondDepth');assert.deepEqual(await readB(),pose);
       assert.deepEqual(await page.evaluate(async()=>(await import('/studio/studio.mjs')).camera),before);
       assert.equal(await page.textContent('#secondaryLabel'),'3D · Camera B');
     }
