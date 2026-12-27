@@ -787,10 +787,15 @@ el('clearTour').onclick=()=>{
   shots=[];stopTour();
   if(changed)status('Sequence cleared. Export a workspace to keep this change.');
 };
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const motionNotice='Camera motion is disabled by reduced motion preferences.';
+reducedMotion.addEventListener('change',()=>{
+  if(reducedMotion.matches && tourFrame){stopTour();status(motionNotice);}
+});
 el('playTour').onclick=()=>{
   if(tourFrame){stopTour();return;}
   if(!scene || shots.length<2)return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){status('Camera motion is disabled by reduced motion preferences.');return;}
+  if(reducedMotion.matches){status(motionNotice);return;}
   interrupt();
   const start=performance.now(), duration=shots.slice(0,-1).reduce((n,s)=>n+s.seconds,0);
   el('playTour').textContent='Stop sequence';

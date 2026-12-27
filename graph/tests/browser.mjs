@@ -238,7 +238,18 @@ try {
       saved.shots[0].seconds=30;
       await page.setInputFiles('#importWorkspace',{name:'playing.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});
       await page.getByText('Workspace restored.').waitFor();
-      await page.click('#playTour');
+      // An active sequence must respect a change to reduced motion and keep keyboard focus.
+      await page.locator('#playTour').press('Enter');
+      assert.equal(await page.textContent('#playTour'),'Stop sequence');
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+      await page.evaluate(()=>new Promise(requestAnimationFrame));
+      assert.equal(await page.textContent('#playTour'),'Play sequence');
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'playTour');
+      assert.match(await feedback(),/reduced motion/);
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      assert.equal(await page.textContent('#playTour'),'Play sequence');
+      await page.keyboard.press('Space');
       await page.setInputFiles('#importWorld',{name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(invalid)});
       await page.locator('#restoreNotice').filter({hasText:'World import skipped'}).waitFor();
       assert.equal(await page.textContent('#playTour'),'Stop sequence');
