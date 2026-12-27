@@ -118,7 +118,16 @@ try {
     assert.deepEqual(exported,[]);
     const preset=await save('#exportPreset');
     assert.match(await feedback(),/Download requested: experience.json.*Check/);
+    await page.fill('#sceneName','Orbit desk');await page.locator('#saveScene').press('Enter');
+    assert.match(await feedback(),/Scene added.*Export.*workspace.*world.*reload/i);
+    assert.equal(await page.getByRole('button',{name:'Add scene'}).getAttribute('aria-describedby'),'sceneHelp');
+    assert.match(await page.textContent('#sceneHelp'),/Reloading clears scenes/);
+    assert.match(await page.textContent('#workspaceHelp'),/scenes.*graph is separate/i);
+    assert.deepEqual(exported,['experience.json']);
     await page.fill('#sceneName','Orbit desk');await page.click('#saveScene');
+    assert.match(await feedback(),/unique name/);
+    assert.equal(await page.locator('#scenes button').count(),1);
+    await page.fill('#sceneName','');
     await page.selectOption('#transition','fade');await page.check('#pulseEnabled');
     await page.selectOption('#layout','matrix');await page.locator('#scenes button').first().click();
     assert.equal(await page.inputValue('#layout'),'spatial');

@@ -717,8 +717,9 @@ el('saveScene').onclick=()=>{
   const name=el('sceneName').value.trim();
   if(!scene || !name || name.length>80 || cuts.length>=12 || cuts.some(c=>c.name===name)){status('Use a unique name of 1–80 characters. Maximum 12 scenes.');return;}
   try{cuts.push({name,view:currentView(),layout:el('layout').value,comparison:el('compare').value||null,depth:el('depth').checked});}
-  catch{status('Fit the camera before saving.');return;}
+  catch{status('Fit the camera before adding a scene.');return;}
   authoring();el('sceneName').value='';
+  status('Scene added. Export a workspace or world to keep it before reloading.');
 };
 el('clearScenes').onclick=()=>{cuts=[];authoring();};
 el('pin').onclick=()=>{

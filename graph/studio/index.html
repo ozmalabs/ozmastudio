@@ -59,7 +59,7 @@
       </section>
       <section class="workspace" aria-labelledby="workspaceTitle">
         <h2 id="workspaceTitle"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 9v11"/></svg>Workspace</h2>
-        <p id="workspaceHelp">Saves views and camera only. No graph data.</p>
+        <p id="workspaceHelp">Workspace exports include your preset and camera, plus any scenes, sequence and landmarks. The graph is separate.</p>
         <div class="workspace-actions">
           <label class="file">
             <input id="importWorkspace" type="file" accept=".json,application/json" aria-label="Import workspace" aria-describedby="workspaceHelp">
@@ -221,7 +221,8 @@
           <legend>Camera scenes</legend>
           <label for="sceneName">Scene name</label>
           <input id="sceneName" type="text" autocomplete="off">
-          <button id="saveScene" type="button">Save scene</button>
+          <small id="sceneHelp">Reloading clears scenes. Export a workspace or world to keep them.</small>
+          <button id="saveScene" type="button" aria-describedby="sceneHelp">Add scene</button>
           <div id="scenes" class="saved-items"></div>
           <button id="clearScenes" class="quiet" type="button">Clear scenes</button>
         </fieldset>
