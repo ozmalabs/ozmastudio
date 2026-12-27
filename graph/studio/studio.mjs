@@ -636,7 +636,7 @@ function restoreFile(input,label,maxKiB,parse,apply){
     }
     const needGraph='Open a graph, then select the file again.';
     if(file.size>maxKiB*1024)return reject(`Choose a file of ${maxKiB} KiB or less.`);
-    if(input==='importWorld' && !source)return reject(needGraph);
+    if((input==='importWorld' && !source) || (input==='importWorkspace' && !scene))return reject(needGraph);
     let text,next;
     try{text=await file.text();}
     catch{return reject('Could not read the file. Check file access and select it again.');}

@@ -374,6 +374,24 @@ try {
     assert.equal(await page.locator('#records button').count(),0);
     assert.ok(await page.isDisabled('#exportSvg'));
     assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
+    // A workspace selected without a graph must not attach to a later source.
+    await page.evaluate(()=>{
+      window.readFileText=File.prototype.text;
+      window.releaseRead={};
+      File.prototype.text=function(){
+        const text=window.readFileText.call(this);
+        return new Promise(resolve=>{window.releaseRead[this.name]=()=>resolve(text);});
+      };
+    });
+    await page.setInputFiles('#open',{name:'next.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...snapshot,source:'next'}))});
+    await page.setInputFiles('#importWorkspace',{name:'workspace.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(partial))});
+    await page.evaluate(()=>{File.prototype.text=window.readFileText;window.releaseRead['next.json']();});
+    await page.getByText('Local · next.json',{exact:true}).waitFor();
+    await page.evaluate(async()=>{window.releaseRead['workspace.json']?.();await new Promise(requestAnimationFrame);});
+    assert.equal(await page.textContent('#shotCount'),'2 / 24');
+    assert.equal(await page.textContent('#restoreNotice'),'Workspace import skipped. Open a graph, then select the file again.');
+    assert.equal(await page.textContent('#playTour'),'Play sequence');
+    assert.ok(await page.isEnabled('#playTour'));
     await page.click('#example');await page.getByText('Example · Observatory').waitFor();
     assert.equal(await page.textContent('#shotCount'),'2 / 24');
     assert.equal(await page.textContent('#playTour'),'Play sequence');
