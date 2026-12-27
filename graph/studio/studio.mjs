@@ -818,7 +818,7 @@ restoreFile('importWorkspace','Workspace',1200,parseWorkspace,next=>{
     const matching=pins.filter(l=>l.binding===source);
     const skipped=pins.length-matching.length;
     const summary=`${skipped} of ${pins.length}`;
-    if(skipped && !confirm(`Landmarks outside this graph: ${summary}. Continuing skips them in this restore and the next export. Continue anyway? Cancel to keep your current workspace.`)){
+    if(skipped && !confirm(`Landmarks outside this graph: ${summary}. Continuing replaces your workspace, including landmarks, scenes, conditions and sequence. Any of these missing from the file will be cleared. Skipped landmarks will be absent from this restore and the next export. Continue anyway? Cancel to keep your current workspace.`)){
       status('Workspace import cancelled.');
       restoreNotice('Open the original graph with the same scope and generation, then select the file again.');
       return;

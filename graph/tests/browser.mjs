@@ -256,24 +256,30 @@ try {
     assert.ok(landmarks[0].binding.includes('observatory-example'));
     assert.ok(!JSON.stringify(presentation).includes('observatory-example'));
     await page.selectOption('#compare','');await page.click('#fit');
-    // A different source generation would silently discard the saved landmark.
+    // A workspace from another generation can also omit existing authored work.
+    await page.click('#captureShot');
+    page.once('dialog',d=>d.accept());const local=JSON.parse(await save('#exportWorkspace'));
+    assert.equal(local.shots.length,1);
     const foreign=JSON.parse(workspace);
     const binding=JSON.parse(foreign.landmarks[0].binding);
     binding[3]++;
     foreign.landmarks[0].binding=JSON.stringify(binding);
+    delete foreign.shots;delete foreign.scenes;delete foreign.behaviors;
     const mismatch={name:'other.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(foreign))};
     const prompt=page.waitForEvent('dialog');
     page.once('dialog',d=>d.dismiss());
     await page.setInputFiles('#importWorkspace',mismatch);
-    assert.match((await prompt).message(),/1 of 1.*next export/);
+    assert.match((await prompt).message(),/1 of 1.*replaces.*landmarks.*scenes.*conditions.*sequence.*cleared.*next export/i);
     await page.locator('#restoreNotice').filter({hasText:'original graph'}).waitFor();
     assert.equal(await page.inputValue('#compare'),'');
     page.once('dialog',d=>d.accept());
-    assert.deepEqual(JSON.parse(await save('#exportWorkspace')).landmarks,landmarks);
+    const retained=JSON.parse(await save('#exportWorkspace'));
+    for(const key of ['landmarks','shots','scenes','behaviors'])assert.deepEqual(retained[key],local[key]);
     page.once('dialog',d=>d.accept());
     await page.setInputFiles('#importWorkspace',mismatch);
     await page.getByText('Workspace partially restored.').waitFor();
-    assert.equal(JSON.parse(await save('#exportWorkspace')).landmarks,undefined);
+    const partial=JSON.parse(await save('#exportWorkspace'));
+    for(const key of ['landmarks','shots','scenes','behaviors'])assert.equal(partial[key],undefined);
     await page.setInputFiles('#importWorkspace',{name:'workspace.json',mimeType:'application/json',buffer:Buffer.from(workspace)});
     await page.getByText('Workspace restored.').waitFor();
     assert.equal(await page.textContent('#restoreNotice'),'');
