@@ -898,14 +898,15 @@ for(const [key,factor] of [['zoomIn',1.4],['zoomOut',1/1.4]]) el(key).onclick=()
   if(el('detailLevel').value==='auto')render();else draw();
 };
 canvas.onpointerdown=e=>{
-  interrupt();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,origin:{...camera},angle:{...orientation}};
+  if(drag)return;
+  interrupt();canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,origin:{...camera},angle:{...orientation}};
   const box=canvas.getBoundingClientRect();
   if(!world.hidden&&el('dragPin').checked&&anchors.has(selected)&&pickIndex(positions)(e.clientX-box.left,e.clientY-box.top)?.node.id===selected){
     drag.pin=anchors.get(selected);drag.start={...drag.pin};
   }
 };
 canvas.onpointermove=e=>{
-  if(!drag)return;
+  if(drag?.id!==e.pointerId)return;
   editedView();
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(drag.pin){
@@ -918,8 +919,9 @@ canvas.onpointermove=e=>{
   if((!world.hidden || preset.experience.layout==='spatial')&&!e.shiftKey){orientation={yaw:drag.angle.yaw+dx*.01,pitch:Math.min(1.56,Math.max(-1.56,drag.angle.pitch-dy*.01))};if(world.hidden)render();else draw();}
   else{camera.x=drag.origin.x+dx;camera.y=drag.origin.y+dy;draw();}
 };
-canvas.onpointercancel=()=>{
-  if(drag?.fields){
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(drag?.id!==e.pointerId)return;
+  if(drag.fields){
     // Roll back the preview without overwriting later edits to the coordinate fields.
     for(const [i,axis] of ['x','y','z'].entries()){
       const field=el('anchor'+axis.toUpperCase());
@@ -930,8 +932,9 @@ canvas.onpointercancel=()=>{
   drag=undefined;
 };
 canvas.onpointerup=e=>{
-  if(drag?.pin && ['x','y','z'].some(axis=>drag.pin[axis]!==drag.start[axis]))worldEdited('Landmark moved.');
-  if(drag && Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<5){
+  if(drag?.id!==e.pointerId)return;
+  if(drag.pin && ['x','y','z'].some(axis=>drag.pin[axis]!==drag.start[axis]))worldEdited('Landmark moved.');
+  if(Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<5){
     const box=canvas.getBoundingClientRect();
     primaryPick??=pickIndex(positions,world.hidden && preset.experience.style==='tiles');
     selected=primaryPick(e.clientX-box.left,e.clientY-box.top)?.node.id??'';
