@@ -132,6 +132,19 @@ try {
     await page.selectOption('#layout','matrix');await page.locator('#scenes button').first().click();
     assert.equal(await page.inputValue('#layout'),'spatial');
     await page.click('#addCondition');await page.locator('#conditions button').waitFor();
+    await page.locator('#conditions button').press('Space');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'threshold');
+    assert.match(await feedback(),/Condition removed.*workspace or world/);
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#conditions button').count(),0);
+    await page.click('#addCondition');
+    await page.click('#conditions button');
+    assert.notEqual(await page.evaluate(()=>document.activeElement.id),'threshold');
+    await page.click('#addCondition');
+    await page.focus('#sceneName');
+    await page.evaluate(()=>document.querySelector('#conditions button').click());
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'sceneName');
+    await page.click('#addCondition');
     const view=await save('#exportView');assert.equal(JSON.parse(view).schema,'org.ozma.world-view/1');
     await page.setInputFiles('#importView',{name:'view.json',mimeType:'application/json',buffer:Buffer.from(view)});
     await page.getByText('World view restored.').waitFor();
@@ -304,6 +317,7 @@ try {
       assert.deepEqual(world.landmarks,landmarks);
       const count=exported.length;
       await page.getByRole('button',{name:'Remove Roof',exact:true}).press('Enter');
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'landmarkName');
       assert.match(await feedback(),/Landmark removed.*workspace or world/);
       assert.equal(exported.length,count);
       const unpinned=JSON.parse(await save('#exportWorkspace'));

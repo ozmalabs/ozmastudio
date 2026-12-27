@@ -688,6 +688,14 @@ function button(parent,text,action){
   const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=action;el(parent).append(b);
 }
 function worldEdited(message){status(`${message} Export a workspace or world to keep this change.`);}
+function finishRemoval(event,field,message){
+  const restore=event.detail===0 && document.activeElement===event.currentTarget;
+  authoring();render();worldEdited(message);
+  if(restore && document.activeElement===document.body){
+    el(field).focus({preventScroll:true});
+    el(field).scrollIntoView({block:'center',inline:'nearest'});
+  }
+}
 function authoring(){
   for(const id of ['scenes','landmarks','conditions'])el(id).replaceChildren();
   for(const cut of cuts)button('scenes',cut.name,()=>{
@@ -702,12 +710,12 @@ function authoring(){
       if(l.binding!==binding() || !scene?.marks.some(m=>m.node.id===l.id)){status('Landmark is outside this view.');return;}
       selected=l.id;el('depth').checked=true;render();el('locate').click();
     });
-    button('landmarks',`Remove ${l.name}`,()=>{
-      landmarks=landmarks.filter(x=>x!==l);authoring();render();worldEdited('Landmark removed.');
+    button('landmarks',`Remove ${l.name}`,event=>{
+      landmarks=landmarks.filter(x=>x!==l);finishRemoval(event,'landmarkName','Landmark removed.');
     });
   }
-  for(const rule of conditions)button('conditions',`Remove · ${rule.metric} ≥ ${rule.threshold} · ${rule.color} · ${rule.scale}×`,()=>{
-    conditions=conditions.filter(x=>x!==rule);authoring();render();
+  for(const rule of conditions)button('conditions',`Remove · ${rule.metric} ≥ ${rule.threshold} · ${rule.color} · ${rule.scale}×`,event=>{
+    conditions=conditions.filter(x=>x!==rule);finishRemoval(event,'threshold','Condition removed.');
   });
 }
 el('addCondition').onclick=()=>{
