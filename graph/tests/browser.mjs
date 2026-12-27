@@ -365,12 +365,19 @@ try {
     await page.fill('#search','wind');await page.locator('#records button').first().click();
     assert.match(await page.textContent('#inspector'),/Wind.*active/);
     const svg=await save('#exportSvg');assert.match(svg,/Wind/);assert.match(svg,/#81efcf/);
+    await page.locator('#playTour').press('Enter');
+    assert.equal(await page.textContent('#playTour'),'Stop sequence');
     await page.click('#clear');
+    assert.equal(await page.textContent('#playTour'),'Play sequence');
+    assert.ok(await page.isDisabled('#playTour'));
     assert.equal(await page.locator('#secondary').isVisible(),false);
     assert.equal(await page.locator('#records button').count(),0);
     assert.ok(await page.isDisabled('#exportSvg'));
     assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
     await page.click('#example');await page.getByText('Example · Observatory').waitFor();
+    assert.equal(await page.textContent('#shotCount'),'2 / 24');
+    assert.equal(await page.textContent('#playTour'),'Play sequence');
+    assert.ok(await page.isEnabled('#playTour'));
     const counts={schema:'ozma.graph-workload/v1',source:snapshot.source,apertureId:snapshot.aperture.id,scope:snapshot.aperture.scope,
       generation:snapshot.aperture.generation,revision:snapshot.revision,required:['workload-counts/v1'],records:[{id:'wind',running:1,queued:0,attempts:1}]};
     await page.setInputFiles('#bindCounts',{name:'counts.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(counts))});

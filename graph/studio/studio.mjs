@@ -344,6 +344,7 @@ function render() {
   el('position').textContent=events?'Live source':frames.length?`${index+1} / ${frames.length}`:'0 / 0';
   el('scrub').max=String(Math.max(0,frames.length-1)); el('scrub').value=String(index);
   el('play').disabled=el('scrub').disabled=frames.length<2;
+  updateTourAvailability();
   el('exportSvg').disabled=!scene;
   el('receiver').disabled=!scene;
   el('secondReceiver').disabled=!comparison && !el('secondReceiver').textContent.includes('Close');
@@ -779,10 +780,11 @@ el('exportView').onclick=()=>{
 restoreFile('importView','World view',16,text=>parseWorldView(parseUniqueJson(text),caps),next=>{
     recall(next);status('World view restored.');
 });
+function updateTourAvailability(){el('playTour').disabled=!scene || shots.length<2;}
 function stopTour(){
   cancelAnimationFrame(tourFrame);tourFrame=undefined;
   el('playTour').textContent='Play sequence';el('shotCount').textContent=`${shots.length} / 24`;
-  el('playTour').disabled=shots.length<2;
+  updateTourAvailability();
 }
 el('captureShot').onclick=()=>{
   if(!scene){status('Open a graph first.');return;}
