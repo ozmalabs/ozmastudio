@@ -195,10 +195,14 @@ function drawSecond(extra={},fade=false){
   el('secondaryLabel').textContent=label;
   secondMirror([projected?secondWorld:secondary],`${el('source').textContent} · ${label}`,fade);
 }
-function setSecondMode(){
+function syncSecondControls(){
   const enabled=el('secondDepth').checked;
   for(const id of ['secondIn','secondOut','secondFit','secondOrbit'])el(id).disabled=!enabled;
-  if(!enabled){el('secondOrbit').checked=false;releaseWorld(secondWorld);secondWorld.width=1;}
+  if(!enabled)el('secondOrbit').checked=false;
+}
+function setSecondMode(){
+  syncSecondControls();
+  if(!el('secondDepth').checked){releaseWorld(secondWorld);secondWorld.width=1;}
   drawSecond();
 }
 el('secondDepth').onchange=setSecondMode;
@@ -432,7 +436,7 @@ function setPreset(next) {
 }
 function dropData() {
   editedView();
-  cameraB.reset();el('secondDepth').checked=el('secondOrbit').checked=false;
+  cameraB.reset();el('secondDepth').checked=false;syncSecondControls();
   timeline.clear();fadeNext=false;
   trends.clear();landmarks=[];el('landmarkName').value='';el('landmarkRegion').value='';el('landmarks').replaceChildren();
   sharing.end();

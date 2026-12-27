@@ -392,7 +392,14 @@ try {
     assert.equal(await page.textContent('#restoreNotice'),'Workspace import skipped. Open a graph, then select the file again.');
     assert.equal(await page.textContent('#playTour'),'Play sequence');
     assert.ok(await page.isEnabled('#playTour'));
+    await page.check('#secondDepth');await page.click('#secondIn');await page.check('#secondOrbit');
     await page.click('#example');await page.getByText('Example · Observatory').waitFor();
+    assert.equal(await page.isChecked('#secondDepth'),false);
+    assert.equal(await page.isChecked('#secondOrbit'),false);
+    for(const id of ['secondIn','secondOut','secondFit','secondOrbit'])assert.ok(await page.isDisabled('#'+id),id);
+    await page.check('#secondDepth');
+    assert.equal(JSON.parse(await save('#exportWorkspace')).comparisonCamera.zoom,1);
+    await page.uncheck('#secondDepth');
     assert.equal(await page.textContent('#shotCount'),'2 / 24');
     assert.equal(await page.textContent('#playTour'),'Play sequence');
     assert.ok(await page.isEnabled('#playTour'));
