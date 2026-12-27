@@ -687,6 +687,7 @@ function recall(view){
 function button(parent,text,action){
   const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=action;el(parent).append(b);
 }
+function worldEdited(message){status(`${message} Export a workspace or world to keep this change.`);}
 function authoring(){
   for(const id of ['scenes','landmarks','conditions'])el(id).replaceChildren();
   for(const cut of cuts)button('scenes',cut.name,()=>{
@@ -701,7 +702,9 @@ function authoring(){
       if(l.binding!==binding() || !scene?.marks.some(m=>m.node.id===l.id)){status('Landmark is outside this view.');return;}
       selected=l.id;el('depth').checked=true;render();el('locate').click();
     });
-    button('landmarks',`Remove ${l.name}`,()=>{landmarks=landmarks.filter(x=>x!==l);authoring();render();});
+    button('landmarks',`Remove ${l.name}`,()=>{
+      landmarks=landmarks.filter(x=>x!==l);authoring();render();worldEdited('Landmark removed.');
+    });
   }
   for(const rule of conditions)button('conditions',`Remove · ${rule.metric} ≥ ${rule.threshold} · ${rule.color} · ${rule.scale}×`,()=>{
     conditions=conditions.filter(x=>x!==rule);authoring();render();
@@ -721,7 +724,11 @@ el('saveScene').onclick=()=>{
   authoring();el('sceneName').value='';
   status('Scene added. Export a workspace or world to keep it before reloading.');
 };
-el('clearScenes').onclick=()=>{cuts=[];authoring();};
+el('clearScenes').onclick=()=>{
+  const changed=cuts.length;
+  cuts=[];authoring();
+  if(changed)worldEdited('Scenes cleared.');
+};
 el('pin').onclick=()=>{
   const name=el('landmarkName').value.trim();
   const [x,y,z]=['anchorX','anchorY','anchorZ'].map(id=>el(id).valueAsNumber);
@@ -731,6 +738,7 @@ el('pin').onclick=()=>{
   }
   landmarks=landmarks.filter(l=>l.id!==selected);landmarks.push({name,region:el('landmarkRegion').value.trim(),id:selected,binding:binding(),x,y,z});
   el('landmarkName').value='';el('depth').checked=true;authoring();render();el('locate').click();
+  worldEdited('Landmark pinned.');
 };
 const worldCaps=new Set(worldRequirements);
 el('exportWorld').onclick=()=>{
@@ -771,9 +779,14 @@ function stopTour(){
 el('captureShot').onclick=()=>{
   if(!scene){status('Open a graph first.');return;}
   try{shots=parseShots([...shots,{...frameCamera(),seconds:el('seconds').valueAsNumber}]);stopTour();}
-  catch{status('Use 0.5–30 seconds and at most 24 camera positions.');}
+  catch{status('Use 0.5–30 seconds and at most 24 camera positions.');return;}
+  status('Position captured. Export a workspace to keep the sequence.');
 };
-el('clearTour').onclick=()=>{shots=[];stopTour();};
+el('clearTour').onclick=()=>{
+  const changed=shots.length;
+  shots=[];stopTour();
+  if(changed)status('Sequence cleared. Export a workspace to keep this change.');
+};
 el('playTour').onclick=()=>{
   if(tourFrame){stopTour();return;}
   if(!scene || shots.length<2)return;
@@ -880,6 +893,7 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointercancel=()=>{if(drag?.pin){Object.assign(drag.pin,drag.start);draw();}drag=undefined;};
 canvas.onpointerup=e=>{
+  if(drag?.pin && ['x','y','z'].some(axis=>drag.pin[axis]!==drag.start[axis]))worldEdited('Landmark moved.');
   if(drag && Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<5){
     const box=canvas.getBoundingClientRect();
     primaryPick??=pickIndex(positions,world.hidden && preset.experience.style==='tiles');

@@ -135,7 +135,9 @@ try {
     const view=await save('#exportView');assert.equal(JSON.parse(view).schema,'org.ozma.world-view/1');
     await page.setInputFiles('#importView',{name:'view.json',mimeType:'application/json',buffer:Buffer.from(view)});
     await page.getByText('World view restored.').waitFor();
+    await save('#exportView');
     await page.locator('#records button').first().click();await page.fill('#landmarkName','Roof');await page.fill('#landmarkRegion','Outer deck');await page.click('#pin');
+    assert.match(await feedback(),/Landmark pinned.*workspace or world/);
     await page.selectOption('#detailLevel','regions');await page.locator('#records button').filter({hasText:'Outer deck'}).first().waitFor();
     await page.selectOption('#detailLevel','records');
     await page.locator('#landmarks button').first().click();
@@ -145,6 +147,7 @@ try {
       await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
       await page.mouse.move(box.x+box.width/2+28,box.y+box.height/2+10);await page.mouse.up();
       assert.ok(Number(await page.inputValue('#anchorX'))!==0);
+      assert.match(await feedback(),/Landmark moved.*workspace or world/);
       assert.ok(await page.locator('#bounds').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x)));
     }
     const beforeCancel=exported.length;
@@ -214,6 +217,7 @@ try {
       assert.equal(await page.textContent('#secondaryLabel'),'3D · Camera B');
     }
     await page.fill('#seconds','0.5');await page.click('#captureShot');await page.click('#zoomIn');await page.click('#captureShot');
+    assert.match(await feedback(),/Position captured.*workspace.*sequence/);
     const exportPrompt=page.waitForEvent('dialog');
     page.once('dialog',d=>d.accept());const workspace=await save('#exportWorkspace');
     assert.match((await exportPrompt).message(),/landmark names, region names, record IDs and source scope/);
@@ -225,6 +229,7 @@ try {
     assert.equal(JSON.parse(workspace).shots.length,2);
     assert.equal(JSON.parse(workspace).environment.haze,.45);
     await page.click('#clearTour');
+    assert.match(await feedback(),/Sequence cleared.*workspace/);
     assert.equal(JSON.parse(workspace).camera.zoom,1.4);
     if(requireGL){assert.equal(JSON.parse(workspace).comparisonCamera.zoom,1.4);assert.notEqual(JSON.parse(workspace).comparisonCamera.yaw,0);}
     const {landmarks,...presentation}=JSON.parse(workspace);
@@ -255,6 +260,37 @@ try {
     page.once('dialog',d=>d.accept());
     assert.deepEqual(JSON.parse(await save('#exportWorkspace')).landmarks,landmarks);
     assert.equal(await page.inputValue('#compare'),'dependencies');
+    {
+      const saved=JSON.parse(workspace);
+      page.once('dialog',d=>d.accept());const world=JSON.parse(await save('#exportWorld'));
+      assert.equal(world.shots,undefined);
+      assert.deepEqual(world.landmarks,landmarks);
+      const count=exported.length;
+      await page.getByRole('button',{name:'Remove Roof',exact:true}).press('Enter');
+      assert.match(await feedback(),/Landmark removed.*workspace or world/);
+      assert.equal(exported.length,count);
+      const unpinned=JSON.parse(await save('#exportWorkspace'));
+      assert.equal(unpinned.landmarks,undefined);
+      assert.deepEqual(unpinned.shots,saved.shots);
+      await page.click('#clearScenes');assert.match(await feedback(),/Scenes cleared.*workspace or world/);
+      const cleared=JSON.parse(await save('#exportWorld'));
+      assert.deepEqual(cleared.landmarks,[]);assert.deepEqual(cleared.scenes,[]);
+      await page.click('#clearTour');assert.match(await feedback(),/Sequence cleared.*workspace/);
+      const empty=JSON.parse(await save('#exportWorkspace'));
+      assert.equal(empty.shots,undefined);assert.equal(empty.scenes,undefined);
+      const prior=await feedback();
+      await page.click('#clearTour');await page.click('#clearScenes');
+      assert.equal(await feedback(),prior);
+      await page.fill('#seconds','0');await page.click('#captureShot');
+      assert.match(await feedback(),/0.5–30 seconds/);
+      await page.fill('#seconds','0.5');await save('#exportView');
+      await page.locator('#captureShot').press('Enter');
+      assert.match(await feedback(),/Position captured.*workspace.*sequence/);
+      await page.setInputFiles('#importWorkspace',{name:'workspace.json',mimeType:'application/json',buffer:Buffer.from(workspace)});
+      await page.getByText('Workspace restored.').waitFor();
+      page.once('dialog',d=>d.accept());const restored=JSON.parse(await save('#exportWorkspace'));
+      for(const field of ['landmarks','shots','scenes'])assert.deepEqual(restored[field],saved[field]);
+    }
     if(requireGL){await page.locator('#secondWorld').waitFor();await page.click('#secondFit');await page.uncheck('#secondDepth');}
     await page.click('#fit');await page.click('#playTour');
     await page.waitForFunction(()=>document.querySelector('#playTour').textContent==='Play sequence');
