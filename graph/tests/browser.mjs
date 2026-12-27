@@ -228,6 +228,26 @@ try {
     assert.equal(JSON.parse(workspace).behaviors.length,1);
     assert.equal(JSON.parse(workspace).shots.length,2);
     assert.equal(JSON.parse(workspace).environment.haze,.45);
+    // A malformed scene must be rejected before interrupting a sequence or replacing local work.
+    {
+      const saved=JSON.parse(workspace);
+      const incoming={...JSON.parse(authored),landmarks:[],materials:[]};
+      incoming.scenes[0].name='Incoming';
+      incoming.scenes[0].comparison='overflow';
+      const invalid=JSON.stringify(incoming).replace('"comparison":"overflow"','"comparison":1e999');
+      saved.shots[0].seconds=30;
+      await page.setInputFiles('#importWorkspace',{name:'playing.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});
+      await page.getByText('Workspace restored.').waitFor();
+      await page.click('#playTour');
+      await page.setInputFiles('#importWorld',{name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(invalid)});
+      await page.locator('#restoreNotice').filter({hasText:'World import skipped'}).waitFor();
+      assert.equal(await page.textContent('#playTour'),'Stop sequence');
+      await page.click('#playTour');
+      page.once('dialog',d=>d.accept());const kept=JSON.parse(await save('#exportWorkspace'));
+      for(const field of ['scenes','landmarks','behaviors','shots'])assert.deepEqual(kept[field],saved[field]);
+      await page.setInputFiles('#importWorkspace',{name:'workspace.json',mimeType:'application/json',buffer:Buffer.from(workspace)});
+      await page.getByText('Workspace restored.').waitFor();
+    }
     await page.click('#clearTour');
     assert.match(await feedback(),/Sequence cleared.*workspace/);
     assert.equal(JSON.parse(workspace).camera.zoom,1.4);

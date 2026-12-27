@@ -110,6 +110,8 @@ export function parseAuthoredWorld(raw:unknown,supported:ReadonlySet<string>){
   const v=raw as {schema:string;revision:number;required:string[];landmarks:Landmark[];materials:Behavior[];scenes:SceneCut[]};
   if(v.schema!=='org.ozma.authored-world/1'||v.revision!==1||!Array.isArray(v.required)||v.required.length!==3||
     !worldRequirements.every((k,i)=>supported.has(k)&&v.required[i]===k)||![v.landmarks,v.materials,v.scenes].every(Array.isArray))throw Error('Invalid authored world');
+  // JSON.stringify would turn an overflowing number into a valid null comparison.
+  if(v.scenes.some(c=>c?.comparison!==null && typeof c?.comparison!=='string'))throw Error('Invalid scene comparison');
   const parsed=parseWorkspace(JSON.stringify({schema:'ozma.workspace/v1',comparison:null,camera:{zoom:1,panX:0,panY:0,yaw:0,pitch:0},
     preset:{schema:'ozma.graph-preset/v1',name:'World',experience:{schema:'ozma.experience/v1',layout:'spatial',style:'stars'}},
     landmarks:v.landmarks,behaviors:v.materials,scenes:v.scenes}));

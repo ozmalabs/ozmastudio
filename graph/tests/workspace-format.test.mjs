@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseWorkspace,serializeWorkspace,pickIndex,parseWorldView,parseAuthoredWorld,worldRequirements} from '../dist/index.js';
+import {parseWorkspace,serializeWorkspace,pickIndex,parseWorldView,parseAuthoredWorld,worldRequirements,parseUniqueJson} from '../dist/index.js';
 const workspace={schema:'ozma.workspace/v1',comparison:'dependencies',
   preset:{schema:'ozma.graph-preset/v1',name:'Watch',experience:{schema:'ozma.experience/v1',layout:'spatial',style:'stars'}},
   camera:{zoom:2,panX:.1,panY:-.3,yaw:1,pitch:-.2}};
@@ -18,6 +18,11 @@ test('cuts, regions and positions survive export with closed world capabilities'
   const authored={...workspace,scenes:[cut],landmarks:[pin]};
   const envelope={schema:'org.ozma.authored-world/1',revision:1,required:[...worldRequirements],materials:[],scenes:[cut],landmarks:[pin]};
   assert.deepEqual(parseAuthoredWorld(envelope,new Set(worldRequirements)),envelope);
+  for(const number of ['1e999','-1e999']){
+    const invalid=text=>text.replace('"comparison":null',`"comparison":${number}`);
+    assert.throws(()=>parseWorkspace(invalid(JSON.stringify(authored))));
+    assert.throws(()=>parseAuthoredWorld(parseUniqueJson(invalid(JSON.stringify(envelope))),new Set(worldRequirements)));
+  }
   assert.throws(()=>parseAuthoredWorld(envelope,new Set()));
   assert.throws(()=>parseAuthoredWorld({...envelope,scenes:[{...cut,layout:'unknown'}]},new Set(worldRequirements)));
   assert.throws(()=>serializeWorkspace({...authored,timeline:{enabled:true,duration:5000,color:'#000000'}}));
