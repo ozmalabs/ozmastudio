@@ -166,6 +166,22 @@ try {
     if(requireGL&&width===1440){
       await page.check('#dragPin');await page.locator('#canvas').scrollIntoViewIfNeeded();
       const box=await page.locator('#canvas').boundingBox();
+      const x=box.x+box.width/2,y=box.y+box.height/2;
+      const coordinates=()=>page.locator('#anchorX,#anchorY,#anchorZ').evaluateAll(inputs=>inputs.map(i=>i.value));
+      const initial=await coordinates();
+      await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+16,y+8);
+      assert.notDeepEqual(await coordinates(),initial);
+      await page.locator('#canvas').dispatchEvent('pointercancel');await page.mouse.up();
+      assert.deepEqual(await coordinates(),initial);
+      await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+16,y+8);
+      await page.getByRole('button',{name:'Remove Roof',exact:true}).press('Enter');
+      const removed=await coordinates();
+      await page.mouse.move(x+45,y+12);await page.mouse.up();
+      assert.match(await feedback(),/Landmark removed/);
+      assert.deepEqual(await coordinates(),removed);
+      for(const axis of ['X','Y','Z'])await page.fill('#anchor'+axis,'0');
+      await page.fill('#landmarkName','Roof');await page.click('#pin');
+      await page.locator('#canvas').scrollIntoViewIfNeeded();
       await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
       await page.mouse.move(box.x+box.width/2+28,box.y+box.height/2+10);await page.mouse.up();
       assert.ok(Number(await page.inputValue('#anchorX'))!==0);

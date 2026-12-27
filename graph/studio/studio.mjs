@@ -707,6 +707,8 @@ function finishRemoval(event,field,message){
   }
 }
 function authoring(){
+  // Re-pinning can replace the dragged placement without changing its node ID.
+  if(drag?.pin && !landmarks.includes(drag.pin))drag=undefined;
   for(const id of ['scenes','landmarks','conditions'])el(id).replaceChildren();
   for(const cut of cuts)button('scenes',cut.name,()=>{
     if(!scene)return;
@@ -909,13 +911,24 @@ canvas.onpointermove=e=>{
   if(drag.pin){
     const {width,height}=canvas.getBoundingClientRect();if(!width||!height)return;
     const p=dragAnchor(drag.start,dx,dy,width,height,drag.origin.zoom,drag.angle);
+    drag.fields??=['X','Y','Z'].map(axis=>el('anchor'+axis).value);
     Object.assign(drag.pin,p);for(const axis of ['x','y','z'])el('anchor'+axis.toUpperCase()).value=p[axis].toFixed(4);
     draw();return;
   }
   if((!world.hidden || preset.experience.layout==='spatial')&&!e.shiftKey){orientation={yaw:drag.angle.yaw+dx*.01,pitch:Math.min(1.56,Math.max(-1.56,drag.angle.pitch-dy*.01))};if(world.hidden)render();else draw();}
   else{camera.x=drag.origin.x+dx;camera.y=drag.origin.y+dy;draw();}
 };
-canvas.onpointercancel=()=>{if(drag?.pin){Object.assign(drag.pin,drag.start);draw();}drag=undefined;};
+canvas.onpointercancel=()=>{
+  if(drag?.fields){
+    // Roll back the preview without overwriting later edits to the coordinate fields.
+    for(const [i,axis] of ['x','y','z'].entries()){
+      const field=el('anchor'+axis.toUpperCase());
+      if(field.value===drag.pin[axis].toFixed(4))field.value=drag.fields[i];
+    }
+    Object.assign(drag.pin,drag.start);draw();
+  }
+  drag=undefined;
+};
 canvas.onpointerup=e=>{
   if(drag?.pin && ['x','y','z'].some(axis=>drag.pin[axis]!==drag.start[axis]))worldEdited('Landmark moved.');
   if(drag && Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<5){
